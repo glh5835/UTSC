@@ -51,12 +51,29 @@ function isPublicSource(value) {
 }
 
 function verifyCoverage(bundle, evidence) {
-  const { market, sources } = evidence
+  const { market, market_history: history, sources } = evidence
   const manifest = bundle.manifest
-  if (market.collected_from !== manifest.collected_from || market.collected_to !== manifest.collected_to ||
+  let latestJobCount = bundle.market_jobs.length
+  if (history) {
+    const historicalIds = new Set(history.historical_job_ids)
+    const latestIds = new Set(history.latest_job_ids)
+    const bundledIds = new Set(bundle.market_jobs.map(row => row.source_job_id))
+    const union = new Set([...historicalIds, ...latestIds])
+    latestJobCount = latestIds.size
+    if (union.size !== bundledIds.size || [...union].some(id => !bundledIds.has(id))) {
+      throw new Error('Historical and latest market IDs do not reconcile to the bundle')
+    }
+    const window = [history.collected_from, history.collected_to, market.collected_from, market.collected_to]
+    const timestamps = window.map(value => value === null ? NaN : Date.parse(value))
+    if (!history.usage_ref || history.collected_from !== manifest.collected_from ||
+        timestamps.some((value, index) => !Number.isFinite(value) || (index > 0 && value < timestamps[index - 1]))) {
+      throw new Error('Historical and latest market collection windows or usage do not reconcile')
+    }
+  }
+  if ((!history && market.collected_from !== manifest.collected_from) || market.collected_to !== manifest.collected_to ||
       market.query_config_version !== manifest.query_config_version || market.query_config_version !== 'jsearch-role-career-matrix-v1' || !market.usage_ref ||
       !market.collected_from || !market.collected_to || Date.parse(market.collected_to) > Date.parse(manifest.generated_at) ||
-      market.unique_source_jobs < bundle.market_jobs.length || market.unique_source_jobs > market.raw_rows) {
+      market.unique_source_jobs < latestJobCount || market.unique_source_jobs > market.raw_rows) {
     throw new Error('Production market evidence does not reconcile to the bundle')
   }
   const missing = new Set(expectedQueries)
