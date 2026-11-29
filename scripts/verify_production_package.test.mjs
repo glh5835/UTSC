@@ -120,6 +120,33 @@ const rejections = [
   ['unsigned confirmation', (_, __, attestation) => { attestation.confirmations.sources_and_usage = false }, /attestation schema rejected/],
   ['different attested candidate digest', (_, __, attestation) => { attestation.candidate_sha256 = '0'.repeat(64) }, /does not bind/],
 ]
+
+function addHistoricalJob(bundle, evidence) {
+  const latest = bundle.market_jobs[0]
+  const historical = {
+    ...latest, job_key: 'jsearch:historical_fixture', source_job_id: 'historical_fixture',
+  }
+  bundle.market_jobs.push(historical)
+  bundle.manifest.sample_count = bundle.market_jobs.length
+  evidence.market_history = {
+    archive_sha256: 'a'.repeat(64), usage_ref: 'test-only-archive',
+    collected_from: bundle.manifest.collected_from, collected_to: evidence.market.collected_from,
+    historical_job_ids: [historical.source_job_id], latest_job_ids: [latest.source_job_id],
+  }
+}
+
+test('production gate accepts a cumulative bundle with separately reconciled historical jobs', () =>
+  withPackage(addHistoricalJob, async (directory, pin) => {
+    const { bundle } = await verifyProductionPackage(directory, pin)
+    assert.equal(bundle.market_jobs.length, 2)
+  }))
+
+test('production gate rejects cumulative evidence that omits a historical job', () =>
+  withPackage((bundle, evidence) => {
+    addHistoricalJob(bundle, evidence)
+    evidence.market_history.historical_job_ids = ['wrong-job']
+  }, (directory, pin) => assert.rejects(verifyProductionPackage(directory, pin), /market IDs do not reconcile/)))
+
 for (const [name, mutate, expectedError] of rejections) {
   test(`production gate rejects ${name}`, () => withPackage(mutate, (directory, pin) =>
     assert.rejects(verifyProductionPackage(directory, pin), expectedError)))

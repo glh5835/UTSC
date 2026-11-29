@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build, loadEnv } from 'vite'
@@ -99,7 +99,7 @@ async function main() {
   } finally {
     // A previous output remains recoverable here if the filesystem refuses
     // both the promotion and its rollback. Preserve it for the operator.
-    if (!existsSync(join(lock, 'previous-dist'))) rmSync(lock)
+    if (!existsSync(join(lock, 'previous-dist'))) rmdirSync(lock)
   }
 }
 
