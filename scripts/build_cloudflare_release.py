@@ -91,6 +91,7 @@ def fetch_controlled_release(pin, environment):
     path = f"/approved/{pin['datasetVersion']}/{pin['inventorySha256']}.zip"
     request = Request(f"https://{origin.netloc}{path}", headers={
         "Authorization": f"Bearer {token}", "Accept": "application/zip",
+        "User-Agent": "UTSC-Release-Build/1.0",
     })
     return read_download(build_opener(NoRedirect()), request)
 
