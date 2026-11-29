@@ -122,9 +122,12 @@ def build(target, local_zip):
             "Configure the selected target's Supabase publishable key")
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     if environment.get("WORKERS_CI") == "1":
-        require(local_zip is None and environment.get("WORKERS_CI_COMMIT_SHA") == commit and
-                environment.get("WORKERS_CI_BRANCH") == f"release/{target}",
-                "Workers Builds must use the pinned commit on the matching protected release branch")
+        require(local_zip is None, "Workers Builds must download the approved release archive")
+        require(environment.get("WORKERS_CI_BRANCH") == f"release/{target}",
+                f"Workers Builds must run on the protected release/{target} branch")
+        require(environment.get("WORKERS_CI_COMMIT_SHA") == commit,
+                "Workers Builds commit SHA does not match the Git checkout. "
+                "Trigger a build with a Git push to the protected release branch.")
     archive = fetch_release(pin, environment) if local_zip is None else local_zip.read_bytes()
     environment.pop("UTSC_RELEASE_ARTIFACT_TOKEN", None)
     environment.pop("UTSC_RELEASE_ARTIFACT_ORIGIN", None)
