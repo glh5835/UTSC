@@ -101,7 +101,20 @@ export function OpportunitiesPage() {
           : review === 'human_approved' ? text('Human approved', '人工批准')
             : text('Unknown', '未知')
         const source = safeExternalUrl(item.source_url), registration = safeExternalUrl(item.registration_url)
-        const date = (field: 'start' | 'end' | 'deadline') => item[`${field}_precision`] === 'datetime' ? item[`${field}_at`] : item[`${field}_precision`] === 'date' ? item[`${field}_date`] : text('Not stated', '未说明')
+        const date = (field: 'start' | 'end' | 'deadline') => {
+          const precision = item[`${field}_precision`]
+          const timestamp = item[`${field}_at`]
+          if (precision === 'datetime' && timestamp && Number.isFinite(Date.parse(timestamp))) {
+            try {
+              return new Intl.DateTimeFormat(text('en-CA', 'zh-CN'), {
+                dateStyle: 'medium', timeStyle: 'short', timeZone: item.timezone ?? 'UTC',
+              }).format(new Date(timestamp))
+            } catch {
+              return timestamp
+            }
+          }
+          return (precision === 'date' && item[`${field}_date`]) || text('Not stated', '未说明')
+        }
         return <article className="panel opportunity-card" key={item.opportunity_id}>
           <h2>{item.title}</h2><p><span className="chip">{labelFor(OPPORTUNITY_KIND_LABELS, item.kind, lang)}</span> <span className="chip">{statusLabels[state]}</span></p>
           <p>{item.description}</p>
