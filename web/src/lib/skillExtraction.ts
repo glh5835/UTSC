@@ -54,6 +54,8 @@ export function detectExperienceLanguage(text: string): InputLanguage {
 }
 
 const FIRST_PERSON = /\b(?:i|we)\b/i
+const RESUME_ACTION_START =
+  /^(?:[•●▪*–—-]\s+|\d+[.)]\s+)?(?=(?:used|worked|built|created|developed|implemented|maintained|analy[sz]ed|wrote|applied|automated|designed|managed)\b)/i
 const THIRD_PERSON_SUBJECT =
   /\b(?:he|she|they|him|her|someone|somebody|someone\s+else|others|other\s+people|a\s+(?:colleague|teammate|friend|classmate)|my\s+(?:teammate|colleague|manager|friend|classmate|professor|supervisor|team)|our\s+team|the\s+(?:team|club|company))\b/i
 const NEGATION =
@@ -61,7 +63,7 @@ const NEGATION =
 const FUTURE =
   /\b(?:plan|plans|planned|planning|hope|hopes|hoped|want|wants|wanted|intend|intends|intended|will|would\s+like|going\s+to|aim|aims|aimed)\b/i
 const AFFIRMED_USE =
-  /\b(?:use|uses|used|using|work|works|worked|working|build|builds|built|create|creates|created|develop|develops|developed|analy[sz]e|analy[sz]ed|write|wrote|written|practice|practised|practiced|apply|applied|leverag(?:e|ed)|utiliz(?:e|ed)|utilis(?:e|ed)|automate|automated|design|designed|manage|managed|complete|completed|study|studied|learn|learned|learnt|experience\s+with)\b/i
+  /\b(?:use|uses|used|using|work|works|worked|working|build|builds|built|create|creates|created|develop|develops|developed|implemented|maintained|analy[sz]e|analy[sz]ed|write|wrote|written|practice|practised|practiced|apply|applied|leverag(?:e|ed)|utiliz(?:e|ed)|utilis(?:e|ed)|automate|automated|design|designed|manage|managed|complete|completed|study|studied|learn|learned|learnt|experience\s+with)\b/i
 const CLAUSE_BOUNDARY =
   /\s*(?:[,;]|\b(?:and|but|while|whereas|although|though|yet)\b)\s*/i
 const LEADING_CONNECTOR = /^(?:and|but|while|whereas|although|though|yet|then)\b\s*/i
@@ -98,6 +100,7 @@ const VERB_FORMS: ReadonlySet<string> = new Set([
   'build', 'builds', 'built',
   'create', 'creates', 'created',
   'develop', 'develops', 'developed',
+  'implemented', 'maintained',
   'analyse', 'analysed', 'analyze', 'analyzed',
   'write', 'writes', 'wrote', 'written',
   'practice', 'practised', 'practiced',
@@ -263,6 +266,7 @@ function withoutCatalogTerms(text: string, catalogTerms: readonly string[]): str
 
 function hasDirectSkillObjectFrame(
   clause: string,
+  verb: string,
   verbEndIndex: number,
   skillIndex: number,
   skillEndIndex: number,
@@ -270,7 +274,14 @@ function hasDirectSkillObjectFrame(
 ): boolean {
   const bridge = withoutCatalogTerms(clause.slice(verbEndIndex, skillIndex), catalogTerms)
   const tail = withoutCatalogTerms(clause.slice(skillEndIndex), catalogTerms)
-  return DIRECT_SKILL_BRIDGE.test(bridge) && DIRECT_SKILL_TAIL.test(tail)
+  if (DIRECT_SKILL_BRIDGE.test(bridge) && DIRECT_SKILL_TAIL.test(tail)) return true
+  if (/^(?:built|created|developed|implemented|designed)$/i.test(verb)) {
+    return /^\s+(?:(?:an?|the)\s+)?(?:(?:modular|automated|reusable|custom)\s+)*$/i.test(bridge) &&
+      /^\s+(?:workflows?|pipelines?|scripts?|applications?|dashboards?|reports?|tests?)\s*(?:[.!]*$|(?:for|to|with|using|in|on|that|which)\b)/i.test(tail)
+  }
+  return /^(?:maintained|managed)$/i.test(verb) &&
+    /^\s+(?:(?:the|our|my)\s+)?(?:project\s+)?(?:code|codebase|repository)\s+(?:in|on|with|using)\s+$/i.test(bridge) &&
+    DIRECT_SKILL_TAIL.test(tail)
 }
 
 /** A noun head at the end of a coordinated object may govern all preceding
@@ -310,7 +321,7 @@ function governingSubject(
   const nearest = nearestSubjectBefore(clause, verbIndex, catalogTerms)
   if (nearest === 'first' && (
     !hasDirectSelfFrame(clause, verbIndex, verb) ||
-    !hasDirectSkillObjectFrame(clause, verbIndex + verb.length, skillIndex, skillEndIndex, catalogTerms)
+    !hasDirectSkillObjectFrame(clause, verb, verbIndex + verb.length, skillIndex, skillEndIndex, catalogTerms)
   )) return null
   return nearest
 }
@@ -442,9 +453,10 @@ function candidatesForSentence(
   const seen = new Set<string>()
   const matches: ExperienceSkillCandidate[] = []
 
-  for (const clause of clauseParts(sentence)) {
-    const clauseIndex = sentence.indexOf(clause, previousClauseEnd)
-    const connector = sentence.slice(previousClauseEnd, clauseIndex)
+  const analysisText = sentence.replace(RESUME_ACTION_START, 'I ')
+  for (const clause of clauseParts(analysisText)) {
+    const clauseIndex = analysisText.indexOf(clause, previousClauseEnd)
+    const connector = analysisText.slice(previousClauseEnd, clauseIndex)
     previousClauseEnd = clauseIndex + clause.length
     const unsupportedCommaContext: boolean = /^\s*,\s*$/.test(connector) && !previousCommaContextSupported
     // Only comma/and object-list continuations can share a trailing noun head.
