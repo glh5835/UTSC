@@ -1,10 +1,10 @@
 {
-  "datasetVersion": "2.0.20261201050042",
+  "datasetVersion": "2.0.20261201180344",
   "contractCommit": "bcfec50bcd0b1852560996e13cd4fb15c4effa6f",
-  "bundleSha256": "00d4386c4504db77c2ffdceaf1558c951e0a046d74c09a6750d5a9fd2097159f",
-  "inventorySha256": "20ad1ccd1ce65b94374858278c7fe404b081cebdfb0028ca470ceafb06c8ea3f",
-  "archiveSha256": "3e401272883e028ebfc0de70c8406dc6c8afdd8c88542568fa2486c9e31c3074",
-  "approvalRef": "https://github.com/wangzhuxirou-svg/Canadian-Early-Career-Data-Analytics-Job-Market/actions/runs/46579437188",
+  "bundleSha256": "59ca5b0f64580d4fdf9b6f20d49776e75f02ed07abba1493dc408c6ad24c5556",
+  "inventorySha256": "ba870a4e97b88407e3577ebf8ebb09b8518b656c4d07b47c8195d88463c7c1f9",
+  "archiveSha256": "0a548440b62ed386bc1a88d7c655a8cad2bacd5ae1e547ab6e00d8ed5405f566",
+  "approvalRef": "https://github.com/wangzhuxirou-svg/Canadian-Early-Career-Data-Analytics-Job-Market/actions/runs/46710742618",
   "supabaseOrigins": {
     "staging": "https://qwopbeylcnldfvrwqokx.supabase.co",
     "production": "https://smcxduhzgiegsrwyxsyo.supabase.co"
