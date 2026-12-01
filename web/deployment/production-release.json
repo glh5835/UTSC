@@ -1,10 +1,10 @@
 {
-  "datasetVersion": "2.0.2026112803",
+  "datasetVersion": "2.0.2026113001",
   "contractCommit": "bcfec50bcd0b1852560996e13cd4fb15c4effa6f",
-  "bundleSha256": "d03e3bf1eeae04bd74de58243bfe9c0ec1465cfe0e84c71ea24fbf48e881b1d6",
-  "inventorySha256": "788ca7d6b68c118258e21577d884a5f9524289c3d500cb58d4dad4a0fcdaa1ee",
-  "archiveSha256": "d66ae07db4a478a34e83fb5677a51b80a2c4614997c01420ff87561c608f4096",
-  "approvalRef": "UTSC release conversation, 2026-11-28: 确认签认 2.0.2026112803，Zhuxirou Wang",
+  "bundleSha256": "680583a9da8bb30560680295ce250ce06dae88d5561ebe4296318c6d78bdef32",
+  "inventorySha256": "51f84178ff43f372e06f28fe5ca3cb74fe91d9ab0abf59ca7b10d6eb12b0188a",
+  "archiveSha256": "6878e68d7004d0a149a82589f435572c0fdc96c51eaf3e37c4afb5ec72bb0c5b",
+  "approvalRef": "UTSC release conversation: approved replacement candidate 2.0.2026113001",
   "supabaseOrigins": {
     "staging": "https://qwopbeylcnldfvrwqokx.supabase.co",
     "production": "https://smcxduhzgiegsrwyxsyo.supabase.co"
