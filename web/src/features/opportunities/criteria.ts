@@ -56,8 +56,9 @@ export function filterOpportunities(items: readonly Opportunity[], filter: Oppor
   return items.filter(item => {
     if (item.review_status !== 'approved') return false
     const state = opportunityState(item, now)
-    if (filter.view === 'current' && state === 'ended') return false
-    if (filter.view === 'history' && state !== 'ended') return false
+    const historical = state === 'ended' || state === 'registration_closed'
+    if (filter.view === 'current' && historical) return false
+    if (filter.view === 'history' && !historical) return false
     if (filter.q.trim() && ![item.title, item.description ?? '', item.organizer_id].join(' ').toLowerCase().includes(filter.q.trim().toLowerCase())) return false
     if (!intersects(filter.kind, [item.kind]) || !intersects(filter.types, item.activity_type_ids) ||
       !intersects(filter.topics, item.topic_ids) || !intersects(filter.skills, item.skill_ids) ||

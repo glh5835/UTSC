@@ -28,7 +28,8 @@ describe('reviewed opportunities and filter semantics', () => {
   it('separates history from a closed registration', () => {
     const closed = event({ deadline_at: '2026-11-01T14:00:00Z' })
     expect(opportunityState(closed, now)).toBe('registration_closed')
-    expect(filterOpportunities([closed], EMPTY_OPPORTUNITY_FILTER, now)).toHaveLength(1)
+    expect(filterOpportunities([closed], EMPTY_OPPORTUNITY_FILTER, now)).toEqual([])
+    expect(filterOpportunities([closed], { ...EMPTY_OPPORTUNITY_FILTER, view: 'history' }, now)).toEqual([closed])
     expect(filterOpportunities(bundle.opportunities, { ...EMPTY_OPPORTUNITY_FILTER, view: 'history' }, now).map(x => x.opportunity_id)).toEqual(['synthetic_opportunity_4'])
   })
   it('keeps date-only deadlines open through their local calendar day', () => {
