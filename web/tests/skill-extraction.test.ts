@@ -30,6 +30,28 @@ const contractFixture = readJson<ReturnType<typeof extractExperienceSkills>>(
   './fixtures/valid_experience_skill_candidates.json',
 )
 
+it('recognizes resume action bullets and keeps the original evidence', () => {
+  const input = [
+    'Python | pandas | Git/GitHub',
+    '• Built a modular Python workflow to collect job postings.',
+    '• Maintained project code in GitHub and documented data preparation.',
+    '- Used pandas to remove duplicate job IDs.',
+    '• Built a team of Python developers.',
+  ].join('\n')
+  const catalog: Skill[] = [
+    ...skills,
+    { skill_id: 'git', label: 'Git', category: 'technical', aliases: ['GitHub'] },
+    { skill_id: 'pandas', label: 'Pandas', category: 'technical', aliases: [] },
+  ]
+  const { candidates } = extractExperienceSkills(input, catalog)
+  const affirmed = candidates.filter(({ interpretation }) => interpretation === 'affirmed')
+  expect(affirmed.map(({ skill_id, evidence_text }) => [skill_id, evidence_text])).toEqual([
+    ['python', '• Built a modular Python workflow to collect job postings.'],
+    ['git', '• Maintained project code in GitHub and documented data preparation.'],
+    ['pandas', '- Used pandas to remove duplicate job IDs.'],
+  ])
+})
+
 describe('contract experience extraction fixture', () => {
   it('reproduces the four interpretations and exact evidence text', () => {
     const actual = extractExperienceSkills(contractFixture.input_text, skills)
