@@ -760,3 +760,29 @@ select {
 .op-filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:16px 0}.op-filter summary{cursor:pointer;padding:10px 0;font-weight:600}.op-filter fieldset{max-height:240px;overflow:auto;min-width:0}.op-filter fieldset label{display:flex;align-items:center;gap:8px}.op-dates,.op-actions{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:14px 0}.op-list{display:grid;gap:16px}.opportunity-card{overflow-wrap:anywhere}.op-dates input{max-width:100%}.opportunity-card h2{font-size:1.25rem}.panel input[type=search]{width:100%;min-width:0}@media(max-width:480px){.op-filter-grid{grid-template-columns:1fr}.op-dates{align-items:stretch;flex-direction:column}.op-actions{align-items:start;flex-direction:column}}
 
 .public-card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:16px}.public-card h2{font-size:1.2rem}
+
+.personal-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .75rem; margin: 1rem 0 1.5rem; }
+.personal-links a { display: flex; justify-content: space-between; padding: 1rem; border: 1px solid #c6d3dd; border-radius: .5rem; font-weight: 650; }
+.resource-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; }
+.resource-filters label { display: grid; gap: .35rem; }
+.resource-filters input, .resource-filters select, .digest select { max-width: 100%; padding: .5rem; }
+.role-strip ul { display: flex; flex-wrap: wrap; padding: 0; column-gap: 1.1rem; row-gap: .3rem; list-style: none; font-size: .88rem; }
+.role-strip h2 { font-size: 1rem; }
+.monthly-bars { list-style: none; padding: 0; max-width: 45rem; }
+.monthly-bars li { display: grid; grid-template-columns: 5.2rem 1fr 3rem; align-items: center; gap: .7rem; padding: .22rem 0; font-variant-numeric: tabular-nums; }
+.monthly-bars .bar-fill { display: block; height: .55rem; }
+.note, .provenance { color: #52616d; font-size: .88rem; }
+
+.site-nav .my-menu { padding: .4rem .7rem; border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; border-radius: .4rem; cursor: pointer; }
+.personal-dialog { box-sizing: border-box; width: min(32rem, calc(100vw - 2rem)); padding: 1.25rem; color: #192e40; background: #fff; border: 1px solid #bdccd8; border-radius: .7rem; }
+.personal-dialog::backdrop { background: rgb(20 36 53 / .4); }
+.personal-dialog header { display: flex; align-items: center; justify-content: space-between; }
+.personal-dialog header h2 { margin: 0; }
+.personal-dialog header button { font-size: 1.4rem; width: 2.5rem; height: 2.5rem; }
+.site-nav .personal-links a { color: #164e74; background: #f2f7fb; }
+.role-strip ul { flex-wrap: nowrap; overflow-x: auto; padding-bottom: .4rem; }
+.role-strip li { flex: none; }
+
+.filter-panel > summary, .panel details > summary { cursor: pointer; font-weight: 600; }
+.filter-panel[open] > summary { margin-bottom: 1rem; }
+.site-nav .my-menu { white-space: nowrap; }

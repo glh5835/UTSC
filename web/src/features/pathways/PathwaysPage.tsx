@@ -1,3 +1,4 @@
+import { marketDay, quarterEnding } from '../market/marketHistory'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FavoriteButton } from '../favorites/FavoritesContext'
@@ -104,8 +105,8 @@ export function PathwaysPage() {
   }, [personalData])
 
   const overview = useMemo(
-    () => (bundle && roleId ? roleSkillOverview(bundle, roleId) : null),
-    [bundle, roleId],
+    () => (bundle && roleId ? roleSkillOverview(bundle, roleId, quarterEnding(marketDay(bundle, config.mode !== 'published'))) : null),
+    [bundle, roleId, config.mode],
   )
 
   const recommendations = useMemo(
@@ -335,7 +336,7 @@ export function PathwaysPage() {
                 setRoleId(id)
               }}
             >
-              {labelFor(ROLE_LABELS, id, lang)} <code className="chip-id">{id}</code>
+              {labelFor(ROLE_LABELS, id, lang)}
             </button>
           ))}
         </div>
@@ -360,8 +361,8 @@ export function PathwaysPage() {
               </dd>
             </div>
           </dl>
-          {overview.d === 0 ? (
-            <p className="empty-state">{t('market.noAnalyzableData')}</p>
+          {!overview.rows.some(({ stat }) => stat.n > 0) ? (
+            <p className="empty-state">{t(overview.d ? 'market.noneMentioned' : 'market.noAnalyzableData')}</p>
           ) : (
             <div className="compare-scroll">
               <table className="market-table">
@@ -376,13 +377,13 @@ export function PathwaysPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {overview.rows.map(({ skill, stat }) => {
+                  {overview.rows.filter(({ stat }) => stat.n > 0).map(({ skill, stat }) => {
                     const confirmations = confirmedBySkill.get(skill.skill_id) ?? []
                     const selected = targets.includes(skill.skill_id)
                     return (
                       <tr key={skill.skill_id}>
                         <td>
-                          {skill.label} <code className="chip-id">{skill.skill_id}</code>
+                          {skill.label}
                         </td>
                         <td className="num">{stat.n}/{overview.d}</td>
                         <td className="num">{formatPercent(stat.rate)}</td>
@@ -406,7 +407,7 @@ export function PathwaysPage() {
                               checked={selected}
                               onChange={() => toggleTarget(skill.skill_id)}
                               aria-label={t('a4.pathways.targetToggle', {
-                                skill: `${skill.label} (${skill.skill_id})`,
+                                skill: skill.label,
                               })}
                             />
                             {t(selected ? 'a4.pathways.targetOn' : 'a4.pathways.targetOff')}
@@ -560,7 +561,6 @@ export function PathwaysPage() {
               <article key={path.id} className="a4-path card">
                 <h3>
                   {labelFor(ROLE_LABELS, path.target_role_id, lang)}{' '}
-                  <code className="chip-id">{path.target_role_id}</code>
                 </h3>
                 <p className="note">
                   {t('a4.pathways.pathCreated')} <code>{path.created_at}</code> ·{' '}
@@ -695,24 +695,24 @@ function PathItemRow({
       {item.resource_id !== null ? (
         resource ? (
           <p>
-            <strong>{resource.title}</strong> <code className="chip-id">{item.resource_id}</code>
+            <strong>{resource.title}</strong>
           </p>
         ) : (
           <p>
             <span className="banner banner-warn">{t('a4.pathways.sourceUnavailable')}</span>{' '}
-            <code className="chip-id">{item.resource_id}</code>
+            <code>{item.resource_id}</code>
           </p>
         )
       ) : (
         <p>
           {skillLabel ? (
             <>
-              <strong>{skillLabel}</strong> <code className="chip-id">{item.skill_id}</code>
+              <strong>{skillLabel}</strong>
             </>
           ) : (
             <>
               <span className="banner banner-warn">{t('a3.profile.unknownSkill')}</span>{' '}
-              <code className="chip-id">{item.skill_id}</code>
+              <code>{item.skill_id}</code>
             </>
           )}
         </p>

@@ -162,7 +162,7 @@ function BundleSections({ bundle }: { bundle: UtscBundle }) {
 }
 
 export function SampleDataPage() {
-  const { t, lang } = useLanguage()
+  const { t } = useLanguage()
   usePageTitle(t('sample.title'))
   const [selected, setSelected] = useState<FixtureId>('valid')
   const [phase, setPhase] = useState<LoadPhase>({ phase: 'loading' })
@@ -286,7 +286,7 @@ export function SampleDataPage() {
         <code>
           {selectedSource.upstreamPath} @ {UPSTREAM_CONTRACT_COMMIT.slice(0, 7)}
         </code>{' '}
-        <span className="chip chip-synthetic">{lang === 'zh' ? '模拟' : 'synthetic'}</span>
+        <span className="chip chip-synthetic">{t('sample.syntheticBadge')}</span>
       </p>
 
       {renderBody()}

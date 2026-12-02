@@ -1,3 +1,4 @@
+import { digestIssues } from '../src/features/market/marketHistory.ts'
 import { execFileSync } from 'node:child_process'
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -50,6 +51,7 @@ async function main() {
   const config = {
     mode: 'published', schemaVersion: '2.0.0', schemaBasePath, contractCommit: pin.contractCommit,
     datasetVersion: pin.datasetVersion, runStatus: 'complete',
+    marketDigests: digestIssues(release.bundle),
     marketBundlePath: bundlePath, courseBundlePath: bundlePath, pathwaysBundlePath: bundlePath,
     opportunitiesBundlePath: bundlePath, opportunityReviews: release.opportunityReviews, deploymentPath,
   }

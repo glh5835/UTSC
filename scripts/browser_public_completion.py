@@ -20,7 +20,7 @@ try:
         context = browser.new_context(viewport={'width': 1280, 'height': 900}, accept_downloads=True)
         page = context.new_page()
         page.on('pageerror', lambda e: errors.append(str(e)))
-        for route in ['', 'market', 'compare', 'courses', 'pathways', 'opportunities']:
+        for route in ['', 'market', 'trends', 'compare', 'resources', 'me', 'courses', 'pathways', 'opportunities']:
             response = page.goto(BASE + '#/' + route)
             page.locator('h1').wait_for()
             page.wait_for_timeout(250)
@@ -48,9 +48,13 @@ try:
         saved_url = page.url
         page.reload(); page.locator('.opportunity-card').first.wait_for()
         check('filter URL survives reload', page.url == saved_url and page.locator('.opportunity-card').count() == 1)
+        page.locator('button.my-menu').click()
         page.get_by_role('button', name='中文', exact=True).click()
+        page.keyboard.press('Escape')
         check('language switch retains canonical filters', 'type=workshop' in page.url and 'topic=finance' in page.url and page.locator('.opportunity-card').count() == 1)
+        page.locator('button.my-menu').click()
         page.get_by_role('button', name='English', exact=True).click()
+        page.keyboard.press('Escape')
         page.get_by_role('button', name='Clear filters', exact=True).click()
         page.get_by_label('Starts on or after', exact=True).fill('2027-03-14')
         page.get_by_label('Starts on or before', exact=True).fill('2027-03-14')
@@ -78,14 +82,16 @@ try:
         page.evaluate("document.querySelector('.skip-link').focus()")
         page.keyboard.press('Enter')
         check('keyboard skip preserves route', '#/opportunities' in page.url and page.locator('#main-content').evaluate('(e) => e === document.activeElement'))
-        for language in ['English', '中文']:
+        for language in ['English', '中文', 'Français']:
+            page.locator('button.my-menu').click()
             page.get_by_role('button', name=language, exact=True).click()
+            page.keyboard.press('Escape')
             page.set_viewport_size({'width': 390, 'height': 844})
-            for route in ['', 'market', 'compare', 'courses', 'pathways', 'opportunities']:
-                page.goto(BASE + ('?lang=zh' if language == '中文' else '?lang=en') + '#/' + route)
+            for route in ['', 'market', 'trends', 'compare', 'resources', 'me', 'courses', 'pathways', 'opportunities']:
+                page.goto(BASE + ('?lang=' + {'English': 'en', '中文': 'zh', 'Français': 'fr'}[language]) + '#/' + route)
                 page.locator('h1').wait_for(); page.wait_for_timeout(200)
                 check('390px no page overflow: ' + language + '/' + route, page.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1'))
-            page.screenshot(path=str(OUT / ('opportunities-zh-390.png' if language == '中文' else 'opportunities-en-390.png')), full_page=True)
+            page.screenshot(path=str(OUT / ('opportunities-' + {'English': 'en', '中文': 'zh', 'Français': 'fr'}[language] + '-390.png')), full_page=True)
         page.goto(BASE + '?lang=en#/opportunities')
         page.locator('.opportunity-card').first.wait_for()
         page.screenshot(path=str(OUT / 'opportunities-en-desktop.png'), full_page=True)

@@ -43,7 +43,7 @@ export function PublicCoursesPage() {
           {course.candidate_skill_ids.length === 0 ? <p>{t('a3.course.noCandidates')}</p> : (
             <ul className="chip-list">
               {course.candidate_skill_ids.map(id => (
-                <li className="chip" key={id}>{bundle.skills.find(skill => skill.skill_id === id)?.label ?? id} <code>{id}</code></li>
+                <li className="chip" key={id}>{bundle.skills.find(skill => skill.skill_id === id)?.label ?? id}</li>
               ))}
             </ul>
           )}

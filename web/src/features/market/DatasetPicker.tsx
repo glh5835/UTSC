@@ -63,6 +63,7 @@ export function DatasetPicker({ datasets, selected, onSelect }: {
   onSelect: (id: string) => void
 }) {
   const { t } = useLanguage()
+  if (datasets.length < 2) return null
   return (
     <fieldset className="fixture-picker">
       <legend>{t('market.datasetLegend')}</legend>

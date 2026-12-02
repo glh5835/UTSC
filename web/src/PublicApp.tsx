@@ -1,3 +1,6 @@
+import { MySpace } from './pages/MySpace'
+import { TrendsPage } from './features/market/TrendsPage'
+import { ResourcesPage as ResourceCatalog } from './features/pathways/ResourcesPage'
 import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { PublicLayout as Layout } from './components/PublicLayout'
@@ -19,7 +22,10 @@ export default function App() {
       <Suspense fallback={<p role="status">{t('public.loading')}</p>}>
         <Routes>
           <Route path="/" element={<PublicHomePage />} />
-          <Route path="/market" element={<MarketPage />} />
+          <Route path="/me" element={<MySpace publicOnly />} />
+        <Route path="/trends" element={<TrendsPage />} />
+        <Route path="/resources" element={<ResourceCatalog />} />
+        <Route path="/market" element={<MarketPage />} />
           <Route path="/compare" element={<ComparePage />} />
           <Route path="/courses" element={<CoursesPage />} />
           <Route path="/pathways" element={<ResourcesPage />} />

@@ -7,8 +7,8 @@ import {
   type CanonicalRoleId,
   type MarketFilter,
   type ScopeExclusions,
-} from './criteria'
-import { scopeExclusions } from './criteria'
+} from './criteria.ts'
+import { scopeExclusions } from './criteria.ts'
 
 /**
  * Frozen-plan market metrics (市场指标 / A2), computed over one filter result:
@@ -110,7 +110,7 @@ function notAnalyzableBreakdown(jobs: readonly MarketJob[]): NotAnalyzableBreakd
   return { missing, unavailable, presentButNotAnalyzable }
 }
 
-function statsFor(jobs: readonly MarketJob[], skills: readonly Skill[]): MarketStats {
+export function statsFor(jobs: readonly MarketJob[], skills: readonly Skill[]): MarketStats {
   const f = jobs.length
   const dJobs = jobs.filter((job) => job.description_analyzable)
   const d = dJobs.length

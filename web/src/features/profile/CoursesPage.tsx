@@ -289,7 +289,7 @@ function CourseCard({
                     onChange={() => onToggle(course.course_id, skillId)}
                   />
                   <span>
-                    {skillName(skillId, skills)} <code className="chip-id">{skillId}</code>
+                    {skillName(skillId, skills)}
                     {already ? <><br /><span className="muted">{t('a3.course.alreadyConfirmed')}</span></> : null}
                   </span>
                 </label>

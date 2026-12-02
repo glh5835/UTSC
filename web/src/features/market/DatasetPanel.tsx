@@ -14,7 +14,7 @@ export function DatasetPanel({ bundle, stale }: { bundle: UtscBundle; stale: { a
   const manifest = bundle.manifest
   return (
     <section className="panel" aria-labelledby="market-dataset-heading">
-      <h2 id="market-dataset-heading">{t('market.datasetHeading')}</h2>
+      <details><summary id="market-dataset-heading">{t('market.datasetHeading')} · {manifest.dataset_version}</summary>
       <dl className="def-list manifest">
         <div className="def-row">
           <dt>{t('manifest.datasetVersion')}</dt>
@@ -52,7 +52,7 @@ export function DatasetPanel({ bundle, stale }: { bundle: UtscBundle; stale: { a
           </dd>
         </div>
       </dl>
-      <p className="note">{t('market.timesNote')}</p>
+      </details>
       {stale?.stale ? (
         <p className="banner banner-warn" role="status">
           {t('stale.banner', { days: stale.ageDays, threshold: stale.thresholdDays })}

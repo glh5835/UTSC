@@ -47,39 +47,13 @@ export function StatsSummary({ stats, formalTotal }: { stats: MarketStats; forma
  * shared area/level/date filters are). Values are printed as text. */
 export function RoleDistribution({ overview }: { overview: MarketOverview }) {
   const { t, lang } = useLanguage()
-  const max = Math.max(1, ...overview.roleDistribution.map((row) => row.count))
   return (
-    <section className="panel" aria-labelledby="market-roles-heading">
+    <section className="panel role-strip" aria-labelledby="market-roles-heading">
       <h2 id="market-roles-heading">{t('market.rolesHeading')}</h2>
-      <p className="note">{t('market.roleDistributionNote')}</p>
-      <div className="compare-scroll">
-      <table className="market-table">
-        <thead>
-          <tr>
-            <th scope="col">{t('market.col.role')}</th>
-            <th scope="col">{t('market.col.sample')}</th>
-            <th scope="col">{t('market.col.analyzable')}</th>
-            <th scope="col" className="sr-only-sm">{t('market.col.bar')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {overview.roleDistribution.map((row) => (
-            <tr key={row.roleId}>
-              <td>
-                {labelFor(ROLE_LABELS, row.roleId, lang)} <code className="chip-id">{row.roleId}</code>
-              </td>
-              <td className="num">{row.count}</td>
-              <td className="num">{row.d}</td>
-              <td className="bar-cell">
-                <div className="bar-track" role="presentation">
-                  <div className="bar-fill" style={{ width: `${Math.round((row.count / max) * 100)}%` }} />
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      </div>
+      <p className="note">{t('market.distributionKey')}</p>
+      <ul tabIndex={0} aria-label={t('market.rolesHeading')}>{overview.roleDistribution.map(row => <li key={row.roleId}>
+        {labelFor(ROLE_LABELS, row.roleId, lang)} <strong>{row.d}/{row.count}</strong>
+      </li>)}</ul>
       <p className="note">
         {t('market.exclusionsNote', {
           roleReview: overview.exclusions.roleNeedsReview,
@@ -91,7 +65,7 @@ export function RoleDistribution({ overview }: { overview: MarketOverview }) {
   )
 }
 
-function SkillStatsTable({ stats, categoryKey, rows }: { stats: MarketStats; categoryKey: 'market.techSkills' | 'market.softSkills'; rows: SkillStat[] }) {
+function SkillStatsTable({ stats, categoryKey, rows, skills }: { stats: MarketStats; categoryKey: 'market.techSkills' | 'market.softSkills'; rows: SkillStat[]; skills: UtscBundle['skills'] }) {
   const { t } = useLanguage()
   const smallSample = stats.d > 0 && stats.d < SMALL_SAMPLE_THRESHOLD
   return (
@@ -99,7 +73,7 @@ function SkillStatsTable({ stats, categoryKey, rows }: { stats: MarketStats; cat
       <h2 id={`skills-${categoryKey}`}>{t(categoryKey, { count: rows.length })}</h2>
       {stats.d === 0 ? (
         <p className="empty-state">{t('market.noAnalyzableData')}</p>
-      ) : (
+      ) : rows.length === 0 ? <p>{t('market.noneMentioned')}</p> : (
         <>
           {smallSample ? (
             <p className="banner banner-warn" role="status">
@@ -120,7 +94,7 @@ function SkillStatsTable({ stats, categoryKey, rows }: { stats: MarketStats; cat
               {rows.map((row) => (
                 <tr key={row.skillId}>
                   <td>
-                    {row.skillId}
+                    {skills.find(skill => skill.skill_id === row.skillId)?.label ?? row.skillId.replaceAll('_', ' ')}
                   </td>
                   <td className="num">
                     {row.n}/{stats.d}
@@ -143,11 +117,11 @@ function SkillStatsTable({ stats, categoryKey, rows }: { stats: MarketStats; cat
   )
 }
 
-export function SkillStatsPanels({ stats }: { stats: MarketStats }) {
+export function SkillStatsPanels({ stats, skills }: { stats: MarketStats; skills: UtscBundle['skills'] }) {
   return (
     <>
-      <SkillStatsTable stats={stats} categoryKey="market.techSkills" rows={stats.technical} />
-      <SkillStatsTable stats={stats} categoryKey="market.softSkills" rows={stats.soft} />
+      <SkillStatsTable stats={stats} categoryKey="market.techSkills" skills={skills} rows={stats.technical.filter(row => row.n > 0)} />
+      <SkillStatsTable stats={stats} categoryKey="market.softSkills" skills={skills} rows={stats.soft.filter(row => row.n > 0)} />
     </>
   )
 }
@@ -168,7 +142,7 @@ export function SubtypeLegend({ bundle }: { bundle: UtscBundle }) {
       {t('market.subtypeLegend', { role: labelFor(ROLE_LABELS, 'financial_risk_analyst', lang) })}{' '}
       {subtypes.map((subtype) => (
         <code key={subtype} className="chip">
-          {labelFor(ROLE_SUBTYPE_LABELS, subtype, lang)} ({subtype})
+          {labelFor(ROLE_SUBTYPE_LABELS, subtype, lang)}
         </code>
       ))}
     </p>

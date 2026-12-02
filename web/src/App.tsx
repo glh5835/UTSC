@@ -1,3 +1,5 @@
+import { MySpace } from './pages/MySpace'
+import { TrendsPage } from './features/market/TrendsPage'
 import { Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { useDataVersion } from './data/DataVersionContext'
@@ -24,6 +26,8 @@ export default function App() {
         <Route path="/" element={published ? <PublicHomePage /> : <HomePage />} />
         {!published ? <Route path="/sample" element={<SampleDataPage />} /> : null}
         <Route path="/account" element={<AccountPage />} />
+        <Route path="/me" element={<MySpace />} />
+        <Route path="/trends" element={<TrendsPage />} />
         <Route path="/market" element={<MarketPage />} />
         <Route path="/compare" element={<ComparePage />} />
         <Route path="/courses" element={<CoursesPage />} />

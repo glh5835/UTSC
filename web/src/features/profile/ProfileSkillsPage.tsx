@@ -293,7 +293,7 @@ export function ProfileSkillsPage() {
           <option value="">{t('a3.profile.manualSelect')}</option>
           {skills.map((skill) => (
             <option key={skill.skill_id} value={skill.skill_id}>
-              {skill.label} ({skill.skill_id})
+              {skill.label}
             </option>
           ))}
         </select>
@@ -363,7 +363,7 @@ function CandidateList({
           return (
             <li key={`${candidate.skill_id}-${index}`} className="a3-candidate">
               <p>
-                <strong>{label}</strong> <code className="chip-id">{candidate.skill_id}</code>{' '}
+                <strong>{label}</strong>{' '}
                 <span className="chip chip-warning">{t(INTERPRETATION_KEY[candidate.interpretation as Interpretation])}</span>
               </p>
               <blockquote className="user-text">{candidate.evidence_text}</blockquote>
@@ -505,7 +505,7 @@ function ConfirmedSkillRow({
     <li className="a3-confirmed-skill">
       <p>
         <strong>{label ?? t('a3.profile.unknownSkill')}</strong>{' '}
-        <code className="chip-id">{skill.skill_id}</code>{' '}
+        {!label && <code>{skill.skill_id}</code>}{' '}
         <span className="chip">{t(sourceLabel(skill.source))}</span>
       </p>
       <p>

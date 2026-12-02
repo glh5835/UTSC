@@ -1,3 +1,5 @@
+import { SkillCombinations } from './TrendsPage'
+import { marketDay, viewFilter, explicitRange } from './marketHistory'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useLanguage } from '../../i18n/LanguageContext'
@@ -5,7 +7,7 @@ import { usePageTitle } from '../../usePageTitle'
 import { useDataVersion } from '../../data/DataVersionContext'
 import { isFilterEmpty, type MarketFilter } from './criteria'
 import { computeMarketOverview } from './stats'
-import { parseFilter, serializeFilter } from './filterParams'
+import { serializeFilter } from './filterParams'
 import { DatasetPicker, marketDatasets } from './DatasetPicker'
 import { DatasetPanel } from './DatasetPanel'
 import { FilterPanel } from './FilterPanel'
@@ -34,9 +36,10 @@ export function MarketPage() {
   const dataset = datasets.find((entry) => entry.id === selectedId) ?? datasets[0]
   const { phase, stale, reload } = useMarketBundle(dataset.path)
 
-  const filter = useMemo(() => parseFilter(searchParams), [searchParams])
+  const end = phase.phase === 'ok' ? marketDay(phase.bundle, config.mode !== 'published') : null
+  const filter = useMemo(() => viewFilter(searchParams, end), [searchParams, end])
   function changeFilter(next: MarketFilter) {
-    const params = serializeFilter(next)
+    const params = explicitRange(serializeFilter(next), next)
     // replace:false → each filter change is a history entry; back/forward
     // restores the previous filter set exactly.
     setSearchParams(params, { replace: false })
@@ -50,13 +53,6 @@ export function MarketPage() {
   return (
     <>
       <h1>{t('nav.market')}</h1>
-      <p className="lead">{t('market.intro')}</p>
-      <p className="note provenance">
-        {t(config.mode === 'integration' ? 'market.integrationSchemaNote' : 'market.upstreamNote', {
-          commit: config.contractCommit.slice(0, 7),
-        })}
-      </p>
-
       <DatasetPicker datasets={datasets} selected={selectedId} onSelect={setSelectedId} />
       <DatasetStatePanels phase={phase} onRetry={reload} />
 
@@ -87,8 +83,9 @@ export function MarketPage() {
             ) : (
               <>
                 <StatsSummary stats={overview.stats} formalTotal={overview.formalTotal} />
+                <SkillStatsPanels stats={overview.stats} skills={phase.bundle.skills} />
+                <SkillCombinations bundle={phase.bundle} filter={filter} />
                 <RoleDistribution overview={overview} />
-                <SkillStatsPanels stats={overview.stats} />
               </>
             )}
             <p className="note">{t('market.scopeNote')}</p>

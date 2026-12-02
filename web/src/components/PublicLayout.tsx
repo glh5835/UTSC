@@ -1,3 +1,4 @@
+import { MyMenu } from '../pages/MySpace'
 import { type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { useLanguage } from '../i18n/LanguageContext'
@@ -5,7 +6,6 @@ import { UPSTREAM_DATA_REPO_URL } from '../data/sources'
 import { labelFor, RUN_STATUS_LABELS } from '../data/labels'
 import { useDataVersion } from '../data/DataVersionContext'
 import type { TxKey } from '../i18n/en'
-import { LanguageToggle } from './LanguageToggle'
 import { ErrorBoundary } from './ErrorBoundary'
 
 interface NavItem {
@@ -17,10 +17,11 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { to: '/', key: 'nav.home', end: true },
   { to: '/market', key: 'nav.market' },
+  { to: '/trends', key: 'nav.trends' },
   { to: '/compare', key: 'nav.compare' },
-  { to: '/courses', key: 'nav.courses' },
-  { to: '/pathways', key: 'nav.pathways' },
+  { to: '/resources', key: 'nav.resources' },
   { to: '/opportunities', key: 'nav.opportunities' },
+  { to: '/me', key: 'nav.me' },
 ]
 
 export function PublicLayout({ children }: { children: ReactNode }) {
@@ -42,16 +43,14 @@ export function PublicLayout({ children }: { children: ReactNode }) {
           <Link to="/" className="site-title">
             {t('app.title')}
           </Link>
-          <LanguageToggle />
         </div>
-        <p className="site-tagline">{t('public.tagline')}</p>
         <nav aria-label={t('app.primaryNav')} className="site-nav">
           <ul>
             {NAV_ITEMS.map((item) => (
               <li key={item.to}>
-                <NavLink to={item.to} end={item.end}>
+                {item.to === '/me' ? <MyMenu publicOnly /> : <NavLink to={item.to} end={item.end}>
                   {t(item.key)}
-                </NavLink>
+                </NavLink>}
               </li>
             ))}
           </ul>
@@ -91,7 +90,6 @@ export function PublicLayout({ children }: { children: ReactNode }) {
             </a>
           </> : null}
         </p>
-        <p className="footer-note">{t('footer.langNote')}</p>
       </footer>
     </div>
   )
