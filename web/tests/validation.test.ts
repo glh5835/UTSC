@@ -140,6 +140,17 @@ describe('cross-record checks beyond JSON Schema', () => {
     expect(issues.some((i) => i.code === 'duplicate_source_job_id')).toBe(true)
   })
 
+  it('allows distinct club sessions from one post and rejects repeated sessions', () => {
+    const bundle = structuredClone(validBundle) as UtscBundle
+    const first = { ...bundle.opportunities[0], opportunity_id: 'club_session_one', source_post_ids: ['session-post'], title: 'Calculus review' }
+    const second = { ...first, opportunity_id: 'club_session_two', title: 'Statistics review' }
+    bundle.opportunities = [first, second]
+    const duplicatePosts = () => checkCrossRecords(bundle).filter((issue) => issue.code === 'duplicate_source_post_id')
+    expect(duplicatePosts()).toEqual([])
+    second.title = 'CALCULUS REVIEW'
+    expect(duplicatePosts()).toHaveLength(1)
+  })
+
   it('flags manifest sample_count that disagrees with market_jobs', () => {
     const bundle = structuredClone(validBundle) as UtscBundle
     bundle.manifest.sample_count = 5
