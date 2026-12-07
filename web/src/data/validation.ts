@@ -231,7 +231,7 @@ export function checkCrossRecords(bundle: UtscBundle): ValidationIssue[] {
     }
   })
 
-  const seenSourcePosts = new Set<string>()
+  const sourcePostOwners = new Map<string, { opportunity: UtscBundle["opportunities"][number]; titles: Set<string> }>()
   opportunities.forEach((opportunity, index) => {
     for (const [start, end] of [
       [opportunity.start_date, opportunity.end_date],
@@ -246,14 +246,29 @@ export function checkCrossRecords(bundle: UtscBundle): ValidationIssue[] {
       }
     }
     for (const postId of opportunity.source_post_ids) {
-      if (seenSourcePosts.has(postId)) {
+      const owner = sourcePostOwners.get(postId)
+      const title = opportunity.title.toLowerCase()
+      if (!owner) {
+        sourcePostOwners.set(postId, { opportunity, titles: new Set([title]) })
+        continue
+      }
+      const first = owner.opportunity
+      const isSeparateSession =
+        first.opportunity_id.startsWith('club_session_') &&
+        opportunity.opportunity_id.startsWith('club_session_') &&
+        first.source_post_ids.length === 1 &&
+        opportunity.source_post_ids.length === 1 &&
+        first.source_url === opportunity.source_url &&
+        first.organizer_id === opportunity.organizer_id &&
+        !owner.titles.has(title)
+      if (!isSeparateSession) {
         issues.push({
           code: 'duplicate_source_post_id',
           path: `/opportunities/${index}/source_post_ids`,
           message: `source post "${postId}" is assigned to multiple opportunities`,
         })
       }
-      seenSourcePosts.add(postId)
+      owner.titles.add(title)
     }
   })
 
