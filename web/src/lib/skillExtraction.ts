@@ -55,7 +55,11 @@ export function detectExperienceLanguage(text: string): InputLanguage {
 
 const FIRST_PERSON = /\b(?:i|we)\b/i
 const RESUME_ACTION_START =
-  /^(?:[•●▪*–—-]\s+|\d+[.)]\s+)?(?=(?:used|worked|built|created|developed|implemented|maintained|analy[sz]ed|wrote|applied|automated|designed|managed)\b)/i
+  /^(?:[•●▪*–—-]\s+|\d+[.)]\s+)?(?=(?:(?:did\s+not|didn['’]t|never|planned\s+to|plan\s+to|intend\s+to|will)\s+(?:use|work|build|create|develop|implement|maintain|analy[sz]e|write|apply|automate|design|manage)|used|worked|built|created|developed|implemented|maintained|analy[sz]ed|wrote|applied|automated|designed|managed)\b)/i
+// A heading or reported example can govern subsequent lines of text.
+const EXTERNAL_RESUME_CONTEXT = /\b(?:job\s+(?:description|posting|requirements?|advertisement)|(?:resume|cv)\s+(?:of|for)\b|sample\s+(?:resume|bullet)|example|quoted|quote|someone\s+else|(?:his|her|their|[\w]+['’]s)\s+(?:resume|cv|experience)|(?:said|wrote|reported|stated|recalled|explained))\b/i
+const PERSONAL_RESUME_HEADING = /^my\s+(?:resume|cv|experience|work experience|projects|education|skills)\s*:?$/i
+const RESUME_SECTION_HEADING = /^(?:(?:(?:professional|work|relevant)\s+)?experience|projects|education|skills|resume|cv)\s*:?$/i
 const THIRD_PERSON_SUBJECT =
   /\b(?:he|she|they|him|her|someone|somebody|someone\s+else|others|other\s+people|a\s+(?:colleague|teammate|friend|classmate)|my\s+(?:teammate|colleague|manager|friend|classmate|professor|supervisor|team)|our\s+team|the\s+(?:team|club|company))\b/i
 const NEGATION =
@@ -439,10 +443,15 @@ function classifyClause(
   return { results, subject, inheritedInterpretation: uniformInterpretation(results) }
 }
 
+function implicitSelfText(clause: string): string {
+  return clause.replace(RESUME_ACTION_START, 'I ').replace(/^I [A-Z]/, (prefix) => 'I ' + prefix[2].toLowerCase())
+}
+
 function candidatesForSentence(
   sentence: string,
   skills: readonly Skill[],
   catalogTerms: readonly string[],
+  allowImplicitSelf: boolean,
 ): ExperienceSkillCandidate[] {
   let inheritedSubject: SubjectScope = 'none'
   let inherited: { interpretation: Interpretation; ruleId: string } | null = null
@@ -453,7 +462,10 @@ function candidatesForSentence(
   const seen = new Set<string>()
   const matches: ExperienceSkillCandidate[] = []
 
-  const analysisText = sentence.replace(RESUME_ACTION_START, 'I ')
+  const implicitSelf = allowImplicitSelf && RESUME_ACTION_START.test(sentence)
+  const analysisText = implicitSelf
+    ? implicitSelfText(sentence).replace(/\s+without\s+/i, '; without ')
+    : sentence
   for (const clause of clauseParts(analysisText)) {
     const clauseIndex = analysisText.indexOf(clause, previousClauseEnd)
     const connector = analysisText.slice(previousClauseEnd, clauseIndex)
@@ -462,8 +474,10 @@ function candidatesForSentence(
     // Only comma/and object-list continuations can share a trailing noun head.
     // Semicolons, but, while and other boundaries start a separate group.
     if (!/^\s*(?:,\s*)?(?:and\s*)?$/i.test(connector)) coordinatedAffirmations = []
-    const occurrences = matchedSkillOccurrences(clause, skills)
-    const scope = classifyClause(clause, occurrences, catalogTerms, inheritedSubject, inherited)
+    const continuation = implicitSelf && inheritedSubject === 'first' && /^(?:\s*,\s*|\s+and\s+|\s+but\s+)$/i.test(connector) && RESUME_ACTION_START.test(clause)
+    const scopedClause = continuation ? implicitSelfText(clause) : clause
+    const occurrences = matchedSkillOccurrences(scopedClause, skills)
+    const scope = classifyClause(scopedClause, occurrences, catalogTerms, inheritedSubject, inherited)
     if (unsupportedCommaContext) {
       for (const result of scope.results) {
         if (result.interpretation === 'affirmed') {
@@ -475,20 +489,20 @@ function candidatesForSentence(
     }
     // Keep an unsupported reported context across successive commas; a new
     // sentence or explicit coordination boundary establishes its own scope.
-    previousCommaContextSupported = !unsupportedCommaContext && hasSupportedCommaContext(clause, occurrences, catalogTerms)
+    previousCommaContextSupported = !unsupportedCommaContext && hasSupportedCommaContext(scopedClause, occurrences, catalogTerms)
     inheritedSubject = scope.subject
     if (occurrences.length === 0) {
       coordinatedAffirmations = []
       continue
     }
-    if (hasUncertainCoordinatedObjectHead(clause, occurrences, catalogTerms)) {
+    if (hasUncertainCoordinatedObjectHead(scopedClause, occurrences, catalogTerms)) {
       for (const result of coordinatedAffirmations) {
         result.interpretation = 'ambiguous'
         result.ruleId = 'experience.ambiguous'
       }
     }
     const affirmed = scope.results.filter((result) => result.interpretation === 'affirmed')
-    coordinatedAffirmations = isBareSkillList(clause, occurrences)
+    coordinatedAffirmations = isBareSkillList(scopedClause, occurrences)
       ? [...coordinatedAffirmations, ...affirmed]
       : affirmed
     if (scope.inheritedInterpretation) inherited = scope.inheritedInterpretation
@@ -527,9 +541,21 @@ export function extractExperienceSkills(
   const catalogTerms = skills
     .flatMap((skill) => [skill.label, ...skill.aliases])
     .map((term) => term.toLowerCase())
-  const candidates = sentenceParts(text).flatMap((sentence) =>
-    candidatesForSentence(sentence, skills, catalogTerms),
-  )
+  let externalContext = false
+  let insideQuote = false
+  const candidates = sentenceParts(text).flatMap((sentence) => {
+    if (PERSONAL_RESUME_HEADING.test(sentence)) externalContext = false
+    else if (!RESUME_ACTION_START.test(sentence) && !RESUME_SECTION_HEADING.test(sentence) && (
+      EXTERNAL_RESUME_CONTEXT.test(sentence) || /:\s*$/.test(sentence) ||
+      (!FIRST_PERSON.test(sentence) && THIRD_PERSON_SUBJECT.test(sentence))
+    )) externalContext = true
+    const allowImplicitSelf = !externalContext && !insideQuote && !/["“”]/.test(sentence)
+    const result = candidatesForSentence(sentence, skills, catalogTerms, allowImplicitSelf)
+    for (const quote of sentence.match(/["“”]/g) ?? []) {
+      insideQuote = quote === '“' || (quote === '"' && !insideQuote)
+    }
+    return result
+  })
   return {
     input_text: text,
     input_language: 'en',
