@@ -58,12 +58,13 @@ function MarketTimeline({ bundle, filter, compact }: { bundle: UtscBundle; filte
   </>
 }
 
-function FiveDayDigest({ bundle }: { bundle: UtscBundle }) {
+export function FiveDayDigest({ bundle }: { bundle: UtscBundle }) {
   const { t, lang } = useLanguage()
   const [issue, setIssue] = useState(0)
   const asOf = bundle.manifest.generated_at.slice(0, 10)
   const { config } = useDataVersion()
   const issues = useMemo(() => config.marketDigests ?? digestIssues(bundle), [config.marketDigests, bundle])
+  if (!issues.length) return null
   const active = Math.min(issue, issues.length - 1)
   const {period, count, analyzable, gains, comparable} = issues[active]
   return <section className="panel digest"><h2>{t('digest.title')}</h2>

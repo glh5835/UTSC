@@ -14,7 +14,6 @@ import { PathwaysPage } from './features/pathways/PathwaysPage'
 import { OpportunitiesPage } from './features/opportunities/OpportunitiesPage'
 import { FavoritesPage } from './features/favorites/FavoritesPage'
 import { NotFoundPage } from './pages/NotFound'
-import { PublicHomePage } from './public/PublicHomePage'
 import { ResourcesPage } from './features/pathways/ResourcesPage'
 
 export default function App() {
@@ -23,7 +22,7 @@ export default function App() {
   return (
     <Layout>
       <Routes>
-        <Route path="/" element={published ? <PublicHomePage /> : <HomePage />} />
+        <Route path="/" element={<HomePage published={published} />} />
         {!published ? <Route path="/sample" element={<SampleDataPage />} /> : null}
         <Route path="/account" element={<AccountPage />} />
         <Route path="/me" element={<MySpace />} />

@@ -1,3 +1,4 @@
+import { PocketSpace, useCompact } from '../components/Pocket'
 import { useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { LanguageToggle } from '../components/LanguageToggle'
@@ -22,7 +23,9 @@ function PersonalLinks({ publicOnly, onNavigate }: { publicOnly?: boolean; onNav
 
 export function MySpace({ publicOnly }: { publicOnly?: boolean }) {
   const { t } = useLanguage()
+  const compact = useCompact()
   usePageTitle(t('nav.me'))
+  if (compact) return <PocketSpace publicOnly={!!publicOnly} />
   return <><h1>{t('nav.me')}</h1><PersonalLinks publicOnly={publicOnly} /></>
 }
 

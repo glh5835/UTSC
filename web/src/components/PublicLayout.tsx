@@ -1,3 +1,4 @@
+import { PocketNav, PocketNotice, useCompact } from './Pocket'
 import { MyMenu } from '../pages/MySpace'
 import { type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
@@ -26,6 +27,7 @@ const NAV_ITEMS: NavItem[] = [
 
 export function PublicLayout({ children }: { children: ReactNode }) {
   const { t, lang } = useLanguage()
+  const compact = useCompact()
   const { config } = useDataVersion()
   const integration = config.mode === 'integration'
   return (
@@ -38,7 +40,9 @@ export function PublicLayout({ children }: { children: ReactNode }) {
       }}>
         {t('app.skipToContent')}
       </a>
+      {compact && <PocketNav publicOnly />}
       <header className="site-header">
+        {!compact && <>
         <div className="site-header-row">
           <Link to="/" className="site-title">
             {t('app.title')}
@@ -54,7 +58,8 @@ export function PublicLayout({ children }: { children: ReactNode }) {
               </li>
             ))}
           </ul>
-        </nav>
+        </nav></>}
+        {compact && config.mode === 'demo' ? <PocketNotice /> : <>
         <p className="synthetic-banner" role="note">
           {integration ? (
             <>
@@ -65,6 +70,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
             </>
           ) : t(config.mode === 'published' ? 'market.dataset.published.note' : 'app.syntheticBanner')}
         </p>
+        </>}
       </header>
       <main id="main-content" className="site-main" tabIndex={-1}>
         <ErrorBoundary>{children}</ErrorBoundary>

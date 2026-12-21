@@ -1,3 +1,4 @@
+import { PocketNav, PocketNotice, useCompact } from './Pocket'
 import { MyMenu } from '../pages/MySpace'
 import { FavoriteFeedback } from '../features/favorites/FavoritesContext'
 import { type ReactNode } from 'react'
@@ -27,6 +28,7 @@ const NAV_ITEMS: NavItem[] = [
 
 export function Layout({ children }: { children: ReactNode }) {
   const { t } = useLanguage()
+  const compact = useCompact()
   const { config } = useDataVersion()
   return (
     <div className="site">
@@ -38,7 +40,9 @@ export function Layout({ children }: { children: ReactNode }) {
       }}>
         {t('app.skipToContent')}
       </a>
+      {compact && <PocketNav />}
       <header className="site-header">
+        {!compact && <>
         <div className="site-header-row">
           <Link to="/" className="site-title">
             {t('app.title')}
@@ -54,10 +58,12 @@ export function Layout({ children }: { children: ReactNode }) {
               </li>
             ))}
           </ul>
-        </nav>
+        </nav></>}
+        {compact && config.mode === 'demo' ? <PocketNotice /> : <>
         {config.mode !== 'published' ? <p className="synthetic-banner" role="note">
           {t(config.mode === 'integration' ? 'app.integrationBanner' : 'app.syntheticBanner')}
         </p> : null}
+        </>}
       </header>
       <main id="main-content" className="site-main" tabIndex={-1}>
         <FavoriteFeedback /><ErrorBoundary>{children}</ErrorBoundary>
