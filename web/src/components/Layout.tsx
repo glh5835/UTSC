@@ -1,3 +1,5 @@
+import { PocketNav, PocketNotice, useCompact } from './Pocket'
+import { MyMenu } from '../pages/MySpace'
 import { FavoriteFeedback } from '../features/favorites/FavoritesContext'
 import { type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
@@ -5,7 +7,6 @@ import { useLanguage } from '../i18n/LanguageContext'
 import { UPSTREAM_DATA_REPO_URL } from '../data/sources'
 import { useDataVersion } from '../data/DataVersionContext'
 import type { TxKey } from '../i18n/en'
-import { LanguageToggle } from './LanguageToggle'
 import { ErrorBoundary } from './ErrorBoundary'
 
 interface NavItem {
@@ -16,20 +17,19 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { to: '/', key: 'nav.home', end: true },
+  { to: '/jobs', key: 'nav.jobs' },
   { to: '/sample', key: 'nav.sample' },
-  { to: '/account', key: 'nav.account' },
   { to: '/market', key: 'nav.market' },
+  { to: '/trends', key: 'nav.trends' },
   { to: '/compare', key: 'nav.compare' },
-  { to: '/courses', key: 'nav.courses' },
   { to: '/resources', key: 'nav.resources' },
   { to: '/opportunities', key: 'nav.opportunities' },
-  { to: '/profile', key: 'nav.profile' },
-  { to: '/pathways', key: 'nav.pathways' },
-  { to: '/favorites', key: 'nav.favorites' },
+  { to: '/me', key: 'nav.me' },
 ]
 
 export function Layout({ children }: { children: ReactNode }) {
   const { t } = useLanguage()
+  const compact = useCompact()
   const { config } = useDataVersion()
   return (
     <div className="site">
@@ -41,28 +41,30 @@ export function Layout({ children }: { children: ReactNode }) {
       }}>
         {t('app.skipToContent')}
       </a>
+      {compact && <PocketNav />}
       <header className="site-header">
+        {!compact && <>
         <div className="site-header-row">
           <Link to="/" className="site-title">
             {t('app.title')}
           </Link>
-          <LanguageToggle />
         </div>
-        <p className="site-tagline">{t('app.tagline')}</p>
         <nav aria-label={t('app.primaryNav')} className="site-nav">
           <ul>
             {NAV_ITEMS.filter(item => config.mode !== 'published' || item.to !== '/sample').map((item) => (
               <li key={item.to}>
-                <NavLink to={item.to} end={item.end}>
+                {item.to === '/me' ? <MyMenu /> : <NavLink to={item.to} end={item.end}>
                   {t(item.key)}
-                </NavLink>
+                </NavLink>}
               </li>
             ))}
           </ul>
-        </nav>
+        </nav></>}
+        {compact && config.mode === 'demo' ? <PocketNotice /> : <>
         {config.mode !== 'published' ? <p className="synthetic-banner" role="note">
           {t(config.mode === 'integration' ? 'app.integrationBanner' : 'app.syntheticBanner')}
         </p> : null}
+        </>}
       </header>
       <main id="main-content" className="site-main" tabIndex={-1}>
         <FavoriteFeedback /><ErrorBoundary>{children}</ErrorBoundary>
@@ -88,7 +90,6 @@ export function Layout({ children }: { children: ReactNode }) {
             {t('footer.provenance')}
           </a>
         </p>
-        <p className="footer-note">{t('footer.langNote')}</p>
       </footer>
     </div>
   )

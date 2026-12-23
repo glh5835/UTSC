@@ -1,5 +1,5 @@
 import type { Resource, Skill, UtscBundle } from '../data/types'
-import { EMPTY_FILTER, type CanonicalRoleId } from '../features/market/criteria'
+import { EMPTY_FILTER, type CanonicalRoleId, type MarketFilter } from '../features/market/criteria'
 import { computeMarketStats, type SkillStat } from '../features/market/stats'
 
 /**
@@ -191,8 +191,8 @@ export interface RoleSkillOverview {
  * skill). Display order follows the existing market convention: N descending,
  * ties by canonical skill id.
  */
-export function roleSkillOverview(bundle: UtscBundle, roleId: CanonicalRoleId): RoleSkillOverview {
-  const stats = computeMarketStats(bundle, { ...EMPTY_FILTER, roles: [roleId] })
+export function roleSkillOverview(bundle: UtscBundle, roleId: CanonicalRoleId, dates: Pick<MarketFilter, 'postedFrom' | 'postedTo'> = EMPTY_FILTER): RoleSkillOverview {
+  const stats = computeMarketStats(bundle, { ...EMPTY_FILTER, ...dates, roles: [roleId] })
   const rows = bundle.skills
     .map((skill) => {
       const merged = [...stats.technical, ...stats.soft]

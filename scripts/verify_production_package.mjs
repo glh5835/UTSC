@@ -38,9 +38,13 @@ function validateEvidenceSchema(schemas, evidence, attestation) {
   }
 }
 
-const { CANONICAL_ROLE_IDS, FORMAL_CAREER_LEVELS } = await loadMarketCriteria()
+const { LEGACY_ROLE_IDS, FORMAL_CAREER_LEVELS } = await loadMarketCriteria()
 const { REVIEW_AFTER_DAYS } = await loadOpportunityCriteria()
-const expectedQueries = new Set(CANONICAL_ROLE_IDS.flatMap(role => FORMAL_CAREER_LEVELS.map(level => `${role}/${level}`)))
+// Only reviewed query sets belong here. The next version must list its exact
+// role/level pairs independently of the website's wider role catalogue.
+const approvedQueryMatrices = new Map([
+  ['jsearch-role-career-matrix-v1', LEGACY_ROLE_IDS.flatMap(role => FORMAL_CAREER_LEVELS.map(level => `${role}/${level}`))],
+])
 const isComplete = status => ['verified_publishable', 'checked_no_valid_results'].includes(status)
 
 function isPublicSource(value) {
@@ -53,6 +57,10 @@ function isPublicSource(value) {
 function verifyCoverage(bundle, evidence) {
   const { market, market_history: history, sources } = evidence
   const manifest = bundle.manifest
+  const expectedQueries = approvedQueryMatrices.get(manifest.query_config_version)
+  if (!expectedQueries || market.query_config_version !== manifest.query_config_version) {
+    throw new Error('Unknown or mismatched production query configuration')
+  }
   let latestJobCount = bundle.market_jobs.length
   if (history) {
     const historicalIds = new Set(history.historical_job_ids)
@@ -71,7 +79,7 @@ function verifyCoverage(bundle, evidence) {
     }
   }
   if ((!history && market.collected_from !== manifest.collected_from) || market.collected_to !== manifest.collected_to ||
-      market.query_config_version !== manifest.query_config_version || market.query_config_version !== 'jsearch-role-career-matrix-v1' || !market.usage_ref ||
+      !market.usage_ref ||
       !market.collected_from || !market.collected_to || Date.parse(market.collected_to) > Date.parse(manifest.generated_at) ||
       market.unique_source_jobs < latestJobCount || market.unique_source_jobs > market.raw_rows) {
     throw new Error('Production market evidence does not reconcile to the bundle')

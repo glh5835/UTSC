@@ -1,3 +1,4 @@
+import type { MarketDigest } from '../features/market/marketHistory'
 import type { Manifest, UtscBundle } from './types'
 import { SELECTED_RELEASE } from './releaseSelection'
 
@@ -28,6 +29,7 @@ export interface DataVersionConfig {
   mode: DataMode
   schemaVersion: '1.0.0' | '1.1.0' | '2.0.0'
   schemaBasePath: string
+  marketDigests?: MarketDigest[]
   marketBundlePath: string
   courseBundlePath: string
   /** Bundle consumed by the A4 pathways page (skills, per-role market

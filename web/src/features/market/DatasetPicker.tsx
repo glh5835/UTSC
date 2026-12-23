@@ -1,3 +1,4 @@
+import { useCompact } from '../../components/Pocket'
 import { useLanguage } from '../../i18n/LanguageContext'
 import type { TxKey } from '../../i18n/en'
 import type { DataMode, DataVersionConfig } from '../../data/sources'
@@ -63,7 +64,9 @@ export function DatasetPicker({ datasets, selected, onSelect }: {
   onSelect: (id: string) => void
 }) {
   const { t } = useLanguage()
-  return (
+  const compact = useCompact()
+  if (datasets.length < 2) return null
+  const picker = (
     <fieldset className="fixture-picker">
       <legend>{t('market.datasetLegend')}</legend>
       {datasets.map((dataset) => (
@@ -81,4 +84,10 @@ export function DatasetPicker({ datasets, selected, onSelect }: {
       ))}
     </fieldset>
   )
+  if (!compact) return picker
+  const active = datasets.find(item => item.id === selected)
+  return <details className="pocket-datasets">
+    <summary>{t('market.datasetLegend')}{active && <span>{t(active.labelKey)}</span>}</summary>
+    {picker}
+  </details>
 }

@@ -51,14 +51,21 @@ export function opportunityState(item: Opportunity, now = new Date()): Opportuni
   }
   return item.start_precision === 'unknown' ? 'date_unknown' : 'open'
 }
-export function filterOpportunities(items: readonly Opportunity[], filter: OpportunityFilter, now = new Date()): Opportunity[] {
+export function filterOpportunities(
+  items: readonly Opportunity[],
+  filter: OpportunityFilter,
+  now = new Date(),
+  organizerNames?: ReadonlyMap<string, string>,
+): Opportunity[] {
   const intersects = (selected: string[], values: string[]) => selected.length === 0 || selected.some(value => values.includes(value))
+  const term = filter.q.trim().toLowerCase()
   return items.filter(item => {
     if (item.review_status !== 'approved') return false
     const state = opportunityState(item, now)
     if (filter.view === 'current' && state === 'ended') return false
     if (filter.view === 'history' && state !== 'ended') return false
-    if (filter.q.trim() && ![item.title, item.description ?? '', item.organizer_id].join(' ').toLowerCase().includes(filter.q.trim().toLowerCase())) return false
+    if (term && ![item.title, item.description, item.organizer_id, organizerNames?.get(item.organizer_id)]
+      .join(' ').toLowerCase().includes(term)) return false
     if (!intersects(filter.kind, [item.kind]) || !intersects(filter.types, item.activity_type_ids) ||
       !intersects(filter.topics, item.topic_ids) || !intersects(filter.skills, item.skill_ids) ||
       !intersects(filter.levels, [item.beginner_level]) || !intersects(filter.formats, [item.format])) return false

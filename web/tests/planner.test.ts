@@ -1,0 +1,152 @@
+import { describe, expect, it } from 'vitest'
+import type { Course } from '../src/data/types'
+import {
+  applyProgram, buildPlannerCatalog, completedCourseCodes, createPlannerState, evaluatePlan, importCompletedCourses,
+  parsePlannerState, placeCourse, planTerms, removeCourse, totalCredits, type PlannerRuleSet,
+} from '../src/features/planner/model'
+import { SAMPLE_COURSES, SAMPLE_PROGRAMS, SAMPLE_RULES } from '../src/features/planner/sampleData'
+
+const catalog = buildPlannerCatalog([], SAMPLE_COURSES, true)
+const plan = () => createPlannerState(new Date(2026, 11, 23))
+
+describe('planner editing and persistence', () => {
+  it('starts with a custom four-year plan, optional skills off and term dates crossing calendar years', () => {
+    const blank = plan()
+    const fourYears = planTerms(blank)
+    const fiveYears = planTerms({ ...blank, years: 5 })
+    expect(blank.program).toBe('custom')
+    expect(blank.showSkills).toBe(false)
+    expect(blank.terms).toEqual({})
+    expect(fourYears).toHaveLength(12)
+    expect(fourYears.slice(0, 3)).toEqual([
+      { id: '1-fall', year: 1, season: 'fall', calendarYear: 2026 },
+      { id: '1-winter', year: 1, season: 'winter', calendarYear: 2027 },
+      { id: '1-summer', year: 1, season: 'summer', calendarYear: 2027 },
+    ])
+    expect(fiveYears).toHaveLength(15)
+    expect(fiveYears.at(-1)?.id).toBe('5-summer')
+    expect(createPlannerState(new Date(2027, 7, 31)).startYear).toBe(2026)
+    expect(createPlannerState(new Date(2027, 8, 1)).startYear).toBe(2027)
+  })
+
+  it('normalizes restored codes, prefers completed and earlier placements, and refuses malformed plans', () => {
+    const restored = parsePlannerState({ ...plan(), completed: ['matA31', 'MATA31H3'], terms: {
+      '2-summer': ['csca08'], '1-winter': ['matA31H3', 'CSCA08H3', 'csca08'],
+    } })
+    expect(restored?.completed).toEqual(['MATA31H3'])
+    expect(restored?.terms).toEqual({ '1-winter': ['CSCA08H3'] })
+    expect(parsePlannerState({ ...plan(), version: 2 })).toBeNull()
+    expect(parsePlannerState({ ...plan(), program: 'something-else' })).toBeNull()
+    expect(parsePlannerState({ ...plan(), terms: { '5-fall': ['CSCA08H3'] } })).toBeNull()
+    expect(parsePlannerState({ ...plan(), terms: { '1-winter': ['unknown'] } })).toBeNull()
+    expect(parsePlannerState({ ...plan(), startYear: 2026.5 })).toBeNull()
+  })
+
+  it('moves each course to a single term, preserves completed profile choices and validates the selected term', () => {
+    const start = placeCourse(plan(), 'csca08', '1-fall')
+    expect(placeCourse(start, 'CSCA08H3', '1-fall')).toBe(start)
+    expect(placeCourse(start, 'CSCB20H3', '5-fall')).toBe(start)
+    expect(placeCourse(start, 'MATa31', '1-fall', ['MATA31H3'])).toBe(start)
+    const moved = placeCourse(start, 'CSCA08H3', '2-summer')
+    expect(moved.terms).toEqual({ '2-summer': ['CSCA08H3'] })
+    expect(removeCourse(moved, 'CSCA08H3').terms).toEqual({})
+  })
+
+  it('prefills a sample and retains placed and removed courses when another program shares them', () => {
+    const specialist = applyProgram(plan(), 'cs-specialist', SAMPLE_PROGRAMS['cs-specialist'], ['csca48'])
+    expect(specialist.terms['1-fall']).toContain('CSCA08H3')
+    expect(specialist.terms['1-winter']).not.toContain('CSCA48H3')
+    const edited = placeCourse(removeCourse(specialist, 'CSCA08H3'), 'MATA31H3', '1-summer')
+    const math = applyProgram(edited, 'math-major', SAMPLE_PROGRAMS['math-major'], ['csca48'], SAMPLE_PROGRAMS['cs-specialist'])
+    expect(math.terms['1-summer']).toContain('MATA31H3')
+    expect(math.terms['1-fall']).toBeUndefined()
+    expect(math.terms['2-fall']).toContain('MATB41H3')
+    const minor = applyProgram(edited, 'cs-minor', SAMPLE_PROGRAMS['cs-minor'], ['csca48'], SAMPLE_PROGRAMS['cs-specialist'])
+    expect(Object.values(minor.terms).flat()).not.toContain('CSCA08H3')
+  })
+
+  it('pastes common separators, moves known completed courses out of the plan, and reports unknown or duplicate codes', () => {
+    const active = placeCourse(plan(), 'CSCA08', '1-fall')
+    const result = importCompletedCourses('csca08, (CSCA08H3)；\nMATA31 / nope99', active, catalog, ['MATA31H3'])
+    expect(result.added).toEqual(['CSCA08H3'])
+    expect(result.duplicates).toEqual(['CSCA08H3', 'MATA31H3'])
+    expect(result.unknown).toEqual(['NOPE99'])
+    expect(result.state.terms).toEqual({})
+    expect(result.state.completed).toEqual(['CSCA08H3'])
+    expect(completedCourseCodes(result.state, ['CSCA08', 'MATA31H3'])).toEqual(['CSCA08H3', 'MATA31H3'])
+  })
+
+  it('overlays the existing directory and resolves a unique short code for a full-credit course', () => {
+    const source = (course_id: string, title: string): Course => ({
+      course_id, title, official_url: 'https://utsc.calendar.utoronto.ca/', calendar_year: '2026–27',
+      candidate_skill_ids: ['python'], evidence_text: '', verified_at: '2026-12-01', prerequisite_note: null,
+    })
+    const mixed = buildPlannerCatalog([
+      source('CSCA08H3', 'Catalog title'), source('BIOA01Y3', 'Biology'),
+      source('PHYB99H1', 'Physics 1'), source('PHYB99Y5', 'Physics 2'),
+    ], SAMPLE_COURSES, false)
+    expect(mixed.get('CSCA08H3')).toMatchObject({ title: 'Catalog title', sample: false, skillIds: ['python'] })
+    expect(mixed.get('CSCB20H3')?.sample).toBe(true)
+    const imported = importCompletedCourses('bioa01 PHYB99', plan(), mixed)
+    expect(imported.added).toEqual(['BIOA01Y3'])
+    expect(imported.unknown).toEqual(['PHYB99'])
+    expect(totalCredits(['BIOA01Y3', 'PHYB99H1', 'CSCA08H3'], mixed)).toBe(2)
+  })
+})
+
+describe('planner rules', () => {
+  const orderIssues = (state: ReturnType<typeof plan>, completed: string[] = []) =>
+    evaluatePlan(state, catalog, SAMPLE_RULES, completed).filter(issue => issue.kind === 'order')
+
+  it('flags CSCB20 after or alongside any C/D-level CSC course, including completed courses outside the current catalog', () => {
+    const b20 = placeCourse(plan(), 'CSCB20', '2-winter')
+    expect(orderIssues(placeCourse(b20, 'CSCC43', '2-winter'))).toMatchObject([{ course: 'CSCB20H3', related: ['CSCC43H3'] }])
+    expect(orderIssues(placeCourse(b20, 'CSCD84', '2-fall'))).toMatchObject([{ course: 'CSCB20H3', related: ['CSCD84H3'] }])
+    expect(orderIssues(b20, ['CSCD99H3'])).toMatchObject([{ related: ['CSCD99H3'] }])
+    expect(orderIssues(placeCourse(b20, 'CSCD84', '2-summer'))).toEqual([])
+    expect(orderIssues(placeCourse(b20, 'STAC67', '2-fall'))).toEqual([])
+    expect(orderIssues(placeCourse(plan(), 'CSCC43', '2-summer'), ['CSCB20H3'])).toEqual([])
+  })
+
+  it('distinguishes missing prerequisites from later prerequisites and checks alternatives in an earlier term', () => {
+    const issueKinds = (state: ReturnType<typeof plan>, completed: string[] = []) => evaluatePlan(state, catalog, SAMPLE_RULES, completed)
+      .filter(issue => 'course' in issue && issue.course === 'STAC32H3').map(issue => issue.kind)
+    const course = placeCourse(plan(), 'STAC32', '2-winter')
+    expect(issueKinds(course)).toEqual(['prerequisite'])
+    expect(issueKinds(placeCourse(course, 'STAB27', '2-winter'))).toEqual(['prerequisite-order'])
+    expect(issueKinds(placeCourse(course, 'STAB27', '3-fall'))).toEqual(['prerequisite-order'])
+    expect(issueKinds(placeCourse(course, 'STAB27', '2-fall'))).toEqual([])
+    expect(issueKinds(course, ['STA221H1'])).toEqual([])
+  })
+
+  it('reports mutual exclusions once even when both courses list the same condition', () => {
+    let active = placeCourse(plan(), 'CSCA08', '1-fall')
+    active = placeCourse(active, 'CSCA20', '1-winter')
+    const checks = evaluatePlan(active, catalog, SAMPLE_RULES).filter(issue => issue.kind === 'exclusion')
+    expect(checks).toMatchObject([{ course: 'CSCA08H3', related: ['CSCA20H3'] }])
+    const onePlanned = placeCourse(plan(), 'CSC108H1', '1-fall')
+    expect(evaluatePlan(onePlanned, catalog, SAMPLE_RULES, ['CSCA08H3']))
+      .toMatchObject([{ kind: 'exclusion', course: 'CSC108H1', related: ['CSCA08H3'] }])
+  })
+
+  it('provides sample credit and manual warnings without using account requirements as pass/fail tests', () => {
+    const codes = ['CSCB07', 'CSCB09', 'CSCB20', 'CSCB36', 'CSCB63', 'CSCC43']
+    const active = codes.reduce((current, code) => placeCourse(current, code, '2-winter'), plan())
+    const checks = evaluatePlan(active, catalog, SAMPLE_RULES, ['CSCA48H3'])
+    expect(checks).toEqual(expect.arrayContaining([
+      expect.objectContaining({ kind: 'term-credits', credits: 3, limit: 2.5, term: '2-winter' }),
+      expect.objectContaining({ kind: 'manual', course: 'CSCC43H3', checks: ['gpa', 'program'] }),
+    ]))
+    const rules: PlannerRuleSet = {
+      courseRules: { CSCC43H3: { minimumPriorCredits: 1.5, manualChecks: ['permission'] } },
+      orderRules: [],
+    }
+    expect(evaluatePlan(active, catalog, rules, ['CSCA08H3', 'CSCA48H3'])).toEqual(expect.arrayContaining([
+      expect.objectContaining({ kind: 'prior-credits', course: 'CSCC43H3', credits: 1, limit: 1.5 }),
+      expect.objectContaining({ kind: 'manual', course: 'CSCC43H3', checks: ['permission'] }),
+    ]))
+    expect(evaluatePlan(active, catalog, rules, ['CSCA08H3', 'CSCA48H3', 'MATA31H3'])).toEqual([
+      expect.objectContaining({ kind: 'manual', course: 'CSCC43H3' }),
+    ])
+  })
+})

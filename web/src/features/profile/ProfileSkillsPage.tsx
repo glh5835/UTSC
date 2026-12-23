@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
-import { useProfile } from '../../auth/useProfile'
+import { useProfile, type SaveResult } from '../../auth/useProfile'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { usePageTitle } from '../../usePageTitle'
 import type { TxKey } from '../../i18n/en'
@@ -192,6 +192,13 @@ export function ProfileSkillsPage() {
     <>
       <h1>{t('nav.profile')}</h1>
       <p className="lead">{t('a3.profile.intro')}</p>
+      {profile.phase.kind === 'ready' ? (
+        <ProfileNameForm name={profile.phase.data.display_name ?? ''} save={profile.save} />
+      ) : profile.phase.kind === 'error' ? (
+        <p className="banner banner-error" role="alert">{t('account.profileLoadFailed')}</p>
+      ) : (
+        <p className="state state-loading" role="status">{t('account.loadingProfile')}</p>
+      )}
       <p className="note">{t('a3.profile.ruleVersion', { version: EXTRACTION_RULE_SET_VERSION })}</p>
       {notice ? <p className="state state-ok" role="status">{notice}</p> : null}
       {error ? <p className="banner banner-error" role="alert">{error}</p> : null}
@@ -293,7 +300,7 @@ export function ProfileSkillsPage() {
           <option value="">{t('a3.profile.manualSelect')}</option>
           {skills.map((skill) => (
             <option key={skill.skill_id} value={skill.skill_id}>
-              {skill.label} ({skill.skill_id})
+              {skill.label}
             </option>
           ))}
         </select>
@@ -323,6 +330,41 @@ export function ProfileSkillsPage() {
       </section>
     </>
   )
+}
+
+function ProfileNameForm({ name, save }: {
+  name: string
+  save: (update: { display_name: string | null }) => Promise<SaveResult>
+}) {
+  const { t } = useLanguage()
+  const [draft, setDraft] = useState(name)
+  const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    if (status === 'saving' || draft.trim() === name) return
+    setStatus('saving')
+    const result = await save({ display_name: draft.trim() || null })
+    if (result.staleOwner) return
+    if (result.ok) setDraft(draft.trim())
+    setStatus(result.ok ? 'saved' : 'error')
+  }
+
+  return <section className="panel">
+    <h2>{t('account.displayName')}</h2>
+    <form onSubmit={submit}>
+      <label className="field">
+        <span>{t('account.displayName')}</span>
+        <input type="text" maxLength={80} autoComplete="nickname" value={draft}
+          disabled={status === 'saving'} onChange={event => { setDraft(event.target.value); setStatus('idle') }} />
+      </label>
+      <button type="submit" disabled={status === 'saving' || draft.trim() === name}>
+        {t(status === 'saving' ? 'account.saving' : 'account.save')}
+      </button>
+      {status === 'saved' && <p className="state state-ok" role="status">{t('account.saved')}</p>}
+      {status === 'error' && <p className="banner banner-error" role="alert">{t('account.saveFailed')}</p>}
+    </form>
+  </section>
 }
 
 function CandidateList({
@@ -363,7 +405,7 @@ function CandidateList({
           return (
             <li key={`${candidate.skill_id}-${index}`} className="a3-candidate">
               <p>
-                <strong>{label}</strong> <code className="chip-id">{candidate.skill_id}</code>{' '}
+                <strong>{label}</strong>{' '}
                 <span className="chip chip-warning">{t(INTERPRETATION_KEY[candidate.interpretation as Interpretation])}</span>
               </p>
               <blockquote className="user-text">{candidate.evidence_text}</blockquote>
@@ -505,7 +547,7 @@ function ConfirmedSkillRow({
     <li className="a3-confirmed-skill">
       <p>
         <strong>{label ?? t('a3.profile.unknownSkill')}</strong>{' '}
-        <code className="chip-id">{skill.skill_id}</code>{' '}
+        {!label && <code>{skill.skill_id}</code>}{' '}
         <span className="chip">{t(sourceLabel(skill.source))}</span>
       </p>
       <p>
