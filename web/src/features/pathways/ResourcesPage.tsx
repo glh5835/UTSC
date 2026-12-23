@@ -17,9 +17,9 @@ export function ResourcesPage() {
       <h1>{t('nav.resources')}</h1>
       <DatasetStatePanels phase={phase} onRetry={reload} />
       {resources?.length === 0 ? <p role="status">{t('resources.empty')}</p> : null}
-      {resources?.map(resource => (
+      {resources?.map((resource, index) => (
         <article className="panel" key={resource.resource_id}>
-          <h2>{resource.title}</h2>
+          <h2>{index + 1}. {resource.title}</h2>
           <p>
             {labelFor(RESOURCE_TYPE_LABELS, resource.resource_type, lang)} · {labelFor(LEVEL_LABELS, resource.level, lang)}
           </p>
