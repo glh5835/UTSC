@@ -7,15 +7,11 @@ import { safeExternalUrl } from '../../lib/calendar'
 import { FavoriteButton, useFavorites } from './FavoritesContext'
 
 export function FavoritesPage() {
-  const state = useFavorites(), { lang, t } = useLanguage(), { config } = useDataVersion()
+  const state = useFavorites(), { lang } = useLanguage(), { config } = useDataVersion()
   const text = (en: string, zh: string, fr: string) => ({ en, zh, fr })[lang]
   usePageTitle(text('Saved items', '我的收藏', "Favoris"))
   const resources = useMarketBundle(config.pathwaysBundlePath), opportunities = useMarketBundle(config.opportunitiesBundlePath ?? config.pathwaysBundlePath)
   return <><h1>{text('Saved items', '我的收藏', "Favoris")}</h1>
-    <section className="panel">
-      <h2><Link to="/jobs?saved=1">{t('my.savedJobs')}</Link></h2>
-      <p className="note">{t('jobs.savedLocal')}</p>
-    </section>
     {!state?.configured ? <p>{text('Cloud saving is not connected in this preview.', '此预览版尚未接通云端保存。', "La sauvegarde en ligne est indisponible dans cet aperçu.")}</p> : !state.userId ? <Link to="/account">{text('Sign in to view your saved items.', '登录后查看本人的收藏。', "Connectez-vous pour consulter vos favoris.")}</Link> : <>
       {state.phase.kind === 'loading' && <p role="status">{text('Loading…', '加载中……', "Chargement…")}</p>}
       {state.phase.kind === 'error' && <p role="alert">{state.phase.message} <button onClick={state.reload}>{text('Retry', '重试', "Réessayer")}</button></p>}

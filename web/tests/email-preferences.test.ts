@@ -14,8 +14,8 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('local weekly preferences', () => {
-  it('shows the default without writing a subscription record', () => {
-    expect(readPreferences('a')).toEqual({ enabled: true, language: 'site' })
+  it('defaults to off without writing a subscription record', () => {
+    expect(readPreferences('a')).toEqual({ enabled: false, language: 'site' })
     expect(records.size).toBe(0)
   })
 
@@ -38,7 +38,7 @@ describe('local weekly preferences', () => {
   it('scopes reads, updates and account deletion to one exact user id', () => {
     savePreference('a', { enabled: false })
     savePreference('a', { language: 'zh' })
-    expect(readPreferences('ab')).toEqual({ enabled: true, language: 'site' })
+    expect(readPreferences('ab')).toEqual({ enabled: false, language: 'site' })
     savePreference('ab', { language: 'en' })
     expect(readPreferences('a')).toEqual({ enabled: false, language: 'zh' })
     clearPreferences('a')
@@ -62,7 +62,7 @@ describe('local weekly preferences', () => {
   it('distinguishes a read failure from a missing record', () => {
     vi.spyOn(localStorage, 'getItem').mockImplementationOnce(() => { throw Error('blocked') })
     expect(readPreferences('a')).toBeNull()
-    expect(readPreferences('a')?.enabled).toBe(true)
+    expect(readPreferences('a')?.enabled).toBe(false)
   })
 
   it('leaves the previous selection intact after a failed update and allows retry', () => {

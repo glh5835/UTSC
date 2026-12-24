@@ -45,14 +45,14 @@ export function Icon({ name }: { name: keyof typeof paths }) {
 const tabs = ['home','market','resources','opportunities','me'] as const
 const quick = ['trends','compare','courses','pathways'] as const
 const personal = ['profile','favorites'] as const
-type Page = typeof tabs[number] | typeof quick[number] | typeof personal[number] | 'sample' | 'jobs'
+type Page = typeof tabs[number] | typeof quick[number] | typeof personal[number] | 'sample'
 const url = (id: Page) => id === 'home' ? '/' : '/' + id
 
 function Tiles({ pages, close }: { pages: readonly Page[]; close?: () => void }) {
   const { t } = useLanguage()
   return <div className="pocket-tiles">{pages.map(id =>
     <Link key={id} to={url(id)} onClick={close} aria-label={t(`nav.${id}`)}>
-      <span><Icon name={id} /></span>{id === 'jobs' ? t('nav.jobs') : t(`pocket.${id}`)}
+      <span><Icon name={id} /></span>{t(`pocket.${id}`)}
     </Link>)}</div>
 }
 
@@ -64,14 +64,14 @@ export function PocketNav({ publicOnly = false }: { publicOnly?: boolean }) {
   const start = useRef(0)
   const [expanded, setExpanded] = useState(false)
   const [language, setLanguage] = useState(false)
-  const pages: Page[] = [...tabs.slice(0,4), 'jobs', ...quick, 'me']
+  const pages: Page[] = [...tabs.slice(0,4), ...quick, 'me']
   if (!publicOnly) {
     pages.push(...personal)
     if (config.mode !== 'published') pages.push('sample')
   }
   const page = pages.find(id => url(id) === pathname)
   const digest = pathname === '/digest'
-  const selected = pathname === '/jobs' ? 'home' : ['/trends','/compare','/digest'].includes(pathname) ? 'market'
+  const selected = ['/trends','/compare','/digest'].includes(pathname) ? 'market'
     : ['/account','/courses','/profile','/favorites','/pathways','/me/email','/weekly','/planner'].includes(pathname) ? 'me' : page
   const specialTitle = digest ? t('digest.title') : pathname === '/account' ? t('my.accountSettings')
     : pathname === '/me/email' ? t('my.email') : 'UTSC Navigator'
@@ -125,7 +125,7 @@ export function PocketNav({ publicOnly = false }: { publicOnly?: boolean }) {
   </>
 }
 
-export function PocketHome({ search }: { search: React.ReactNode }) {
+export function PocketHome() {
   const { t } = useLanguage()
   return <>
     <section className="pocket-hero">
@@ -138,7 +138,6 @@ export function PocketHome({ search }: { search: React.ReactNode }) {
         <path fill="#ffda75" d="m67 17 2 7 7 2-7 2-2 7-2-7-7-2 7-2zM162 79l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>
       </svg>
       <h1>UTSC</h1><p>{t('pocket.brand')}</p>
-      {search}
     </section>
     <nav className="pocket-shortcuts" aria-label={t('pocket.quick')}><Tiles pages={quick}/></nav>
   </>

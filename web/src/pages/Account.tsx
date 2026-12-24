@@ -11,7 +11,7 @@ export function AccountPage({ guestPlan }: { guestPlan: PlannerState | null }) {
   const { t } = useLanguage()
   usePageTitle(t('my.accountSettings'))
   const { phase, signUp, signIn, requestReset, mailState, verifyEmailLink, recovery, setNewPassword, accountDeleted } = useAuth()
-  const loc=useLocation();const returnTo=typeof loc.state?.jobReturn==='string'&&/^\/jobs(?:\?|$)/.test(loc.state.jobReturn)?loc.state.jobReturn:null
+  const loc = useLocation()
   const [mode, setMode] = useState<'signIn' | 'signUp' | 'reset'>('signIn')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -181,7 +181,7 @@ export function AccountPage({ guestPlan }: { guestPlan: PlannerState | null }) {
       {mailState === 'confirmed' ? <p className="state state-ok" role="status">{t('account.emailConfirmed')}</p> : null}
       {accountDeleted && phase.kind === 'signedOut' ? <p className="state state-ok" role="status">{t('account.deleted')}</p> : null}
       {phase.kind === 'signedIn' && !recovery && notice?.kind === 'info' ? <p className="state state-ok" role="status">{notice.text}</p> : null}
-      {returnTo && <p><Link to={returnTo} state={phase.kind==='signedIn'?{resumeJob:loc.state.pendingJob}:undefined}>{t('jobs.returnAfterSignIn')}</Link></p>}<p className="note">{t('account.scopeNote')}</p>
+      <p className="note">{t('account.scopeNote')}</p>
     </>
   )
 }
