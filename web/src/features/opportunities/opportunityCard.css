@@ -1,0 +1,32 @@
+.opportunity-sessions {
+  list-style: none;
+  margin: .75rem 0 0;
+  padding: 0;
+}
+
+.opportunity-session {
+  border-top: 1px solid var(--line);
+  padding-block: .75rem;
+}
+
+.opportunity-session h3 {
+  margin-block: 0 .375rem;
+}
+
+.opportunity-session > p {
+  margin-block: .375rem;
+}
+
+.opportunity-session .op-actions {
+  flex-direction: row;
+  align-items: baseline;
+  gap: .5rem .75rem;
+  margin-block: .5rem 0;
+}
+
+.opportunity-card .op-actions button:disabled {
+  color: var(--ink-muted);
+  border-color: var(--line);
+  background: transparent;
+  cursor: not-allowed;
+}
