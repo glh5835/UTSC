@@ -1,3 +1,6 @@
+import { OfficialMarket } from './OfficialMarket'
+import { SkillCombinations } from './TrendsPage'
+import { marketDay, viewFilter, explicitRange } from './marketHistory'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useLanguage } from '../../i18n/LanguageContext'
@@ -5,7 +8,7 @@ import { usePageTitle } from '../../usePageTitle'
 import { useDataVersion } from '../../data/DataVersionContext'
 import { isFilterEmpty, type MarketFilter } from './criteria'
 import { computeMarketOverview } from './stats'
-import { parseFilter, serializeFilter } from './filterParams'
+import { serializeFilter } from './filterParams'
 import { DatasetPicker, marketDatasets } from './DatasetPicker'
 import { DatasetPanel } from './DatasetPanel'
 import { FilterPanel } from './FilterPanel'
@@ -14,7 +17,7 @@ import { DatasetStatePanels, useMarketBundle } from './useMarketBundle'
 
 /**
  * A2 market overview (/market). Formal market statistics over a versioned
- * contract package: eight-role sample distribution, role/area/level/date
+ * contract package: role sample distribution, role/area/level/date
  * filters (OR within a dimension, AND across dimensions) and technical/soft
  * skill mention rates. Public page — no sign-in involved; A1 account state
  * is untouched by this page.
@@ -34,9 +37,10 @@ export function MarketPage() {
   const dataset = datasets.find((entry) => entry.id === selectedId) ?? datasets[0]
   const { phase, stale, reload } = useMarketBundle(dataset.path)
 
-  const filter = useMemo(() => parseFilter(searchParams), [searchParams])
+  const end = phase.phase === 'ok' ? marketDay(phase.bundle, config.mode !== 'published') : null
+  const filter = useMemo(() => viewFilter(searchParams, end), [searchParams, end])
   function changeFilter(next: MarketFilter) {
-    const params = serializeFilter(next)
+    const params = explicitRange(serializeFilter(next), next)
     // replace:false → each filter change is a history entry; back/forward
     // restores the previous filter set exactly.
     setSearchParams(params, { replace: false })
@@ -50,13 +54,7 @@ export function MarketPage() {
   return (
     <>
       <h1>{t('nav.market')}</h1>
-      <p className="lead">{t('market.intro')}</p>
-      <p className="note provenance">
-        {t(config.mode === 'integration' ? 'market.integrationSchemaNote' : 'market.upstreamNote', {
-          commit: config.contractCommit.slice(0, 7),
-        })}
-      </p>
-
+      <OfficialMarket />
       <DatasetPicker datasets={datasets} selected={selectedId} onSelect={setSelectedId} />
       <DatasetStatePanels phase={phase} onRetry={reload} />
 
@@ -66,10 +64,6 @@ export function MarketPage() {
             <h2>{t('market.failedTitle')}</h2>
             <p>{t('market.failedRefusal')}</p>
           </section>
-        ) : phase.bundle.market_jobs.length === 0 ? (
-          <p className="empty-state" role="status">
-            {t('market.emptyPackage')}
-          </p>
         ) : (
           <>
             {isFilterEmpty(filter) ? null : (
@@ -80,17 +74,20 @@ export function MarketPage() {
             <DatasetPanel bundle={phase.bundle} stale={stale} />
             <SubtypeLegend bundle={phase.bundle} />
             <FilterPanel filter={filter} onChange={changeFilter} />
-            {overview.stats.f === 0 ? (
+            {phase.bundle.market_jobs.length === 0 ? (
+              <p className="empty-state" role="status">{t('market.emptyPackage')}</p>
+            ) : overview.stats.f === 0 ? (
               <p className="empty-state" role="status">
                 {t('market.noMatchingJobs')}
               </p>
             ) : (
               <>
                 <StatsSummary stats={overview.stats} formalTotal={overview.formalTotal} />
-                <RoleDistribution overview={overview} />
-                <SkillStatsPanels stats={overview.stats} />
+                <SkillStatsPanels stats={overview.stats} skills={phase.bundle.skills} />
+                <SkillCombinations bundle={phase.bundle} filter={filter} />
               </>
             )}
+            {phase.bundle.market_jobs.length > 0 && <RoleDistribution overview={overview} />}
             <p className="note">{t('market.scopeNote')}</p>
           </>
         )

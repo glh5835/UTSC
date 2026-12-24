@@ -1,3 +1,5 @@
+import { marketDay, viewFilter, explicitRange } from './marketHistory'
+import type { Skill } from '../../data/types'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useLanguage } from '../../i18n/LanguageContext'
@@ -5,7 +7,7 @@ import { usePageTitle } from '../../usePageTitle'
 import { labelFor, ROLE_LABELS } from '../../data/labels'
 import { CANONICAL_ROLE_IDS, type CanonicalRoleId, type MarketFilter } from './criteria'
 import { compareRoles, formatPercent, SMALL_SAMPLE_THRESHOLD, type MarketStats, type RoleComparisonRow } from './stats'
-import { parseFilter, serializeComparisonParams } from './filterParams'
+import { serializeComparisonParams } from './filterParams'
 import { DatasetPicker, marketDatasets } from './DatasetPicker'
 import { useDataVersion } from '../../data/DataVersionContext'
 import { DatasetPanel } from './DatasetPanel'
@@ -13,7 +15,7 @@ import { FilterPanel } from './FilterPanel'
 import { DatasetStatePanels, useMarketBundle } from './useMarketBundle'
 
 /**
- * A2 role comparison (/compare). Selects two or more of the eight canonical
+ * A2 role comparison (/compare). Selects two or more of the canonical
  * roles and compares skill mention rates under the SAME area/level/date
  * filter. Every row uses that role's own sample (F) and its own analyzable
  * description count (D) as denominator — never a shared market-wide one.
@@ -33,7 +35,7 @@ const TABLE_SPECS: ComparisonTableSpec[] = [
   { titleKey: 'compare.softHeading', pick: (stats) => stats.soft },
 ]
 
-function ComparisonTable({ spec, rows }: { spec: ComparisonTableSpec; rows: RoleComparisonRow[] }) {
+function ComparisonTable({ spec, rows, skills }: { skills: Skill[]; spec: ComparisonTableSpec; rows: RoleComparisonRow[] }) {
   const { t, lang } = useLanguage()
   const dZero = rows.every((row) => row.stats.d === 0)
   if (dZero) {
@@ -74,8 +76,6 @@ function ComparisonTable({ spec, rows }: { spec: ComparisonTableSpec; rows: Role
               {rows.map((row) => (
                 <th scope="col" key={row.roleId}>
                   {labelFor(ROLE_LABELS, row.roleId, lang)}
-                  <br />
-                  <code className="chip-id">{row.roleId}</code>
                 </th>
               ))}
             </tr>
@@ -84,7 +84,9 @@ function ComparisonTable({ spec, rows }: { spec: ComparisonTableSpec; rows: Role
             <tr>
               <th scope="row">{t('compare.row.sample')}</th>
               {rows.map((row) => (
-                <td className="num" key={row.roleId}>{row.stats.f}</td>
+                <td className="num" key={row.roleId}>
+                  {row.stats.f > 0 ? row.stats.f : <span className="muted">{t('market.noRoleRecords')}</span>}
+                </td>
               ))}
             </tr>
             <tr>
@@ -95,7 +97,7 @@ function ComparisonTable({ spec, rows }: { spec: ComparisonTableSpec; rows: Role
             </tr>
             {ordered.map((skillId) => (
               <tr key={skillId}>
-                <th scope="row">{skillId}</th>
+                <th scope="row">{skills.find(skill => skill.skill_id === skillId)?.label ?? t('a3.profile.unknownSkill')}</th>
                 {rows.map((row) => {
                   const stat = spec.pick(row.stats).find((entry) => entry.skillId === skillId)
                   return (
@@ -103,7 +105,7 @@ function ComparisonTable({ spec, rows }: { spec: ComparisonTableSpec; rows: Role
                       {row.stats.d === 0 ? (
                         <span className="muted">{t('market.noAnalyzableDataShort')}</span>
                       ) : (
-                        `${stat?.n ?? 0}/${row.stats.d} · ${formatPercent(stat?.rate ?? null)}`
+                        stat?.n ? `${stat.n}/${row.stats.d} · ${formatPercent(stat.rate)}` : `0/${row.stats.d}`
                       )}
                     </td>
                   )
@@ -128,11 +130,12 @@ export function ComparePage() {
   const dataset = datasets.find((entry) => entry.id === selectedId) ?? datasets[0]
   const { phase, stale, reload } = useMarketBundle(dataset.path)
 
+  const end = phase.phase === 'ok' ? marketDay(phase.bundle, config.mode !== 'published') : null
   const sharedFilter = useMemo<MarketFilter>(() => {
-    const parsed = parseFilter(searchParams)
+    const parsed = viewFilter(searchParams, end)
     // The role dimension belongs to the comparison picker here.
     return { ...parsed, roles: [] }
-  }, [searchParams])
+  }, [searchParams, end])
 
   const compareParam = searchParams.get('compare') ?? ''
   const selected = useMemo(
@@ -141,12 +144,12 @@ export function ComparePage() {
   )
 
   function changeSharedFilter(next: MarketFilter) {
-    setSearchParams(serializeComparisonParams(next, selected), { replace: false })
+    setSearchParams(explicitRange(serializeComparisonParams(next, selected), next), { replace: false })
   }
 
   function toggleRole(id: CanonicalRoleId) {
     const next = selected.includes(id) ? selected.filter((value) => value !== id) : [...selected, id]
-    setSearchParams(serializeComparisonParams(sharedFilter, next), { replace: false })
+    setSearchParams(explicitRange(serializeComparisonParams(sharedFilter, next), sharedFilter), { replace: false })
   }
 
   const rows = useMemo(
@@ -168,10 +171,6 @@ export function ComparePage() {
             <h2>{t('market.failedTitle')}</h2>
             <p>{t('market.failedRefusal')}</p>
           </section>
-        ) : phase.bundle.market_jobs.length === 0 ? (
-          <p className="empty-state" role="status">
-            {t('market.emptyPackage')}
-          </p>
         ) : (
           <>
             <DatasetPanel bundle={phase.bundle} stale={stale} />
@@ -184,14 +183,16 @@ export function ComparePage() {
                     <input type="checkbox" checked={selected.includes(roleId)} onChange={() => toggleRole(roleId)} />
                     <span className="market-option-copy">
                       <span className="market-option-name">{labelFor(ROLE_LABELS, roleId, lang)}</span>
-                      <code className="chip-id">{roleId}</code>
+
                     </span>
                   </label>
                 ))}
               </div>
             </section>
             <FilterPanel filter={sharedFilter} onChange={changeSharedFilter} compareMode />
-            {selected.length < 2 ? (
+            {phase.bundle.market_jobs.length === 0 ? (
+              <p className="empty-state" role="status">{t('market.emptyPackage')}</p>
+            ) : selected.length < 2 ? (
               <p className="empty-state" role="status">
                 {t('compare.pickMore')}
               </p>
@@ -200,7 +201,7 @@ export function ComparePage() {
                 {t('market.noMatchingJobs')}
               </p>
             ) : (
-              TABLE_SPECS.map((spec) => <ComparisonTable key={spec.titleKey} spec={spec} rows={rows} />)
+              TABLE_SPECS.map((spec) => <ComparisonTable key={spec.titleKey} spec={spec} rows={rows} skills={phase.bundle.skills} />)
             )}
           </>
         )

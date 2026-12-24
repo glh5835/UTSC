@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 /**
  * Personal learning-path storage for A4, reusing the existing A1 tables
  * learning_paths + path_items and their verbatim contract enums
- * (target_role_id: the eight shared role ids; status: not_started /
+ * (target_role_id: the shared role ids; status: not_started /
  * in_progress / completed). No shared field or enum is invented here.
  *
  * Rules encoded in this module:

@@ -1,9 +1,9 @@
-export type Lang = 'en' | 'zh'
+export type Lang = 'en' | 'zh' | 'fr'
 
 export const LANG_STORAGE_KEY = 'utsc-web.lang'
 
 export function isLang(value: unknown): value is Lang {
-  return value === 'en' || value === 'zh'
+  return value === 'en' || value === 'zh' || value === 'fr'
 }
 
 /** Boot order: URL ?lang= wins (shareable links), then saved choice, then
@@ -21,5 +21,5 @@ export function initialLang(search: string, storage: Storage | null): Lang {
 }
 
 export function htmlLangFor(lang: Lang): string {
-  return lang === 'zh' ? 'zh-CN' : 'en'
+  return lang === 'zh' ? 'zh-CN' : lang
 }

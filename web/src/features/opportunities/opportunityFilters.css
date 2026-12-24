@@ -1,0 +1,196 @@
+.site .opportunity-filters {
+  display: grid;
+  gap: .9rem;
+  min-width: 0;
+  margin-block: .9rem 0;
+}
+
+.opportunity-filter-toolbar,
+.opportunity-filter-date-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 15rem) auto;
+  align-items: end;
+  gap: .65rem;
+}
+
+.opportunity-filter-toolbar label,
+.opportunity-filter-date-fields label {
+  display: grid;
+  min-width: 0;
+  gap: .3rem;
+  color: var(--ink-muted);
+  font-size: .875rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.opportunity-filters :is(input[type='search'], input[type='date'], select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: .5rem .65rem;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+}
+
+.opportunity-filter-clear,
+.opportunity-filter-date-fields button {
+  min-height: 44px;
+  border-color: var(--line);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.opportunity-filter-options {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.opportunity-filter-options legend {
+  margin-block-end: .4rem;
+  padding: 0;
+  color: var(--ink-muted);
+  font-size: .875rem;
+  font-weight: 650;
+}
+
+.opportunity-filter-buttons,
+.opportunity-filter-checkboxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+}
+
+.opportunity-filter-buttons button {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  max-width: 100%;
+  min-height: 36px;
+  padding: .4rem .65rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  font: inherit;
+  font-size: .875rem;
+  line-height: 1.25;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.opportunity-filter-buttons button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, var(--panel));
+  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--accent);
+}
+
+.opportunity-filter-buttons button:disabled {
+  color: var(--ink-muted);
+  cursor: default;
+  filter: none;
+}
+
+.opportunity-filter-note {
+  margin-block: .35rem 0;
+  color: var(--ink-muted);
+  font-size: .875rem;
+}
+
+.opportunity-filter-count {
+  display: inline-grid;
+  flex-shrink: 0;
+  min-width: 1.4rem;
+  place-items: center;
+  padding: .1rem .32rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  font-size: .75rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.opportunity-more-filters {
+  border-top: 1px solid var(--line);
+}
+
+.opportunity-more-filters > summary {
+  min-height: 44px;
+  padding-block: .6rem .25rem;
+  color: var(--accent);
+  font-size: .925rem;
+}
+
+.opportunity-more-filters > summary .opportunity-filter-count {
+  margin-inline-start: .45rem;
+}
+
+.opportunity-filters :is(summary, select):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.opportunity-filter-extra {
+  display: grid;
+  gap: .85rem;
+  padding-block: .35rem .25rem;
+}
+
+.opportunity-filter-checkboxes label {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 38px;
+  padding: .35rem .6rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: .875rem;
+  cursor: pointer;
+}
+
+.opportunity-filter-date-fields {
+  grid-template-columns: repeat(2, minmax(0, 11rem)) auto;
+  justify-content: start;
+}
+
+.opportunity-date-filter p {
+  margin-block: .6rem 0;
+}
+
+@media (max-width: 600px) {
+  .opportunity-filter-toolbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .opportunity-filter-search {
+    grid-column: 1 / -1;
+  }
+
+  .opportunity-filter-buttons button,
+  .opportunity-filter-checkboxes label {
+    min-height: 44px;
+  }
+
+  .opportunity-filter-date-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-content: stretch;
+  }
+
+  .opportunity-filter-date-fields button {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+
+@media (max-width: 350px) {
+  .opportunity-filter-date-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -13,7 +13,7 @@ const rehearsalRoot = new URL('../web/tests/fixtures/d7-rehearsal/package/', imp
 const fixture = name => JSON.parse(readFileSync(new URL(`${name}.json`, fixtureRoot), 'utf8'))
 const rehearsal = name => JSON.parse(readFileSync(new URL(`${name}.json`, rehearsalRoot), 'utf8'))
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
-const { CANONICAL_ROLE_IDS, FORMAL_CAREER_LEVELS } = await loadMarketCriteria()
+const { LEGACY_ROLE_IDS, CANONICAL_ROLE_IDS, FORMAL_CAREER_LEVELS } = await loadMarketCriteria()
 const { contractCommit } = readProductionContract()
 
 // Disposable trust-boundary specimen. All values are test data, including the
@@ -36,7 +36,7 @@ function withPackage(mutate, check) {
     market: {
       run_id: 'qa_gate_test', query_config_version: manifest.query_config_version,
       collected_from: date, collected_to: date, usage_ref: 'test-only-market', raw_rows: 1, unique_source_jobs: 1,
-      queries: CANONICAL_ROLE_IDS.flatMap(role_id => FORMAL_CAREER_LEVELS.map(career_level => {
+      queries: LEGACY_ROLE_IDS.flatMap(role_id => FORMAL_CAREER_LEVELS.map(career_level => {
         const match = role_id === 'data_analyst' && career_level === 'internship'
         return { role_id, career_level, status: match ? 'verified_publishable' : 'checked_no_valid_results', attempts: 1, result_count: Number(match) }
       })),
@@ -110,6 +110,12 @@ test('production gate independently accepts a complete and correctly bound test 
   }))
 
 const rejections = [
+  ['unregistered matrix', (bundle, evidence) => {
+    bundle.manifest.query_config_version = evidence.market.query_config_version = 'unapproved-test-matrix'
+  }, /Unknown or mismatched production query configuration/],
+  ['matrix mismatch', (_, evidence) => { evidence.market.query_config_version = 'other' }, /mismatched production query/],
+  ['duplicate query', (_, evidence) => { evidence.market.queries[1] = evidence.market.queries[2] }, /query coverage|schema rejected/],
+  ['new role in a frozen contract', bundle => { bundle.market_jobs[0].role_id = 'software_developer' }, /bundle schema rejected/],
   ['candidate contract', bundle => { bundle.manifest.schema_version = '1.1.0' }, /bundle schema rejected/],
   ['partial run', bundle => { bundle.manifest.run_status = 'partial' }, /complete, real package/],
   ['synthetic mode', (_, evidence) => { evidence.data_mode = 'synthetic' }, /complete, real package/],
@@ -120,6 +126,32 @@ const rejections = [
   ['unsigned confirmation', (_, __, attestation) => { attestation.confirmations.sources_and_usage = false }, /attestation schema rejected/],
   ['different attested candidate digest', (_, __, attestation) => { attestation.candidate_sha256 = '0'.repeat(64) }, /does not bind/],
 ]
+
+test('the pinned contract and the legacy 24 searches stay fixed as the website grows', () => {
+  const { schemas } = readProductionContract()
+  const common = schemas.get('https://utsc.example/contracts/v1/common.schema.json')
+  assert.deepEqual(LEGACY_ROLE_IDS, common.$defs.roleId.enum)
+  assert.equal(LEGACY_ROLE_IDS.length * FORMAL_CAREER_LEVELS.length, 24)
+  assert.equal(new Set(CANONICAL_ROLE_IDS).size, 14)
+})
+
+test('a future role enum can be rehearsed in memory without changing approved bytes', async () => {
+  const { schemas } = readProductionContract()
+  const next = structuredClone(schemas)
+  next.get('https://utsc.example/contracts/v1/common.schema.json').$defs.roleId.enum = [...CANONICAL_ROLE_IDS]
+  const { createBundleValidator } = await loadBundleValidation()
+  const validate = createBundleValidator(next)
+  const bundle = fixture('empty_bundle')
+  bundle.market_jobs = [{ ...rehearsal('market_jobs')[0], source: 'jsearch', source_url: null, job_key: 'jsearch:qa_fixture' }]
+  bundle.manifest.sample_count = 1
+  for (const role of CANONICAL_ROLE_IDS) {
+    bundle.market_jobs[0].role_id = role
+    bundle.market_jobs[0].role_subtype = role === 'financial_risk_analyst' ? 'risk_analysis' : null
+    assert.equal(validate(bundle), true, JSON.stringify(validate.errors))
+  }
+  bundle.market_jobs[0].role_id = 'not_in_catalogue'
+  assert.equal(validate(bundle), false)
+})
 
 function addHistoricalJob(bundle, evidence) {
   const latest = bundle.market_jobs[0]

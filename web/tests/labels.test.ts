@@ -19,6 +19,7 @@ import {
   TOPIC_LABELS,
 } from '../src/data/labels'
 import type { BilingualLabel } from '../src/data/labels'
+import { CANONICAL_ROLE_IDS, LEGACY_ROLE_IDS } from '../src/features/market/criteria'
 
 /**
  * The UI label maps must cover every enum value of the shipped contract
@@ -52,9 +53,19 @@ function expectCovers(map: Record<string, BilingualLabel>, defName: string): voi
 }
 
 describe('label coverage against shipped contract schemas', () => {
-  it('role labels cover exactly the eight shared role ids', () => {
-    expectCovers(ROLE_LABELS, 'roleId')
-    expect(Object.keys(ROLE_LABELS)).toHaveLength(8)
+  it('preserves the pinned legacy role ids and labels all 14 selectable roles in three languages', () => {
+    expect(common.$defs?.roleId?.enum).toEqual([...LEGACY_ROLE_IDS])
+    expect(CANONICAL_ROLE_IDS).toEqual([
+      ...LEGACY_ROLE_IDS,
+      'software_developer', 'web_developer', 'actuarial_analyst',
+      'statistical_analyst', 'cybersecurity_analyst', 'it_support',
+    ])
+    expect(Object.keys(ROLE_LABELS)).toEqual([...CANONICAL_ROLE_IDS])
+    for (const role of CANONICAL_ROLE_IDS) {
+      for (const lang of ['en', 'zh', 'fr'] as const) {
+        expect(ROLE_LABELS[role][lang].trim()).not.toBe('')
+      }
+    }
   })
 
   it('role subtype labels cover the financial/risk subtypes', () => {

@@ -1,7 +1,5 @@
 import { useLanguage } from '../i18n/LanguageContext'
 
-/** Two explicit buttons (not a select) so the switch is a single global tap
- * and fully keyboard operable. aria-pressed exposes the active language. */
 export function LanguageToggle() {
   const { lang, setLang, t } = useLanguage()
   return (
@@ -22,6 +20,7 @@ export function LanguageToggle() {
       >
         中文
       </button>
+      <button type="button" lang="fr" aria-pressed={lang === 'fr'} onClick={() => setLang('fr')}>Français</button>
     </div>
   )
 }

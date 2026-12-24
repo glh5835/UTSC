@@ -1,0 +1,73 @@
+.site .email-panel {
+  max-width: 44rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border-radius: 1rem;
+  overflow-wrap: anywhere;
+}
+.email-panel header, .email-preview, .email-row, .email-row button, .email-digest {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+.site .email-panel h2 { margin: 0 0 .2rem; color: #17365d; }
+.email-panel .my-space-icon, .email-preview svg { flex: none; }
+.email-preview {
+  align-items: flex-start;
+  gap: .5rem;
+  padding: .7rem .8rem;
+  margin: 1rem 0;
+  background: #edf4ff;
+  border-radius: .65rem;
+  color: #234c80;
+  font-size: .9rem;
+}
+.email-preview svg { width: 1.15rem; height: 1.5em; }
+.email-row {
+  justify-content: space-between;
+  padding: .65rem 0;
+  border-top: 1px solid var(--line);
+}
+.email-row strong { min-width: 0; }
+label.email-row { flex-wrap: wrap; row-gap: .35rem; }
+.email-row select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.email-row button, .email-row select {
+  min-height: 44px;
+  margin: 0;
+  background: var(--panel);
+  font: inherit;
+  color: var(--ink);
+}
+.email-row select { border: 1px solid var(--ink-muted); border-radius: .5rem; padding: .4rem .6rem; }
+.email-row button { flex: none; border: 0; padding: 0 .1rem 0 .5rem; color: var(--ink-muted); font-weight: 600; }
+.email-row button[aria-checked="true"] { color: var(--accent); }
+.email-row button span {
+  display: flex;
+  width: 3rem;
+  padding: .2rem;
+  border-radius: 2rem;
+  background: currentColor;
+}
+.email-row button[aria-checked="true"] span { justify-content: flex-end; }
+.email-row button span::before {
+  content: '';
+  width: 1.3rem;
+  height: 1.3rem;
+  background: white;
+  border-radius: 50%;
+}
+.site .email-panel p:last-child { margin: .5rem 0 0; }
+.email-panel .banner-error { display: grid; justify-items: start; gap: .5rem; margin-top: .5rem; }
+.email-panel .banner-error button { min-height: 44px; }
+.email-digest { width: fit-content; gap: .25rem; min-height: 44px; }
+.email-digest svg { width: 1rem; }
+.email-related { display: flex; flex-wrap: wrap; gap: 0 1rem; margin-block: .35rem; }
+.email-weekly-link { display: flex; align-items: center; gap: .25rem; min-height: 44px; font-weight: 650; }
+.email-weekly-link svg { flex: none; width: 1rem; }
+@media (max-width: 370px) {
+  .email-preview { margin-block: .65rem; }
+  .email-row { padding-block: .45rem; }
+  .email-row select { width: 100%; }
+}
+@media (forced-colors: active) {
+  .email-row button span, .email-row button span::before { outline: 1px solid ButtonText; }
+}

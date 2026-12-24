@@ -1,3 +1,4 @@
+import { displayDate } from '../../i18n/displayDate'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
@@ -8,10 +9,12 @@ import { usePageTitle } from '../../usePageTitle'
 import type { Course, Skill } from '../../data/types'
 import { useDataVersion } from '../../data/DataVersionContext'
 import { useCourseCatalog } from './useCourseCatalog'
+import { CourseSearch, useCourseSearch } from './CourseSearch'
+import { DatasetStatePanels } from '../market/useMarketBundle'
 import { usePersonalSkills } from './usePersonalSkills'
 
-function skillName(skillId: string, skills: readonly Skill[]): string {
-  return skills.find((skill) => skill.skill_id === skillId)?.label ?? skillId
+function skillName(skillId: string, skills: readonly Skill[]) {
+  return skills.find((skill) => skill.skill_id === skillId)?.label
 }
 
 export function CoursesPage() {
@@ -61,7 +64,9 @@ function CoursesPageContent({
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
 
-  const bundle = catalog.phase.phase === 'ok' ? catalog.phase.bundle : null
+  const failed = catalog.phase.phase === 'ok' && catalog.phase.bundle.manifest.run_status === 'failed'
+  const bundle = catalog.phase.phase === 'ok' && !failed ? catalog.phase.bundle : null
+  const { courses, query, update } = useCourseSearch(bundle)
   const completedCourses = profile.phase.kind === 'ready' ? profile.phase.data.completed_course_ids : []
   const confirmedSkills = personal.phase.kind === 'ready' ? personal.phase.data.skills : []
 
@@ -78,14 +83,11 @@ function CoursesPageContent({
     const nextIds = complete
       ? [...new Set([...completedCourses, courseId])]
       : completedCourses.filter((id) => id !== courseId)
-    const result = await profile.save({
-      display_name: profile.phase.data.display_name,
-      completed_course_ids: nextIds,
-    })
+    const result = await profile.save({ completed_course_ids: nextIds })
     if ('staleOwner' in result && result.staleOwner) return
     setBusyCourse(null)
     if (!result.ok) {
-      setError(result.message)
+      setError(t('a3.course.saveError'))
       return
     }
     setPendingRemoval(null)
@@ -127,7 +129,7 @@ function CoursesPageContent({
       if (result.staleOwner) return
       if (!result.ok) {
         setBusyCourse(null)
-        setError(result.refreshFailed ? t('a3.profile.refreshWarning') : `${t('a3.course.saveError')} ${result.message ?? ''}`)
+        setError(result.refreshFailed ? t('a3.profile.refreshWarning') : t('a3.course.saveError'))
         return
       }
     }
@@ -139,6 +141,7 @@ function CoursesPageContent({
   return (
     <>
       <h1>{t('nav.courses')}</h1>
+      <Link className="button" to="/planner">{t('plan.title')} →</Link>
       <p className="lead">{t('a3.course.intro')}</p>
       <p className="banner banner-warn" role="note">
         {t(config.mode === 'demo'
@@ -161,32 +164,17 @@ function CoursesPageContent({
 
       {user && profile.phase.kind === 'error' ? (
         <p className="banner banner-error" role="alert">
-          {t('account.profileLoadFailed')} <code>{profile.phase.message}</code>
+          {t('account.profileLoadFailed')}
         </p>
       ) : null}
 
-      {catalog.phase.phase === 'loading' ? <p className="state">{t('a3.course.loadingCatalog')}</p> : null}
-      {catalog.phase.phase === 'error' ? (
-        <section className="panel panel-error">
-          <p>{t('a3.course.catalogError')}</p>
-          <button type="button" onClick={catalog.reload}>{t('a3.course.retry')}</button>
-        </section>
-      ) : null}
-      {catalog.phase.phase === 'rejected' ? (
-        <section className="panel panel-error" role="alert">
-          <p>{t('sample.rejectedTitle')}</p>
-          <ul className="issue-list">
-            {catalog.phase.issues.slice(0, 10).map((issue, index) => (
-              <li key={index}><code>{issue.code}</code> {issue.message}</li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+      <DatasetStatePanels phase={catalog.phase} onRetry={catalog.reload} />
+      {failed && <p className="banner banner-error" role="alert">{t('market.failedRefusal')}</p>}
 
-      {bundle ? (
-        bundle.courses.length === 0 ? <p className="empty-state">{t('a3.course.empty')}</p> : (
-          <div className="a3-course-list">
-            {bundle.courses.map((course) => (
+      {bundle && <CourseSearch query={query} update={update} count={courses.length} total={bundle.courses.length} />}
+      {bundle && courses.length > 0 ? (
+          <div className="catalog-list">
+            {courses.map((course) => (
               <CourseCard
                 key={course.course_id}
                 course={course}
@@ -208,7 +196,6 @@ function CoursesPageContent({
               />
             ))}
           </div>
-        )
       ) : null}
     </>
   )
@@ -249,28 +236,30 @@ function CourseCard({
   onCancelRemoval: () => void
   onConfirmCandidates: () => void
 }) {
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
   const { config } = useDataVersion()
   const sourcedCount = confirmedSkills.filter(
     (skill) => skill.source === 'course' && skill.source_id === course.course_id,
   ).length
   return (
-    <article className="panel a3-course" aria-labelledby={`course-${course.course_id}`}>
+    <article className="panel a3-course catalog-card" aria-labelledby={`course-${course.course_id}`}>
+      <div className="chip-list">
+        {!course.course_id.includes('_') && <span className="chip">{course.course_id}</span>}
+        <span className="chip chip-muted">{course.calendar_year}</span>
+        {config.mode === 'demo' && <span className="chip chip-synthetic">SYNTHETIC</span>}
+      </div>
       <h2 id={`course-${course.course_id}`}>{course.title}</h2>
-      {config.mode === 'demo' ? <p><span className="chip chip-synthetic">SYNTHETIC</span></p> : null}
-      <dl className="def-list">
-        <div className="def-row"><dt>{t('a3.course.courseId')}</dt><dd><code>{course.course_id}</code></dd></div>
-        <div className="def-row"><dt>{t('a3.course.calendar')}</dt><dd>{course.calendar_year}</dd></div>
-        <div className="def-row"><dt>{t('a3.course.verified')}</dt><dd><code>{course.verified_at}</code></dd></div>
-        <div className="def-row"><dt>{t('a3.course.prereq')}</dt><dd>{course.prerequisite_note ?? t('a3.course.none')}</dd></div>
-      </dl>
       <p>
         <a href={course.official_url} target="_blank" rel="noreferrer">{t('a3.course.official')}</a>
       </p>
-      <section aria-labelledby={`course-evidence-${course.course_id}`}>
-        <h3 id={`course-evidence-${course.course_id}`}>{t('a3.course.evidence')}</h3>
+      <details className="catalog-details">
+        <summary>{t('catalog.courseDetails')}</summary>
+        <h3>{t('a3.course.prereq')}</h3>
+        <p>{course.prerequisite_note ?? t('a3.course.none')}</p>
+        <h3>{t('a3.course.evidence')}</h3>
         <p className="user-text">{course.evidence_text}</p>
-      </section>
+        <p className="note">{t('a3.course.verified')} <time dateTime={course.verified_at}>{displayDate(course.verified_at, lang)}</time></p>
+      </details>
       <section aria-labelledby={`course-candidates-${course.course_id}`}>
         <h3 id={`course-candidates-${course.course_id}`}>{t('a3.course.candidateHeading')}</h3>
         <p className="note">{t('a3.course.candidateNote')}</p>
@@ -289,7 +278,7 @@ function CourseCard({
                     onChange={() => onToggle(course.course_id, skillId)}
                   />
                   <span>
-                    {skillName(skillId, skills)} <code className="chip-id">{skillId}</code>
+                    {skillName(skillId, skills) ?? t('a3.profile.unknownSkill')}
                     {already ? <><br /><span className="muted">{t('a3.course.alreadyConfirmed')}</span></> : null}
                   </span>
                 </label>

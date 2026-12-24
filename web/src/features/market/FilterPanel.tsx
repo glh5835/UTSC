@@ -82,7 +82,6 @@ export function FilterPanel({
               />
               <span className="market-option-copy">
                 <span className="market-option-name">{labelFor(props.labels, id, lang)}</span>
-                <code className="chip-id">{id}</code>
               </span>
             </label>
           ))}
@@ -92,8 +91,8 @@ export function FilterPanel({
   }
 
   return (
-    <section className="panel market-filter market-choice-panel" aria-labelledby="market-filter-heading">
-      <h2 id="market-filter-heading">{t('market.filterHeading')}</h2>
+    <details className="panel market-filter market-choice-panel filter-panel">
+      <summary>{t('market.filterHeading')}</summary>
       <p className="note">{t('market.filterSemanticsNote')}</p>
       {/* On the compare page the role dimension belongs to the role picker,
           so the shared filter panel does not render it at all. */}
@@ -172,6 +171,6 @@ export function FilterPanel({
       <button type="button" className="link-button" onClick={() => onChange({ ...EMPTY_FILTER })}>
         {t('market.clearFilters')}
       </button>
-    </section>
+    </details>
   )
 }

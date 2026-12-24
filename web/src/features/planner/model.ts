@@ -1,0 +1,302 @@
+import type { Course } from '../../data/types'
+
+export const PROGRAMS = ['custom', 'cs-specialist', 'cs-minor', 'math-major', 'stats-ml-ds'] as const
+export const SEASONS = ['fall', 'winter', 'summer'] as const
+
+export type PlannerProgram = typeof PROGRAMS[number]
+export type PlannerSeason = typeof SEASONS[number]
+export type PlannerTermId = `${number}-${PlannerSeason}`
+
+export interface PlannerState {
+  version: 1
+  program: PlannerProgram
+  years: 4 | 5
+  startYear: number
+  terms: Partial<Record<PlannerTermId, string[]>>
+  completed: string[]
+  showSkills: boolean
+}
+
+export interface PlannerTerm {
+  id: PlannerTermId
+  year: number
+  season: PlannerSeason
+  calendarYear: number
+}
+
+export interface PlannerCourse {
+  id: string
+  title: string
+  credits: number
+  sample: boolean
+  skillIds?: readonly string[]
+  calendarYear?: string
+  officialUrl?: string
+  prerequisiteNote?: string | null
+}
+
+export type ManualCheck = 'gpa' | 'program' | 'permission' | 'preparation'
+
+export interface PlannerCourseRule {
+  /** Every group must contain at least one course completed before this course. */
+  prerequisites?: readonly (readonly string[])[]
+  exclusions?: readonly string[]
+  minimumPriorCredits?: number
+  manualChecks?: readonly ManualCheck[]
+}
+
+export interface PlannerRuleSet {
+  calendarYear?: string
+  courseRules: Readonly<Record<string, PlannerCourseRule>>
+  orderRules: readonly { course: string; before: readonly string[]; allowSameTerm?: boolean }[]
+  creditTarget?: number
+  termCreditLimits?: Partial<Record<PlannerSeason, number>>
+}
+
+export type PlannerIssue =
+  | { kind: 'prerequisite' | 'prerequisite-order' | 'exclusion' | 'order'; course: string; related: string[]; term: PlannerTermId }
+  | { kind: 'manual'; course: string; checks: readonly ManualCheck[]; term: PlannerTermId }
+  | { kind: 'prior-credits'; course: string; credits: number; limit: number; term: PlannerTermId }
+  | { kind: 'term-credits'; credits: number; limit: number; term: PlannerTermId }
+
+export function createPlannerState(now = new Date()): PlannerState {
+  return {
+    version: 1,
+    program: 'custom',
+    years: 4,
+    startYear: now.getFullYear() - (now.getMonth() < 8 ? 1 : 0),
+    terms: {},
+    completed: [],
+    showSkills: false,
+  }
+}
+
+export function planTerms(state: Pick<PlannerState, 'years' | 'startYear'>): PlannerTerm[] {
+  return Array.from({ length: state.years }, (_, index) => SEASONS.map((season): PlannerTerm => ({
+    id: `${index + 1}-${season}`,
+    year: index + 1,
+    season,
+    calendarYear: state.startYear + index + (season === 'fall' ? 0 : 1),
+  }))).flat()
+}
+
+const COURSE_CODE = /^[A-Z]{3}[A-Z\d]\d{2}(?:[HY][1-9])?$/
+
+/** UTSC short codes default to the campus H3 suffix. The catalogue can resolve unique Y3 or alternate-campus matches. */
+export function canonicalCourseCode(value: string): string | null {
+  const code = value.trim().toUpperCase()
+  if (!COURSE_CODE.test(code)) return null
+  return code.length === 6 ? `${code}H3` : code
+}
+
+function readCodes(value: unknown): string[] | null {
+  if (!Array.isArray(value) || value.length > 1000) return null
+  const result = new Set<string>()
+  for (const candidate of value) {
+    const code = typeof candidate === 'string' ? canonicalCourseCode(candidate) : null
+    if (!code) return null
+    result.add(code)
+  }
+  return [...result]
+}
+
+function isRecord(input: unknown): input is Record<string, unknown> {
+  return typeof input === 'object' && input !== null && !Array.isArray(input)
+}
+
+export function parsePlannerState(value: unknown): PlannerState | null {
+  if (!isRecord(value)) return null
+  const { version, program, years, startYear, completed, showSkills, terms } = value
+  if (version !== 1 || !PROGRAMS.some(option => option === program) || (years !== 4 && years !== 5) ||
+      typeof startYear !== 'number' || !Number.isInteger(startYear) || startYear < 2000 || startYear > 2100 ||
+      typeof showSkills !== 'boolean' || !isRecord(terms)) return null
+  const codes = readCodes(completed)
+  if (!codes) return null
+  const seen = new Set(codes)
+  const normalizedTerms: PlannerState['terms'] = {}
+  const scheduledTerms = planTerms({ years, startYear })
+  const allowed = new Set<string>(scheduledTerms.map(term => term.id))
+  if (Object.keys(terms).some(term => !allowed.has(term))) return null
+  for (const { id } of scheduledTerms) {
+    if (!Object.hasOwn(terms, id)) continue
+    const parsed = readCodes(terms[id])
+    if (!parsed) return null
+    const unique = parsed.filter(code => !seen.has(code))
+    unique.forEach(code => seen.add(code))
+    if (unique.length) normalizedTerms[id] = unique
+  }
+  return { version, program: program as PlannerProgram, years, startYear, showSkills, terms: normalizedTerms, completed: codes }
+}
+
+export function buildPlannerCatalog(courses: readonly Course[], samples: readonly PlannerCourse[], catalogueIsSample: boolean): Map<string, PlannerCourse> {
+  const catalog = new Map(samples.map(course => [course.id, course]))
+  for (const course of courses) {
+    const id = canonicalCourseCode(course.course_id)
+    if (!id) continue
+    catalog.set(id, {
+      id,
+      title: course.title,
+      credits: courseCredits(id),
+      sample: catalogueIsSample,
+      skillIds: course.candidate_skill_ids,
+      calendarYear: course.calendar_year,
+      officialUrl: course.official_url,
+      prerequisiteNote: course.prerequisite_note,
+    })
+  }
+  return catalog
+}
+
+export function resolveCourseCode(raw: string, catalog: ReadonlyMap<string, PlannerCourse>): string | null {
+  const code = canonicalCourseCode(raw)
+  if (!code) return null
+  if (catalog.has(code)) return code
+  const shortCode = raw.trim().toUpperCase()
+  if (shortCode.length !== 6) return null
+  const matches = [...catalog.keys()].filter(id => id.startsWith(shortCode))
+  return matches.length === 1 ? matches[0] : null
+}
+
+export function completedCourseCodes(state: PlannerState, profileCourses: readonly string[] = []): string[] {
+  const codes = profileCourses.map(canonicalCourseCode).filter(code => code !== null)
+  return [...new Set([...state.completed, ...codes])]
+}
+
+export function placeCourse(state: PlannerState, code: string, term: PlannerTermId, profileCourses: readonly string[] = []): PlannerState {
+  const id = canonicalCourseCode(code)
+  if (!id || !planTerms(state).some(option => option.id === term) || completedCourseCodes(state, profileCourses).includes(id) ||
+      state.terms[term]?.includes(id)) return state
+  const next = removeCourse(state, id)
+  return { ...next, terms: { ...next.terms, [term]: [...(next.terms[term] ?? []), id] } }
+}
+
+export function removeCourse(state: PlannerState, id: string): PlannerState {
+  const terms = { ...state.terms }
+  for (const term of planTerms(state)) {
+    const courses = terms[term.id]
+    if (!courses?.includes(id)) continue
+    const remaining = courses.filter(code => code !== id)
+    if (remaining.length) terms[term.id] = remaining
+    else delete terms[term.id]
+    return { ...state, terms }
+  }
+  return state
+}
+
+export function applyProgram(
+  state: PlannerState,
+  program: PlannerProgram,
+  prefill: PlannerState['terms'],
+  profileCourses: readonly string[] = [],
+  previousPrefill: PlannerState['terms'] = {},
+): PlannerState {
+  const plannedOrEdited = new Set([...Object.values(state.terms).flat(), ...Object.values(previousPrefill).flat()])
+  let next = { ...state, program }
+  for (const term of planTerms(state)) {
+    for (const course of prefill[term.id] ?? []) {
+      if (!plannedOrEdited.has(course)) next = placeCourse(next, course, term.id, profileCourses)
+    }
+  }
+  return next
+}
+
+export function importCompletedCourses(
+  input: string,
+  state: PlannerState,
+  catalog: ReadonlyMap<string, PlannerCourse>,
+  profileCourses: readonly string[] = [],
+) {
+  const seen = new Set(completedCourseCodes(state, profileCourses))
+  const added: string[] = []
+  const duplicates = new Set<string>()
+  const unknown = new Set<string>()
+  for (const raw of input.split(/[\s,，、;；|/]+/u)) {
+    const token = raw.replace(/^[()[\]{}:：.]+|[()[\]{}:：.]+$/g, '').toUpperCase()
+    if (!token) continue
+    const code = resolveCourseCode(token, catalog)
+    if (!code) unknown.add(token)
+    else if (seen.has(code)) duplicates.add(code)
+    else {
+      added.push(code)
+      seen.add(code)
+    }
+  }
+  const next = added.reduce(removeCourse, state)
+  return {
+    state: added.length ? { ...next, completed: [...next.completed, ...added] } : state,
+    added,
+    duplicates: [...duplicates],
+    unknown: [...unknown],
+  }
+}
+
+export function courseCredits(id: string): number {
+  return id.at(-2) === 'Y' ? 1 : 0.5
+}
+
+export function totalCredits(codes: readonly string[], catalog: ReadonlyMap<string, PlannerCourse>): number {
+  return codes.reduce((sum, id) => sum + (catalog.get(id)?.credits ?? courseCredits(id)), 0)
+}
+
+function matchesCode(id: string, pattern: string): boolean {
+  return pattern.endsWith('*') ? id.startsWith(pattern.slice(0, -1)) : id === pattern || (pattern.length === 7 && id.startsWith(pattern))
+}
+
+export function evaluatePlan(
+  state: PlannerState,
+  catalog: ReadonlyMap<string, PlannerCourse>,
+  rules: PlannerRuleSet,
+  profileCourses: readonly string[] = [],
+): PlannerIssue[] {
+  const issues: PlannerIssue[] = []
+  const completed = completedCourseCodes(state, profileCourses)
+  const timeline = new Map(completed.map(course => [course, -1]))
+  const terms = planTerms(state)
+  for (const [index, term] of terms.entries()) {
+    for (const code of state.terms[term.id] ?? []) {
+      if (!timeline.has(code)) timeline.set(code, index)
+    }
+  }
+  const exclusionPairs = new Set<string>()
+  for (const [index, term] of terms.entries()) {
+    const courses = (state.terms[term.id] ?? []).filter(code => timeline.get(code) === index)
+    const credits = totalCredits(courses, catalog)
+    const limit = rules.termCreditLimits?.[term.season]
+    if (limit !== undefined && credits > limit) issues.push({ kind: 'term-credits', credits, limit, term: term.id })
+    for (const course of courses) {
+      const rule = rules.courseRules[course]
+      for (const group of rule?.prerequisites ?? []) {
+        const matches = [...timeline].filter(([id]) => group.some(pattern => matchesCode(id, pattern)))
+        if (matches.some(([, position]) => position < index)) continue
+        issues.push({ kind: matches.length ? 'prerequisite-order' : 'prerequisite', course, related: [...group], term: term.id })
+      }
+      for (const [other] of timeline) {
+        const pair = [course, other].sort().join('/')
+        if (course === other || exclusionPairs.has(pair)) continue
+        if (rule?.exclusions?.some(pattern => matchesCode(other, pattern)) ||
+            rules.courseRules[other]?.exclusions?.some(pattern => matchesCode(course, pattern))) {
+          issues.push({ kind: 'exclusion', course, related: [other], term: term.id })
+          exclusionPairs.add(pair)
+        }
+      }
+      if (rule?.manualChecks?.length) issues.push({ kind: 'manual', course, checks: rule.manualChecks, term: term.id })
+      if (rule?.minimumPriorCredits !== undefined) {
+        const priorCodes = [...timeline].filter(([, position]) => position < index).map(([id]) => id)
+        const priorCredits = totalCredits(priorCodes, catalog)
+        if (priorCredits < rule.minimumPriorCredits) {
+          issues.push({ kind: 'prior-credits', course, credits: priorCredits, limit: rule.minimumPriorCredits, term: term.id })
+        }
+      }
+    }
+  }
+  for (const rule of rules.orderRules) {
+    const position = timeline.get(rule.course)
+    if (position === undefined || position < 0) continue
+    const related = [...timeline].filter(([code, index]) =>
+      code !== rule.course && (index < position || (index === position && !rule.allowSameTerm)) &&
+      rule.before.some(pattern => matchesCode(code, pattern)),
+    ).map(([code]) => code)
+    if (related.length) issues.push({ kind: 'order', course: rule.course, related, term: terms[position].id })
+  }
+  return issues.sort((a, b) => terms.findIndex(term => term.id === a.term) - terms.findIndex(term => term.id === b.term))
+}

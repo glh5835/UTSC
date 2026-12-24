@@ -5,7 +5,6 @@ import App from './App'
 import { LanguageProvider } from './i18n/LanguageContext'
 import { AuthProvider } from './auth/AuthContext'
 import { DataVersionProvider } from './data/DataVersionContext'
-import { FavoritesProvider } from './features/favorites/FavoritesProvider'
 import { accountRoute, type MailCallback } from './auth/emailCallback'
 import { getSupabase, initialMailCallback } from './lib/supabase'
 import type { DataVersionConfig } from './data/sources'
@@ -28,7 +27,7 @@ async function mount() {
         <LanguageProvider>
           <AuthProvider callback={callback}>
             <DataVersionProvider config={__UTSC_RELEASE_DATA__}>
-              <FavoritesProvider><App /></FavoritesProvider>
+              <App />
             </DataVersionProvider>
           </AuthProvider>
         </LanguageProvider>

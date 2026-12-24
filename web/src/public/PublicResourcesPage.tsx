@@ -1,3 +1,5 @@
+import { displayDate } from '../i18n/displayDate'
+import { marketDay, quarterEnding } from '../features/market/marketHistory'
 import { FavoriteButton } from '../features/favorites/FavoritesContext'
 import { useMemo, useState } from 'react'
 import { useLanguage } from '../i18n/LanguageContext'
@@ -26,9 +28,9 @@ export function PublicResourcesPage() {
   const [roleId, setRoleId] = useState<CanonicalRoleId | null>(null)
   const [targets, setTargets] = useState<string[]>([])
   const bundle = catalog.phase.phase === 'ok' ? catalog.phase.bundle : null
-  const overview = useMemo(() => bundle && roleId ? roleSkillOverview(bundle, roleId) : null, [bundle, roleId])
+  const overview = useMemo(() => bundle && roleId ? roleSkillOverview(bundle, roleId, quarterEnding(marketDay(bundle, config.mode !== 'published'))) : null, [bundle, roleId, config.mode])
   const recommendations = useMemo(() => bundle ? recommendResources(bundle, targets) : null, [bundle, targets])
-  const nameOf = (id: string) => bundle?.skills.find(skill => skill.skill_id === id)?.label ?? id
+  const nameOf = (id: string) => bundle?.skills.find(skill => skill.skill_id === id)?.label ?? t('a3.profile.unknownSkill')
   function toggleTarget(id: string) {
     setTargets(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id])
   }
@@ -45,7 +47,7 @@ export function PublicResourcesPage() {
           {CANONICAL_ROLE_IDS.map(id => (
             <button type="button" key={id} aria-pressed={roleId === id}
               className={roleId === id ? 'chip chip-active-all' : 'chip chip-muted'} onClick={() => setRoleId(id)}>
-              {labelFor(ROLE_LABELS, id, lang)} <code className="chip-id">{id}</code>
+              {labelFor(ROLE_LABELS, id, lang)}
             </button>
           ))}
         </div>
@@ -59,7 +61,9 @@ export function PublicResourcesPage() {
             <div className="def-row"><dt>{t('a4.pathways.statSample')}</dt><dd><strong>{overview.f}</strong></dd></div>
             <div className="def-row"><dt>{t('a4.pathways.statAnalyzable')}</dt><dd><strong>{overview.d}</strong></dd></div>
           </dl>
-          {overview.d === 0 ? <p className="empty-state">{t('market.noAnalyzableData')}</p> : (
+          {overview.f === 0 ? (
+            <p className="empty-state" role="status">{t('market.noRoleRecords')}</p>
+          ) : !overview.rows.some(({ stat }) => stat.n > 0) ? <p className="empty-state">{t(overview.d ? 'market.noneMentioned' : 'market.noAnalyzableData')}</p> : (
             <div className="compare-scroll">
               <table className="market-table">
                 <caption className="sr-only-sm">{t('a4.pathways.skillsHeading')}</caption>
@@ -69,14 +73,14 @@ export function PublicResourcesPage() {
                   <th scope="col" className="num">{t('market.col.rate')}</th>
                   <th scope="col">{t('a4.pathways.colTarget')}</th>
                 </tr></thead>
-                <tbody>{overview.rows.map(({ skill, stat }) => (
+                <tbody>{overview.rows.filter(({ stat }) => stat.n > 0).map(({ skill, stat }) => (
                   <tr key={skill.skill_id}>
-                    <td>{skill.label} <code className="chip-id">{skill.skill_id}</code></td>
+                    <td>{skill.label}</td>
                     <td className="num">{stat.n}/{overview.d}</td>
                     <td className="num">{formatPercent(stat.rate)}</td>
                     <td><label className="market-option">
                       <input type="checkbox" checked={targets.includes(skill.skill_id)} onChange={() => toggleTarget(skill.skill_id)}
-                        aria-label={t('a4.pathways.targetToggle', { skill: `${skill.label} (${skill.skill_id})` })} />
+                        aria-label={t('a4.pathways.targetToggle', { skill: skill.label })} />
                       {t(targets.includes(skill.skill_id) ? 'a4.pathways.targetOn' : 'a4.pathways.targetOff')}
                     </label></td>
                   </tr>
@@ -124,8 +128,8 @@ function ResourceCard({ resource, matchedSkillLabels, fit }: { resource: Resourc
       <p>{t('a4.pathways.reasonMatches', { count: matchedSkillLabels.length, skills: matchedSkillLabels.join(', ') })}</p>
       <p>{t('field.level')} → {t(FIT_LABELS[fit])}</p>
       <p className="banner banner-warn">{t(resource.eligibility_note === null ? 'a4.pathways.eligibilityUnknown' : 'a4.pathways.eligibilityKnown', { note: resource.eligibility_note ?? '' })}</p>
-      <p className="note">{t('a4.pathways.verifiedAt')} <code>{resource.verified_at}</code> ·{' '}
-        <a href={resource.source_url} target="_blank" rel="noreferrer">{t('field.sourceUrl')}</a>{' '}<code className="chip-id">{resource.resource_id}</code>
+      <p className="note">{t('a4.pathways.verifiedAt')} {displayDate(resource.verified_at, lang)} ·{' '}
+        <a href={resource.source_url} target="_blank" rel="noreferrer">{t('field.sourceUrl')}</a>
       </p>
     </article>
   )

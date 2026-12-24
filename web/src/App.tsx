@@ -1,4 +1,13 @@
-import { Route, Routes } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { FavoritesProvider } from './features/favorites/FavoritesProvider'
+import type { PlannerState } from './features/planner/model'
+import { MySpace, MySpaceLayout } from './pages/MySpace'
+import { EmailPreferencesPage } from './features/email/EmailPreferencesPage'
+import { AccountPreferences, AccountWeeklyPreview } from './features/email/AccountPreferences'
+import { MyAccountSummary } from './pages/MyAccountSummary'
+import { TrendsPage } from './features/market/TrendsPage'
+import { DigestPage } from './features/market/DigestPage'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { useDataVersion } from './data/DataVersionContext'
 import { HomePage } from './pages/Home'
@@ -12,28 +21,45 @@ import { PathwaysPage } from './features/pathways/PathwaysPage'
 import { OpportunitiesPage } from './features/opportunities/OpportunitiesPage'
 import { FavoritesPage } from './features/favorites/FavoritesPage'
 import { NotFoundPage } from './pages/NotFound'
-import { PublicHomePage } from './public/PublicHomePage'
 import { ResourcesPage } from './features/pathways/ResourcesPage'
+
+const AccountPlanner = lazy(() => import('./pages/AccountPlanner').then(m => ({ default: m.AccountPlanner })))
 
 export default function App() {
   const { config } = useDataVersion()
   const published = config.mode === 'published'
-  return (
+  // Authentication remounts all account-bound views. Keep only a guest's
+  // explicit handover across that transition, and expire it on leaving login.
+  const [guestPlan, setGuestPlan] = useState<PlannerState | null>(null)
+  const location = useLocation()
+  useEffect(() => {
+    if (location.pathname !== '/account' || !location.state?.fromPlanner) setGuestPlan(null)
+  }, [location])
+  return <FavoritesProvider>
     <Layout>
       <Routes>
-        <Route path="/" element={published ? <PublicHomePage /> : <HomePage />} />
+        <Route path="/" element={<HomePage published={published} />} />
+        <Route path="/jobs" element={<Navigate to="/market" replace />} />
         {!published ? <Route path="/sample" element={<SampleDataPage />} /> : null}
-        <Route path="/account" element={<AccountPage />} />
+        <Route element={<MySpaceLayout />}>
+          <Route path="/me" element={<MySpace accountSummary={<MyAccountSummary />} />} />
+          <Route path="/profile" element={<ProfileSkillsPage />} />
+          <Route path="/courses" element={<CoursesPage />} />
+          <Route path="/pathways" element={<PathwaysPage />} />
+          <Route path="/favorites" element={<FavoritesPage />} />
+          <Route path="/account" element={<AccountPage guestPlan={guestPlan} />} />
+          <Route path="/me/email" element={<EmailPreferencesPage><AccountPreferences /></EmailPreferencesPage>} />
+        </Route>
+        <Route path="/trends" element={<TrendsPage />} />
+        <Route path="/digest" element={<DigestPage />} />
+        <Route path="/weekly" element={<AccountWeeklyPreview />} />
+        <Route path="/planner" element={<Suspense fallback={<p role="status">…</p>}><AccountPlanner onHandover={setGuestPlan} /></Suspense>} />
         <Route path="/market" element={<MarketPage />} />
         <Route path="/compare" element={<ComparePage />} />
-        <Route path="/courses" element={<CoursesPage />} />
-        <Route path="/profile" element={<ProfileSkillsPage />} />
-        <Route path="/pathways" element={<PathwaysPage />} />
         <Route path="/resources" element={<ResourcesPage />} />
         <Route path="/opportunities" element={<OpportunitiesPage />} />
-        <Route path="/favorites" element={<FavoritesPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Layout>
-  )
+  </FavoritesProvider>
 }

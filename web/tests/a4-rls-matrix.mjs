@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
+import { loadMarketCriteria } from '../../scripts/publish_bundle.mjs'
 
 /**
  * A4 acceptance against the real local Supabase stack. Ordinary user clients
- * prove RLS and constraint behaviour for learning_paths / path_items; the
+ * prove RLS and constraint behaviour for paths and course plans; the
  * admin client is used only to prepare and confirm accounts and to read
  * physical rows for cleanup assertions.
  */
@@ -36,7 +37,7 @@ export async function runA4Matrix({ url, publicKey, secret, createClient }, log 
 
   async function count(table, uid) {
     const key = table === 'profiles' ? 'id' : 'user_id'
-    const rows = ok(await admin.from(table).select('id').eq(key, uid), `physical ${table}`)
+    const rows = ok(await admin.from(table).select(key).eq(key, uid), `physical ${table}`)
     return rows.length
   }
 
@@ -60,6 +61,7 @@ export async function runA4Matrix({ url, publicKey, secret, createClient }, log 
         profiles: await count('profiles', account.uid),
         learning_paths: await count('learning_paths', account.uid),
         path_items: await count('path_items', account.uid),
+        course_plans: await count('course_plans', account.uid),
       }
     }
     return remaining
@@ -191,11 +193,55 @@ export async function runA4Matrix({ url, publicKey, secret, createClient }, log 
       assert.equal(await count('path_items', b.uid), 1)
     })
 
+    await check('all 14 planning targets persist under the correct account', async () => {
+      const { CANONICAL_ROLE_IDS } = await loadMarketCriteria()
+      const rows = ok(await a.client.from('learning_paths').insert(
+        CANONICAL_ROLE_IDS.map(target_role_id => ({ target_role_id })),
+      ).select('target_role_id,user_id'), 'save all planning roles')
+      assert.equal(rows.length, 14)
+      assert.ok(rows.every(row => row.user_id === a.uid))
+      assert.deepEqual(new Set(rows.map(row => row.target_role_id)), new Set(CANONICAL_ROLE_IDS))
+      assert.equal(ok(await b.client.from('learning_paths').select('id'), 'B sees only B').length, 1)
+    })
+
+    const plan = { version: 1, program: 'custom', startYear: 2026, years: 4, terms: {}, completed: [], showSkills: false }
+    const plans = actor => actor.client.from('course_plans')
+    await check('each student can save and read only their own course plan', async () => {
+      ok(await plans(a).insert({ plan }), 'A save')
+      ok(await plans(b).insert({ plan: { ...plan, years: 5 } }), 'B save')
+      assert.deepEqual(ok(await plans(a).select('plan'), 'A read'), [{ plan }])
+      assert.deepEqual(ok(await plans(b).select('user_id'), 'B read'), [{ user_id: b.uid }])
+      assert.equal((await plans(a).insert({ plan })).error?.code, '23505')
+    })
+
+    await check('other users cannot alter a plan or take ownership', async () => {
+      assert.deepEqual(ok(await plans(b).update({ revision: 2 }).eq('user_id', a.uid).select(), 'cross update'), [])
+      assert.deepEqual(ok(await plans(b).delete().eq('user_id', a.uid).select(), 'cross delete'), [])
+      assert.equal((await plans(a).update({ user_id: b.uid }).eq('user_id', a.uid)).error?.code, '42501')
+      assert.equal(await count('course_plans', a.uid), 1)
+    })
+
+    await check('guest access and invalid plan versions or revisions are denied', async () => {
+      assert.ok((await anon.from('course_plans').select()).error)
+      assert.ok((await anon.from('course_plans').insert({ user_id: a.uid, plan })).error)
+      for (const patch of [{ revision: 0 }, { plan: { version: 2 } }, { plan: { ...plan, excess: 'x'.repeat(65536) } }]) {
+        assert.equal((await plans(a).update(patch).eq('user_id', a.uid)).error?.code, '23514')
+      }
+    })
+
+    await check('an outdated save cannot overwrite a newer revision', async () => {
+      const replace = years => plans(a).update({ plan: { ...plan, years }, revision: 2 })
+        .eq('user_id', a.uid).eq('revision', 1).select('revision')
+      assert.deepEqual(ok(await replace(5), 'save'), [{ revision: 2 }])
+      assert.deepEqual(ok(await replace(4), 'stale save'), [])
+      assert.equal(ok(await plans(a).select('plan').single(), 'current').plan.years, 5)
+    })
+
     await check('account deletion cascades all A4 private rows', async () => {
       const remaining = await cleanup()
       assert.deepEqual(remaining, {
-        A: { profiles: 0, learning_paths: 0, path_items: 0 },
-        B: { profiles: 0, learning_paths: 0, path_items: 0 },
+        A: { profiles: 0, learning_paths: 0, path_items: 0, course_plans: 0 },
+        B: { profiles: 0, learning_paths: 0, path_items: 0, course_plans: 0 },
       })
     })
   } catch (error) {
