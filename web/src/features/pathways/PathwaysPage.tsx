@@ -180,7 +180,7 @@ export function PathwaysPage() {
       )
       return
     }
-    setError(`${t('a4.pathways.saveError')} ${result.message ?? ''}`.trim())
+    setError(t('a4.pathways.saveError'))
   }
 
   async function retryPartialSave() {

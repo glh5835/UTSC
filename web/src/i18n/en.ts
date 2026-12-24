@@ -717,7 +717,7 @@ const en = {
   'a4.pathways.savedPartial':
     'Partially saved: {saved} of {total} item(s). The path exists with exactly the items shown; retrying completes the rest without duplicating or resetting anything.',
   'a4.pathways.retryItems': 'Retry saving the missing items',
-  'a4.pathways.saveError': 'The path was not saved:',
+  'a4.pathways.saveError': 'Could not save this learning path. Your selections are still here. Please try again.',
   'a4.pathways.refreshWarning': 'Saved, but the latest view could not be reloaded. Reload the page before retrying.',
   'a4.pathways.itemActionError': 'The change was not saved:',
   'a4.pathways.pathCreated': 'Created',

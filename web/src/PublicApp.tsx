@@ -5,13 +5,12 @@ import { TrendsPage } from './features/market/TrendsPage'
 import { DigestPage } from './features/market/DigestPage'
 import { ResourcesPage as ResourceCatalog } from './features/pathways/ResourcesPage'
 import { lazy, Suspense } from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import { PublicLayout as Layout } from './components/PublicLayout'
 import { useLanguage } from './i18n/LanguageContext'
 import { PublicHomePage } from './public/PublicHomePage'
 import { NotFoundPage } from './pages/NotFound'
 
-const JobsPage = lazy(() => import('./features/jobs/JobsPage').then(m => ({default:m.JobsPage})))
 const GuestPlanner = lazy(() => import('./pages/PlannerWorkspace').then(m => ({ default: m.GuestPlanner })))
 const OpportunitiesPage = lazy(() => import('./features/opportunities/OpportunitiesPage').then(m => ({ default: m.OpportunitiesPage })))
 const MarketPage = lazy(() => import('./features/market/MarketPage').then(m => ({ default: m.MarketPage })))
@@ -27,7 +26,7 @@ export default function App() {
       <Suspense fallback={<p role="status">{t('public.loading')}</p>}>
         <Routes>
           <Route path="/" element={<PublicHomePage />} />
-          <Route path="/jobs" element={<JobsPage/>} />
+          <Route path="/jobs" element={<Navigate to="/market" replace />} />
           <Route element={<MySpaceLayout publicOnly />}>
             <Route path="/me" element={<MySpace publicOnly />} />
             <Route path="/courses" element={<CoursesPage />} />

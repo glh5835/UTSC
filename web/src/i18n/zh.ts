@@ -712,7 +712,7 @@ const zh: Dictionary = {
   'a4.pathways.savedPartial':
     '部分保存：{saved}／{total} 项。路径已存在，其中只包含实际保存成功的内容；重试会补全其余项目，不会重复或重置任何已有项目。',
   'a4.pathways.retryItems': '重试保存剩余项目',
-  'a4.pathways.saveError': '路径未保存：',
+  'a4.pathways.saveError': '暂时无法保存这条学习路径。你的选择仍保留，请重试。',
   'a4.pathways.refreshWarning': '已保存，但最新视图刷新失败。请先刷新页面再重试。',
   'a4.pathways.itemActionError': '修改未保存：',
   'a4.pathways.pathCreated': '创建于',

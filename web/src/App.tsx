@@ -7,7 +7,7 @@ import { AccountPreferences, AccountWeeklyPreview } from './features/email/Accou
 import { MyAccountSummary } from './pages/MyAccountSummary'
 import { TrendsPage } from './features/market/TrendsPage'
 import { DigestPage } from './features/market/DigestPage'
-import { Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { useDataVersion } from './data/DataVersionContext'
 import { HomePage } from './pages/Home'
@@ -23,7 +23,6 @@ import { FavoritesPage } from './features/favorites/FavoritesPage'
 import { NotFoundPage } from './pages/NotFound'
 import { ResourcesPage } from './features/pathways/ResourcesPage'
 
-const JobsPage = lazy(() => import('./features/jobs/JobsPage').then(m => ({default:m.JobsPage})))
 const AccountPlanner = lazy(() => import('./pages/AccountPlanner').then(m => ({ default: m.AccountPlanner })))
 
 export default function App() {
@@ -40,7 +39,7 @@ export default function App() {
     <Layout>
       <Routes>
         <Route path="/" element={<HomePage published={published} />} />
-        <Route path="/jobs" element={<Suspense fallback={null}><JobsPage/></Suspense>} />
+        <Route path="/jobs" element={<Navigate to="/market" replace />} />
         {!published ? <Route path="/sample" element={<SampleDataPage />} /> : null}
         <Route element={<MySpaceLayout />}>
           <Route path="/me" element={<MySpace accountSummary={<MyAccountSummary />} />} />

@@ -615,7 +615,7 @@ const fr: Dictionary = {
   "a4.pathways.savedFull": "Parcours enregistré avec {count} éléments.",
   "a4.pathways.savedPartial": "Enregistrement partiel : {saved} éléments sur {total}. Réessayez pour compléter le parcours sans doublons.",
   "a4.pathways.retryItems": "Réessayer pour les éléments manquants",
-  "a4.pathways.saveError": "Parcours non enregistré :",
+  "a4.pathways.saveError": "Impossible d’enregistrer ce parcours. Vos choix sont conservés. Veuillez réessayer.",
   "a4.pathways.refreshWarning": "Enregistrement effectué. Actualisez la page avant de réessayer.",
   "a4.pathways.itemActionError": "Modification non enregistrée :",
   "a4.pathways.pathCreated": "Création",

@@ -2,7 +2,7 @@ import { isLang, type Lang } from '../../i18n/lang'
 
 export type Preferences = { enabled: boolean; language: Lang | 'site' }
 export type Change = Pick<Preferences, 'enabled'> | Pick<Preferences, 'language'>
-export const defaults: Preferences = { enabled: true, language: 'site' }
+export const defaults: Preferences = { enabled: false, language: 'site' }
 
 // Separate keys prevent a language change in a stale tab from undoing an opt-out.
 export const preferencePrefix = (userId: string) => `utsc-web.weekly.${userId}.`
