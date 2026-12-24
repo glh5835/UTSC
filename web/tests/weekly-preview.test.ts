@@ -93,7 +93,8 @@ describe('local weekly email formats', () => {
     expect(html).toContain(`<html lang="${lang === 'zh' ? 'zh-CN' : lang}">`)
     for (const content of [html, plain]) {
       expect(content).toContain(message.period)
-      expect(content).toContain(issue.dataset_version)
+      expect(content).not.toContain(issue.dataset_version)
+      expect(content).toContain(message.metadata[0].value)
       expect(content).toContain(weeklyStrings[lang].preview)
       expect(content).toContain(weeklyStrings[lang].optedOut)
       expect(content).toContain(weeklyStrings[lang].synthetic)
@@ -111,7 +112,7 @@ describe('local weekly email formats', () => {
     const issue = weeklyIssue(bundle, false, new Date('2026-10-27T18:00:00Z'))!
     const message = weeklyDocument(issue, 'en', pageUrl, false)
     const html = renderWeeklyHtml(message)
-    expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;')
+    expect(html).not.toContain('alert(1)&lt;/script&gt;')
     expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;')
     expect(html).not.toMatch(/<script|<img/)
     expect(message.links.every(link => new URL(link.href).origin === 'http://127.0.0.1:5204')).toBe(true)

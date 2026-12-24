@@ -3,7 +3,6 @@ import { Link, Navigate, useLocation } from 'react-router-dom'
 import type { PlannerState } from '../features/planner/model'
 import type { User } from '@supabase/supabase-js'
 import { useAuth } from '../auth/AuthContext'
-import { SUPABASE_ENV_KEYS } from '../lib/supabase'
 import { usePageTitle } from '../usePageTitle'
 import { useLanguage } from '../i18n/LanguageContext'
 
@@ -43,13 +42,13 @@ export function AccountPage({ guestPlan }: { guestPlan: PlannerState | null }) {
           setNotice({ kind: 'info', text: t('account.confirmationRequired') })
           setPassword('')
         } else if (result.outcome === 'error') {
-          setNotice({ kind: 'error', text: result.message ?? t('account.errorGeneric') })
+          setNotice({ kind: 'error', text: t('account.errorGeneric') })
         }
         // signed-in outcome: AuthProvider switches to the signed-in view.
       } else {
         const result = await signIn(email.trim(), password)
         if (result.outcome === 'error') {
-          setNotice({ kind: 'error', text: result.message ?? t('account.errorGeneric') })
+          setNotice({ kind: 'error', text: t('account.errorGeneric') })
         }
       }
     } catch {
@@ -143,10 +142,6 @@ export function AccountPage({ guestPlan }: { guestPlan: PlannerState | null }) {
         <section className="panel panel-placeholder" aria-live="polite">
           <h2>{t('account.notConfiguredTitle')}</h2>
           <p>{t('account.notConfiguredBody')}</p>
-          <p>
-            <code>{SUPABASE_ENV_KEYS.url}</code> · <code>{SUPABASE_ENV_KEYS.publishableKey}</code>
-          </p>
-          <p className="note">{t('account.notConfiguredNote')}</p>
         </section>
       ) : phase.kind === 'loading' ? (
         <p className="state state-loading" role="status" aria-live="polite">
@@ -209,9 +204,7 @@ function SignedInView({ user }: { user: User }) {
   return (
     <section className="panel" aria-live="polite">
       <h2>{t('account.signedInAs')}</h2>
-      <p>
-        <code>{user.email ?? user.id}</code>
-      </p>
+      {user.email && <p>{user.email}</p>}
 
       <p><Link to="/profile">{t('nav.profile')}</Link></p>
       <div className="account-actions">

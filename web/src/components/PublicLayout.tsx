@@ -77,7 +77,6 @@ export function PublicLayout({ children }: { children: ReactNode }) {
       </main>
       <footer className="site-footer">
         <p>{t('footer.preview')}</p>
-        <p>{t('footer.contract', { commit: config.contractCommit })}</p>
         <p>
           <a href={UPSTREAM_DATA_REPO_URL} target="_blank" rel="noreferrer">
             {t('footer.dataRepo')}

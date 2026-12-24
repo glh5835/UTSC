@@ -1,3 +1,5 @@
+import { displayDate } from '../../i18n/displayDate'
+import { OpportunityDetails } from './OpportunityDetails'
 import { useEffect, useState } from 'react'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { usePageTitle } from '../../usePageTitle'
@@ -21,6 +23,7 @@ export function OpportunitiesPage() {
   useEffect(() => { const id = setInterval(() => setNow(new Date()), 60000); return () => clearInterval(id) }, [])
   useEffect(() => { setFrom(filter.from); setTo(filter.to); setInvalidDates(false) }, [filter.from, filter.to])
   const bundle = catalog.phase.phase === 'ok' ? catalog.phase.bundle : null
+  const skillNames = new Map(bundle?.skills.map(skill => [skill.skill_id, skill.label]))
   const organizers = new Map(bundle?.organizers?.map(organizer => [organizer.organizer_id, organizer]))
   const organizerNames = new Map([...organizers].map(([id, organizer]) => [id, organizer.name]))
   const items = bundle ? filterOpportunities(bundle.opportunities, filter, now, organizerNames) : []
@@ -54,7 +57,7 @@ export function OpportunitiesPage() {
     <h1>{text('Opportunities', '活动与实践机会', "Activités et occasions")}</h1>
     <DatasetStatePanels phase={catalog.phase} onRetry={catalog.reload} />
     {bundle?.manifest.run_status === 'failed' ? <p role="alert">{text('This dataset failed validation for use.', '该数据批次不可使用。', "Ce lot a échoué à la validation.")}</p> : bundle && <>
-      <p className="note">{text('Snapshot', '数据版本', "Version des données")}: {bundle.manifest.dataset_version} · {bundle.manifest.generated_at}</p>
+      <p className="note">{text('Updated', '更新时间', 'Mise à jour')} · {displayDate(bundle.manifest.generated_at, lang)}</p>
       {bundle.opportunities.length > 0 && <section className="panel catalog-filters" aria-label={text('Opportunity filters', '机会筛选', "Filtres des activités")}>
         <div className="catalog-filter-row">
           <label className="catalog-search">{text('Search title, description or organizer', '搜索标题、说明或组织', "Rechercher un titre, une description ou un organisme")}<input type="search" value={filter.q} onChange={e => update({ q: e.target.value }, true)} /></label>
@@ -107,6 +110,7 @@ export function OpportunitiesPage() {
       <div className="catalog-list">{items.map(item => {
         const state = opportunityState(item, now), issue = calendarIssue(item, now)
         const organizer = organizers.get(item.organizer_id)
+        const organizerName = organizer?.name?.trim()
         const organizerUrl = safeExternalUrl(organizer?.profile_url ?? null)
         const review = config.opportunityReviews?.[item.opportunity_id]
         const reviewLabel = review === 'auto_candidate' ? text('Automatic candidate', '自动候选', "Candidature automatique")
@@ -122,30 +126,27 @@ export function OpportunitiesPage() {
                 dateStyle: 'medium', timeStyle: 'short', timeZone: item.timezone ?? 'UTC',
               }).format(new Date(timestamp))
             } catch {
-              return timestamp
+              return displayDate(timestamp, lang, 'utc') + ' UTC'
             }
           }
-          return (precision === 'date' && item[`${field}_date`]) || text('Not stated', '未说明', "Non précisé")
+          const day = item[`${field}_date`]
+          return precision === 'date' && day ? displayDate(day, lang) : null
         }
+        const start = date('start'), end = date('end'), deadline = date('deadline')
         return <article className="panel catalog-card opportunity-card" key={item.opportunity_id}>
           <div className="chip-list"><span className="chip">{labelFor(OPPORTUNITY_KIND_LABELS, item.kind, lang)}</span> <span className="chip chip-muted">{statusLabels[state]}</span></div>
           <h2>{item.title}</h2>
           <p>{item.description}</p>
-          <p>{text('Organizer', '组织', "Organisme")}: {organizerUrl
-            ? <a href={organizerUrl} target="_blank" rel="noreferrer">{organizer?.name}</a>
-            : organizer?.name ?? item.organizer_id}</p>
-          <p>{text('Start / end', '开始／结束', "Début / fin")}: {date('start')} / {date('end')}</p>
-          <p>{text('Registration deadline', '报名截止', "Date limite d’inscription")}: {date('deadline')}</p>
+          {organizerName && organizerName !== item.organizer_id && <p>{text('Organizer', '组织', 'Organisme')}: {organizerUrl
+            ? <a href={organizerUrl} target="_blank" rel="noreferrer">{organizerName}</a>
+            : organizerName}</p>}
+          {start && <p>{start === end ? text('Date', '活动日期', 'Date') : text('Start', '开始', 'Début')}: {start}</p>}
+          {end && end !== start && <p>{text('End', '结束', 'Fin')}: {end}</p>}
+          {deadline && <p>{text('Registration deadline', '报名截止', 'Date limite d’inscription')}: {deadline}</p>}
           <p>{text('Location', '地点', "Lieu")}: {item.location ?? text('Not stated', '未说明', "Non précisé")} · {labelFor(FORMAT_LABELS, item.format, lang)}</p>
           <p>{labelFor(BEGINNER_LEVEL_LABELS, item.beginner_level, lang)} · {item.eligibility_note ?? text('Eligibility not stated; confirm with the organizer.', '资格未说明，请向主办方确认。', "Vérifiez les conditions de participation auprès de l’organisme.")}</p>
-          <details className="catalog-details">
-            <summary>{text('Source and skill evidence', '来源与技能依据', "Source et compétences associées")}</summary>
-            <p>{text('Source time zone', '来源时区', "Fuseau horaire de la source")}: {item.timezone ?? text('Not stated', '未说明', "Non précisé")}</p>
-            <p>{item.activity_type_ids.map(id => labelFor(ACTIVITY_TYPE_LABELS, id, lang)).join(' · ')} / {item.topic_ids.map(id => labelFor(TOPIC_LABELS, id, lang)).join(' · ')}</p>
-            <p>{text('Skill evidence', '技能依据', "Éléments justificatifs")}: {item.classification_reasons.join(' · ') || text('Not stated', '未说明', "Non précisé")}</p>
-            <p className="note">{text('Last verified', '最后核实', "Dernière vérification")}: {item.verified_at}</p>
-            {config.mode === 'integration' ? <p className="note">{text('Review source', '审核来源', "Origine de la validation")}: {reviewLabel}</p> : null}
-          </details>
+          <OpportunityDetails item={item} lang={lang} skillNames={skillNames}
+            reviewLabel={config.mode === 'integration' ? reviewLabel : undefined} />
           <div className="op-actions">{source && <a href={source} target="_blank" rel="noreferrer">{text('Original source', '原帖来源', "Source originale")}</a>}
             {registration && state !== 'ended' && state !== 'registration_closed' && <a href={registration} target="_blank" rel="noreferrer">{text('Registration details', '报名详情', "Détails de l’inscription")}</a>}
             <FavoriteButton type="opportunity" id={item.opportunity_id} />

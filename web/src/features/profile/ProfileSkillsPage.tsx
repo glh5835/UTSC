@@ -1,3 +1,4 @@
+import { displayDate } from '../../i18n/displayDate'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
@@ -9,7 +10,6 @@ import type { Skill } from '../../data/types'
 import type { ExperienceSkillExtraction, Interpretation } from '../../lib/skillExtraction'
 import {
   experienceTextError,
-  EXTRACTION_RULE_SET_VERSION,
   extractExperienceSkills,
   MAX_EXPERIENCE_LENGTH,
 } from '../../lib/skillExtraction'
@@ -83,7 +83,7 @@ export function ProfileSkillsPage() {
       return false
     }
     if (!result.ok) {
-      setError(`${t(prefix)} ${result.message ?? ''}`.trim())
+      setError(t(prefix))
       return false
     }
     return true
@@ -199,14 +199,13 @@ export function ProfileSkillsPage() {
       ) : (
         <p className="state state-loading" role="status">{t('account.loadingProfile')}</p>
       )}
-      <p className="note">{t('a3.profile.ruleVersion', { version: EXTRACTION_RULE_SET_VERSION })}</p>
       {notice ? <p className="state state-ok" role="status">{notice}</p> : null}
       {error ? <p className="banner banner-error" role="alert">{error}</p> : null}
 
       {personal.phase.kind === 'loading' ? <p className="state">{t('a3.profile.loading')}</p> : null}
       {personal.phase.kind === 'error' ? (
         <section className="panel panel-error">
-          <p>{t('a3.profile.loadError')} <code>{personal.phase.message}</code></p>
+          <p>{t('a3.profile.loadError')}</p>
           <button type="button" onClick={personal.reload}>{t('a3.profile.retry')}</button>
         </section>
       ) : null}
@@ -307,7 +306,6 @@ export function ProfileSkillsPage() {
         <button type="button" onClick={() => void confirmManualSkill()} disabled={!bundle || !manualSkillId || busy !== null}>
           {t('a3.profile.manualAdd')}
         </button>
-        <p className="note">{t('a3.profile.manualHint')}</p>
       </section>
 
       <section className="panel" aria-labelledby="a3-courses-heading">
@@ -386,7 +384,7 @@ function CandidateList({
 }) {
   const { t } = useLanguage()
   if (extraction.language_notice) {
-    return <p className="banner banner-warn">{t('a3.profile.languageNotice', { language: extraction.input_language })}</p>
+    return <p className="banner banner-warn">{t('a3.profile.languageNotice')}</p>
   }
   if (extraction.candidates.length === 0) return <p className="note">{t('a3.profile.noCandidates')}</p>
   const hasNonAffirmed = extraction.candidates.some((candidate) => candidate.interpretation !== 'affirmed')
@@ -396,7 +394,7 @@ function CandidateList({
       <p className="note">{t('a3.profile.candidatesNote')}</p>
       <ul>
         {extraction.candidates.map((candidate, index) => {
-          const label = skills.find((skill) => skill.skill_id === candidate.skill_id)?.label ?? candidate.skill_id
+          const label = skills.find((skill) => skill.skill_id === candidate.skill_id)?.label ?? t('a3.profile.unknownSkill')
           const already = Boolean(
             experienceId && confirmedSkills.some(
               (skill) => skill.source === 'experience' && skill.source_id === experienceId && skill.skill_id === candidate.skill_id,
@@ -409,7 +407,6 @@ function CandidateList({
                 <span className="chip chip-warning">{t(INTERPRETATION_KEY[candidate.interpretation as Interpretation])}</span>
               </p>
               <blockquote className="user-text">{candidate.evidence_text}</blockquote>
-              <p className="note"><code>{candidate.rule_id}</code></p>
               {allowConfirm && experienceId ? (
                 candidate.interpretation === 'affirmed' ? (
                   already ? <span className="chip chip-active-all">{t('a3.profile.alreadyConfirmed')}</span> : (
@@ -467,7 +464,7 @@ function ExperienceItem({
   onDelete: () => void
   onConfirmCandidate: (skillId: string) => void
 }) {
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
   const sourced = confirmedSkills.filter(
     (skill) => skill.source === 'experience' && skill.source_id === experience.id,
   ).length
@@ -494,8 +491,8 @@ function ExperienceItem({
         <>
           <p className="user-text a3-experience-text">{experience.text}</p>
           <dl className="def-list">
-            <div className="def-row"><dt>{t('a3.profile.created')}</dt><dd><code>{experience.created_at}</code></dd></div>
-            <div className="def-row"><dt>{t('a3.profile.updated')}</dt><dd><code>{experience.updated_at}</code></dd></div>
+            <div className="def-row"><dt>{t('a3.profile.created')}</dt><dd>{displayDate(experience.created_at, lang, 'local')}</dd></div>
+            <div className="def-row"><dt>{t('a3.profile.updated')}</dt><dd>{displayDate(experience.updated_at, lang, 'local')}</dd></div>
           </dl>
           {catalogReady ? (
             <CandidateList
@@ -542,22 +539,21 @@ function ConfirmedSkillRow({
   busy: boolean
   onRevoke: () => void
 }) {
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
   return (
     <li className="a3-confirmed-skill">
       <p>
         <strong>{label ?? t('a3.profile.unknownSkill')}</strong>{' '}
-        {!label && <code>{skill.skill_id}</code>}{' '}
         <span className="chip">{t(sourceLabel(skill.source))}</span>
       </p>
       <p>
         {skill.source === 'course' ? (
           course ? <>{course.title} <code>{skill.source_id}</code></> : <span className="banner banner-warn">{t('a3.profile.unknownCourse')} <code>{skill.source_id}</code></span>
         ) : skill.source === 'experience' ? (
-          experience ? <><span className="muted">{t('a3.profile.experienceSourceExcerpt')}: </span>{summarize(experience.text)} <code>{skill.source_id}</code></> : <span className="banner banner-error">{t('a3.profile.missingExperience')} <code>{skill.source_id}</code></span>
+          experience ? <><span className="muted">{t('a3.profile.experienceSourceExcerpt')}: </span>{summarize(experience.text)}</> : <span className="banner banner-error">{t('a3.profile.missingExperience')}</span>
         ) : t('a3.profile.source.manual')}
       </p>
-      <p className="note">{t('a3.profile.confirmedAt')} <code>{skill.confirmed_at}</code></p>
+      <p className="note">{t('a3.profile.confirmedAt')} {displayDate(skill.confirmed_at, lang, 'local')}</p>
       <button type="button" className="link-button" onClick={onRevoke} disabled={busy}>{t('a3.profile.revoke')}</button>
     </li>
   )

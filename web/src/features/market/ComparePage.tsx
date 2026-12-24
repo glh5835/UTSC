@@ -97,7 +97,7 @@ function ComparisonTable({ spec, rows, skills }: { skills: Skill[]; spec: Compar
             </tr>
             {ordered.map((skillId) => (
               <tr key={skillId}>
-                <th scope="row">{skills.find(skill => skill.skill_id === skillId)?.label ?? skillId.replaceAll('_', ' ')}</th>
+                <th scope="row">{skills.find(skill => skill.skill_id === skillId)?.label ?? t('a3.profile.unknownSkill')}</th>
                 {rows.map((row) => {
                   const stat = spec.pick(row.stats).find((entry) => entry.skillId === skillId)
                   return (

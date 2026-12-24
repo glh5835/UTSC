@@ -1,3 +1,4 @@
+import { displayDate } from '../i18n/displayDate'
 import { marketDay, quarterEnding } from '../features/market/marketHistory'
 import { FavoriteButton } from '../features/favorites/FavoritesContext'
 import { useMemo, useState } from 'react'
@@ -29,7 +30,7 @@ export function PublicResourcesPage() {
   const bundle = catalog.phase.phase === 'ok' ? catalog.phase.bundle : null
   const overview = useMemo(() => bundle && roleId ? roleSkillOverview(bundle, roleId, quarterEnding(marketDay(bundle, config.mode !== 'published'))) : null, [bundle, roleId, config.mode])
   const recommendations = useMemo(() => bundle ? recommendResources(bundle, targets) : null, [bundle, targets])
-  const nameOf = (id: string) => bundle?.skills.find(skill => skill.skill_id === id)?.label ?? id
+  const nameOf = (id: string) => bundle?.skills.find(skill => skill.skill_id === id)?.label ?? t('a3.profile.unknownSkill')
   function toggleTarget(id: string) {
     setTargets(current => current.includes(id) ? current.filter(value => value !== id) : [...current, id])
   }
@@ -127,8 +128,8 @@ function ResourceCard({ resource, matchedSkillLabels, fit }: { resource: Resourc
       <p>{t('a4.pathways.reasonMatches', { count: matchedSkillLabels.length, skills: matchedSkillLabels.join(', ') })}</p>
       <p>{t('field.level')} → {t(FIT_LABELS[fit])}</p>
       <p className="banner banner-warn">{t(resource.eligibility_note === null ? 'a4.pathways.eligibilityUnknown' : 'a4.pathways.eligibilityKnown', { note: resource.eligibility_note ?? '' })}</p>
-      <p className="note">{t('a4.pathways.verifiedAt')} <code>{resource.verified_at}</code> ·{' '}
-        <a href={resource.source_url} target="_blank" rel="noreferrer">{t('field.sourceUrl')}</a>{' '}<code className="chip-id">{resource.resource_id}</code>
+      <p className="note">{t('a4.pathways.verifiedAt')} {displayDate(resource.verified_at, lang)} ·{' '}
+        <a href={resource.source_url} target="_blank" rel="noreferrer">{t('field.sourceUrl')}</a>
       </p>
     </article>
   )

@@ -1,3 +1,4 @@
+import { displayDate } from '../../i18n/displayDate'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
@@ -12,8 +13,8 @@ import { CourseSearch, useCourseSearch } from './CourseSearch'
 import { DatasetStatePanels } from '../market/useMarketBundle'
 import { usePersonalSkills } from './usePersonalSkills'
 
-function skillName(skillId: string, skills: readonly Skill[]): string {
-  return skills.find((skill) => skill.skill_id === skillId)?.label ?? skillId
+function skillName(skillId: string, skills: readonly Skill[]) {
+  return skills.find((skill) => skill.skill_id === skillId)?.label
 }
 
 export function CoursesPage() {
@@ -86,7 +87,7 @@ function CoursesPageContent({
     if ('staleOwner' in result && result.staleOwner) return
     setBusyCourse(null)
     if (!result.ok) {
-      setError(result.message)
+      setError(t('a3.course.saveError'))
       return
     }
     setPendingRemoval(null)
@@ -128,7 +129,7 @@ function CoursesPageContent({
       if (result.staleOwner) return
       if (!result.ok) {
         setBusyCourse(null)
-        setError(result.refreshFailed ? t('a3.profile.refreshWarning') : `${t('a3.course.saveError')} ${result.message ?? ''}`)
+        setError(result.refreshFailed ? t('a3.profile.refreshWarning') : t('a3.course.saveError'))
         return
       }
     }
@@ -163,7 +164,7 @@ function CoursesPageContent({
 
       {user && profile.phase.kind === 'error' ? (
         <p className="banner banner-error" role="alert">
-          {t('account.profileLoadFailed')} <code>{profile.phase.message}</code>
+          {t('account.profileLoadFailed')}
         </p>
       ) : null}
 
@@ -235,7 +236,7 @@ function CourseCard({
   onCancelRemoval: () => void
   onConfirmCandidates: () => void
 }) {
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
   const { config } = useDataVersion()
   const sourcedCount = confirmedSkills.filter(
     (skill) => skill.source === 'course' && skill.source_id === course.course_id,
@@ -243,7 +244,7 @@ function CourseCard({
   return (
     <article className="panel a3-course catalog-card" aria-labelledby={`course-${course.course_id}`}>
       <div className="chip-list">
-        <span className="chip">{course.course_id}</span>
+        {!course.course_id.includes('_') && <span className="chip">{course.course_id}</span>}
         <span className="chip chip-muted">{course.calendar_year}</span>
         {config.mode === 'demo' && <span className="chip chip-synthetic">SYNTHETIC</span>}
       </div>
@@ -257,7 +258,7 @@ function CourseCard({
         <p>{course.prerequisite_note ?? t('a3.course.none')}</p>
         <h3>{t('a3.course.evidence')}</h3>
         <p className="user-text">{course.evidence_text}</p>
-        <p className="note">{t('a3.course.verified')} <time dateTime={course.verified_at}>{course.verified_at.slice(0, 10)}</time></p>
+        <p className="note">{t('a3.course.verified')} <time dateTime={course.verified_at}>{displayDate(course.verified_at, lang)}</time></p>
       </details>
       <section aria-labelledby={`course-candidates-${course.course_id}`}>
         <h3 id={`course-candidates-${course.course_id}`}>{t('a3.course.candidateHeading')}</h3>
@@ -277,7 +278,7 @@ function CourseCard({
                     onChange={() => onToggle(course.course_id, skillId)}
                   />
                   <span>
-                    {skillName(skillId, skills)}
+                    {skillName(skillId, skills) ?? t('a3.profile.unknownSkill')}
                     {already ? <><br /><span className="muted">{t('a3.course.alreadyConfirmed')}</span></> : null}
                   </span>
                 </label>

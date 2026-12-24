@@ -95,7 +95,7 @@ function SkillStatsTable({ stats, categoryKey, rows, skills }: { stats: MarketSt
               {rows.map((row) => (
                 <tr key={row.skillId}>
                   <td>
-                    {skills.find(skill => skill.skill_id === row.skillId)?.label ?? row.skillId.replaceAll('_', ' ')}
+                    {skills.find(skill => skill.skill_id === row.skillId)?.label ?? t('a3.profile.unknownSkill')}
                   </td>
                   <td className="num">
                     {row.n}/{stats.d}

@@ -1,3 +1,4 @@
+import { displayDate } from '../../i18n/displayDate'
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Icon } from '../../components/Pocket'
@@ -11,12 +12,12 @@ import { digest, digestIssues, digestPresentation, type MarketDigest } from './m
 import { SMALL_SAMPLE_THRESHOLD } from './stats'
 import { DatasetStatePanels, useMarketBundle } from './useMarketBundle'
 
-function dateRange({ postedFrom, postedTo }: MarketDigest['period']) {
-  return `${postedFrom} – ${postedTo}`
+function dateRange({ postedFrom, postedTo }: MarketDigest['period'], lang: Parameters<typeof displayDate>[1]) {
+  return displayDate(postedFrom, lang) + ' – ' + displayDate(postedTo, lang)
 }
 
 export function DigestEntry({ bundle }: { bundle: UtscBundle | null }) {
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
   const { config } = useDataVersion()
   const latest = useMemo(() => {
     if (!bundle || bundle.manifest.run_status === 'failed') return undefined
@@ -31,10 +32,9 @@ export function DigestEntry({ bundle }: { bundle: UtscBundle | null }) {
         <h2>{t('digest.title')}</h2>
         {latest && bundle ? <>
           <p className="ov-digest-facts">
-            <span>{dateRange(latest.period)}</span>
+            <span>{dateRange(latest.period, lang)}</span>
             <span>{t('digest.count', { n: latest.count, d: latest.analyzable })}</span>
           </p>
-          <p className="ov-digest-version">{t('manifest.datasetVersion')} {bundle.manifest.dataset_version}</p>
         </> : <p>{t('digest.entryDescription')}</p>}
       </div>
       <span className="ov-digest-action"><span>{t('digest.view')}</span><Icon name="next" /></span>
@@ -59,8 +59,7 @@ export function FiveDayDigest({ bundle }: { bundle: UtscBundle }) {
     <section className="panel digest-issue">
       {demo && <p className="digest-demo" role="note">{t('digest.synthetic')}</p>}
       <dl className="digest-source">
-        <div><dt>{t('manifest.datasetVersion')}</dt><dd>{manifest.dataset_version}</dd></div>
-        <div><dt>{t('manifest.generatedAt')}</dt><dd><time dateTime={manifest.generated_at}>{manifest.generated_at.slice(0, 19).replace('T', ' ')}</time></dd></div>
+        <div><dt>{t('manifest.generatedAt')}</dt><dd><time dateTime={manifest.generated_at}>{displayDate(manifest.generated_at, lang, 'utc')}</time></dd></div>
       </dl>
       {active && presentation ? <>
         <label className="digest-picker">
@@ -70,7 +69,7 @@ export function FiveDayDigest({ bundle }: { bundle: UtscBundle }) {
             next.set('issue', event.target.value)
             setParams(next, { replace: true })
           }}>
-            {issues.map(({ period }) => <option key={period.postedFrom} value={period.postedFrom}>{dateRange(period)}</option>)}
+            {issues.map(({ period }) => <option key={period.postedFrom} value={period.postedFrom}>{dateRange(period, lang)}</option>)}
           </select>
         </label>
         {requested && !selected && <p className="note" role="status">{t('digest.unavailableIssue')}</p>}
@@ -100,7 +99,7 @@ export function FiveDayDigest({ bundle }: { bundle: UtscBundle }) {
             })}</p>
             {active.gains.length ? <ul className="digest-gains">{active.gains.map(gain => (
               <li key={gain.id}>
-                <span>{bundle.skills.find(skill => skill.skill_id === gain.id)?.label ?? gain.id.replaceAll('_', ' ')}</span>
+                <span>{bundle.skills.find(skill => skill.skill_id === gain.id)?.label ?? t('a3.profile.unknownSkill')}</span>
                 <strong>+{t('digest.change', { n: gain.points.toLocaleString(lang, { maximumFractionDigits: 1 }) })}</strong>
               </li>
             ))}</ul> : <p>{t('digest.noGain')}</p>}

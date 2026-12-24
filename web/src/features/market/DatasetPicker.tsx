@@ -76,7 +76,7 @@ export function DatasetPicker({ datasets, selected, onSelect }: {
             <strong>{t(dataset.labelKey)}</strong>{' '}
             {dataset.synthetic ? <span className="chip chip-synthetic">SYNTHETIC</span> : null}
             {dataset.mode === 'integration' ? <span className="chip chip-warning">{t('market.dataset.integrationBadge')}</span> : null}
-            {dataset.websiteSide ? <span className="chip chip-warning">{t('market.dataset.websiteSide')}</span> : null}
+            {' '}{dataset.websiteSide ? <span className="chip chip-warning">{t('market.dataset.websiteSide')}</span> : null}
             <br />
             <span className="muted">{t(dataset.noteKey)}</span>
           </span>

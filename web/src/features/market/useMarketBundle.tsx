@@ -91,17 +91,8 @@ export function DatasetStatePanels({ phase, onRetry }: { phase: LoadPhase; onRet
     case 'rejected':
       return (
         <section className="panel panel-error" aria-live="assertive">
-          <h2>{t('sample.rejectedTitle')}</h2>
-          <p>{t('sample.rejectedMessage')}</p>
-          <p>{t('sample.issueHeading')}</p>
-          <ul className="issue-list">
-            {phase.issues.slice(0, 20).map((issue, index) => (
-              <li key={`${issue.code}-${index}`}>
-                <code className="issue-code">{issue.code}</code>
-                {issue.path ? <code className="issue-path">{issue.path}</code> : null} {issue.message}
-              </li>
-            ))}
-          </ul>
+          <h2>{t('sample.errorTitle')}</h2>
+          <p>{t('market.errorMessage')}</p>
           <button type="button" onClick={onRetry}>
             {t('sample.retry')}
           </button>

@@ -1,3 +1,5 @@
+import { displayDate } from '../../i18n/displayDate'
+import { OfficialMarket } from './OfficialMarket'
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useLanguage } from '../../i18n/LanguageContext'
@@ -12,8 +14,8 @@ import { explicitRange, history, marketDay, skillPairs, viewFilter } from './mar
 import { FiveDayDigest } from './DigestPage'
 import { formatPercent } from './stats'
 
-function label(bundle: UtscBundle, id: string) {
-  return bundle.skills.find(skill => skill.skill_id === id)?.label ?? id.replaceAll('_', ' ')
+function label(bundle: UtscBundle, id: string, fallback: string) {
+  return bundle.skills.find(skill => skill.skill_id === id)?.label ?? fallback
 }
 
 export function SkillCombinations({ bundle, filter }: { bundle: UtscBundle; filter: MarketFilter }) {
@@ -24,19 +26,19 @@ export function SkillCombinations({ bundle, filter }: { bundle: UtscBundle; filt
       <div className="compare-scroll"><table className="market-table">
         <thead><tr><th>{t('market.pair')}</th><th>{t('market.col.jobsMentioning')}</th><th>{t('market.col.rate')}</th></tr></thead>
         <tbody>{pairs.map(({ids, n, d}) => <tr key={JSON.stringify(ids)}>
-          <th scope="row">{ids.map(id => label(bundle, id)).join(' + ')}</th><td>{n}/{d}</td><td>{formatPercent(n/d)}</td>
+          <th scope="row">{ids.map(id => label(bundle, id, t('a3.profile.unknownSkill'))).join(' + ')}</th><td>{n}/{d}</td><td>{formatPercent(n/d)}</td>
         </tr>)}</tbody></table></div>}
   </section>
 }
 
 function MarketTimeline({ bundle, filter, compact }: { bundle: UtscBundle; filter: MarketFilter; compact?: boolean }) {
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
   const { total, months } = useMemo(() => history(bundle, filter), [bundle, filter])
   const peak = Math.max(1, ...months.map(({stats}) => stats.f))
   return <>
     <section className="panel"><h2>{t(compact ? 'nav.trends' : 'trends.posted')}</h2>
-      <p className="note">{(filter.postedFrom || filter.postedTo) && <>{filter.postedFrom ?? '…'} – {filter.postedTo ?? '…'} · </>}{t('trends.scope')}</p>
-      {bundle.manifest.posting_from && bundle.manifest.posting_to && <p className="note">{t('trends.coverage', {from: bundle.manifest.posting_from, to: bundle.manifest.posting_to})}</p>}
+      <p className="note">{(filter.postedFrom || filter.postedTo) && <>{[filter.postedFrom, filter.postedTo].flatMap(day => day ? [displayDate(day, lang)] : []).join(' – ')} · </>}{t('trends.scope')}</p>
+      {bundle.manifest.posting_from && bundle.manifest.posting_to && <p className="note">{t('trends.coverage', {from: displayDate(bundle.manifest.posting_from, lang), to: displayDate(bundle.manifest.posting_to, lang)})}</p>}
       <ul className="monthly-bars" aria-label={t('trends.posted')}>{months.map(({month, stats}) =>
         <li key={month}><span>{month}</span><span className="bar-track"><span className="bar-fill" style={{width: (100 * stats.f / peak) + '%'}} /></span><strong>{stats.f || '—'}</strong></li>)}</ul>
       {!total.f && <p role="status">{t('market.noMatchingJobs')}</p>}
@@ -47,7 +49,7 @@ function MarketTimeline({ bundle, filter, compact }: { bundle: UtscBundle; filte
       return <section key={category} className="panel"><h2>{t(category === 'technical' ? 'trends.topTechnical' : 'trends.topSoft')}</h2>
         {top.length ? <div className="compare-scroll"><table className="market-table">
           <thead><tr><th>{t('market.col.skill')}</th><th>{t('trends.overall')}</th>{months.map(({month}) => <th key={month}>{month}</th>)}</tr></thead>
-          <tbody>{top.map(row => <tr key={row.skillId}><th scope="row">{label(bundle, row.skillId)}</th>
+          <tbody>{top.map(row => <tr key={row.skillId}><th scope="row">{label(bundle, row.skillId, t('a3.profile.unknownSkill'))}</th>
             <td>{formatPercent(row.rate)} <small>({row.n}/{total.d})</small></td>
             {months.map(({month, stats}) => {
               const rate = stats[category].find(s => s.skillId === row.skillId)?.rate ?? null
@@ -79,6 +81,6 @@ function MarketHistoryView({ compact = false }: { compact?: boolean }) {
 export function TrendsPage() {
   const { t } = useLanguage()
   usePageTitle(t('nav.trends'))
-  return <><h1>{t('nav.trends')}</h1><MarketHistoryView /></>
+  return <><h1>{t('nav.trends')}</h1><OfficialMarket trends /><MarketHistoryView /></>
 }
 export function HomeMarketTrends() { return <MarketHistoryView compact /> }

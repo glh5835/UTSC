@@ -1,3 +1,4 @@
+import { displayDate } from '../../i18n/displayDate'
 import { marketDay, quarterEnding } from '../market/marketHistory'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -10,8 +11,6 @@ import { useDataVersion } from '../../data/DataVersionContext'
 import { labelFor, LEVEL_LABELS, RESOURCE_TYPE_LABELS, ROLE_LABELS } from '../../data/labels'
 import type { Resource, UtscBundle } from '../../data/types'
 import {
-  RECOMMENDATION_RULE_SET_VERSION,
-  RECOMMENDATION_RULE_UPSTREAM_PATH,
   recommendResources,
   roleSkillOverview,
   type BeginnerFit,
@@ -115,7 +114,7 @@ export function PathwaysPage() {
   )
 
   const savedPaths = paths.phase.kind === 'ready' ? paths.phase.data.paths : []
-  const nameOf = (skillId: string) => skillsLabel(bundle, skillId)
+  const nameOf = (skillId: string) => skillsLabel(bundle, skillId) ?? t('a3.profile.unknownSkill')
 
   function clearFeedback() {
     setNotice('')
@@ -225,7 +224,7 @@ export function PathwaysPage() {
         : t('a4.pathways.addItemSuccess', { count: result.savedCount ?? 1 })
       setNotice(message)
     } else {
-      setError(`${t('a4.pathways.itemActionError')} ${result.message ?? ''}`.trim())
+      setError(t('a4.pathways.itemActionError'))
     }
   }
 
@@ -238,7 +237,7 @@ export function PathwaysPage() {
     if (targetsMessage(result)) {
       setNotice(t('a4.pathways.statusSaved', { status: t(STATUS_LABEL_KEY[status]) }))
     } else {
-      setError(`${t('a4.pathways.itemActionError')} ${result.message ?? ''}`.trim())
+      setError(t('a4.pathways.itemActionError'))
     }
   }
 
@@ -251,7 +250,7 @@ export function PathwaysPage() {
     if (targetsMessage(result)) {
       setNotice(t('a4.pathways.itemRemoved'))
     } else {
-      setError(`${t('a4.pathways.itemActionError')} ${result.message ?? ''}`.trim())
+      setError(t('a4.pathways.itemActionError'))
     }
   }
 
@@ -266,7 +265,7 @@ export function PathwaysPage() {
       if (activePathId === pathId) setActivePathId('')
       setNotice(t('a4.pathways.pathDeleted'))
     } else {
-      setError(`${t('a4.pathways.itemActionError')} ${result.message ?? ''}`.trim())
+      setError(t('a4.pathways.itemActionError'))
     }
   }
 
@@ -295,10 +294,7 @@ export function PathwaysPage() {
       <h1>{t('nav.pathways')}</h1>
       <p className="lead">{t('a4.pathways.intro')}</p>
       <p className="note">
-        {t('a4.pathways.ruleNote', {
-          version: RECOMMENDATION_RULE_SET_VERSION,
-          path: RECOMMENDATION_RULE_UPSTREAM_PATH,
-        })}
+        {t('a4.pathways.ruleNote')}
       </p>
       <p className={config.mode === 'demo' ? 'chip chip-synthetic' : 'chip'}>
         {t(
@@ -449,8 +445,8 @@ export function PathwaysPage() {
                       <option value="">{t('a4.pathways.addItemSelect')}</option>
                       {savedPaths.map((path) => (
                         <option key={path.id} value={path.id}>
-                          {labelFor(ROLE_LABELS, path.target_role_id, lang)} · {path.id.slice(0, 8)} ·{' '}
-                          {path.items.length}
+                          {labelFor(ROLE_LABELS, path.target_role_id, lang)} · {displayDate(path.created_at, lang, 'local')} ·{' '}
+                          {t('a4.pathways.itemCount', { count: path.items.length })}
                         </option>
                       ))}
                     </select>
@@ -459,7 +455,7 @@ export function PathwaysPage() {
               ) : null}
               {recommendations.unknownTargetSkillIds.length > 0 ? (
                 <p className="banner banner-warn">
-                  {t('a4.pathways.unknownTargets', { ids: recommendations.unknownTargetSkillIds.join(', ') })}
+                  {t('a4.pathways.unknownTargets')}
                 </p>
               ) : null}
               {recommendations.recommendations.length === 0 ? (
@@ -551,7 +547,7 @@ export function PathwaysPage() {
             {paths.phase.kind === 'error' ? (
               <section className="panel panel-error">
                 <p>
-                  {t('a4.pathways.loadError')} <code>{paths.phase.message}</code>
+                  {t('a4.pathways.loadError')}
                 </p>
                 <button type="button" onClick={paths.reload}>{t('a4.pathways.retry')}</button>
               </section>
@@ -565,7 +561,7 @@ export function PathwaysPage() {
                   {labelFor(ROLE_LABELS, path.target_role_id, lang)}{' '}
                 </h3>
                 <p className="note">
-                  {t('a4.pathways.pathCreated')} <code>{path.created_at}</code> ·{' '}
+                  {t('a4.pathways.pathCreated')} {displayDate(path.created_at, lang, 'local')} ·{' '}
                   {t('a4.pathways.itemCount', { count: path.items.length })}
                 </p>
                 {path.items.length === 0 ? (
@@ -621,8 +617,8 @@ export function PathwaysPage() {
   )
 }
 
-function skillsLabel(bundle: UtscBundle | null, skillId: string): string {
-  return bundle?.skills.find((skill) => skill.skill_id === skillId)?.label ?? skillId
+function skillsLabel(bundle: UtscBundle | null, skillId: string) {
+  return bundle?.skills.find((skill) => skill.skill_id === skillId)?.label
 }
 
 function ResourceCard({
@@ -662,11 +658,10 @@ function ResourceCard({
         <p className="banner banner-warn">{t('a4.pathways.eligibilityUnknown')}</p>
       )}
       <p className="note">
-        {t('a4.pathways.verifiedAt')} <code>{resource.verified_at}</code> ·{' '}
+        {t('a4.pathways.verifiedAt')} {displayDate(resource.verified_at, lang)} ·{' '}
         <a href={resource.source_url} target="_blank" rel="noreferrer">
           {t('field.sourceUrl')}
         </a>{' '}
-        <code className="chip-id">{resource.resource_id}</code>
       </p>
     </article>
   )
@@ -685,7 +680,7 @@ function PathItemRow({
   onStatus: (status: PathItemStatus) => void
   onRemove: () => void
 }) {
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
   const resource =
     item.resource_id !== null
       ? bundle?.resources.find((entry) => entry.resource_id === item.resource_id)
@@ -702,7 +697,6 @@ function PathItemRow({
         ) : (
           <p>
             <span className="banner banner-warn">{t('a4.pathways.sourceUnavailable')}</span>{' '}
-            <code>{item.resource_id}</code>
           </p>
         )
       ) : (
@@ -714,13 +708,12 @@ function PathItemRow({
           ) : (
             <>
               <span className="banner banner-warn">{t('a3.profile.unknownSkill')}</span>{' '}
-              <code>{item.skill_id}</code>
             </>
           )}
         </p>
       )}
       <p className="note">
-        {t('a4.pathways.itemUpdated')} <code>{item.updated_at}</code>
+        {t('a4.pathways.itemUpdated')} {displayDate(item.updated_at, lang, 'local')}
       </p>
       <div className="account-actions">
         <label className="field">

@@ -1,3 +1,4 @@
+import { displayDate } from '../../i18n/displayDate'
 import { labelFor, ROLE_LABELS } from '../../data/labels'
 import type { UtscBundle } from '../../data/types'
 import { htmlLangFor, type Lang } from '../../i18n/lang'
@@ -83,8 +84,7 @@ export function weeklyDocument(
     context,
     sourceHeading: copy.sources,
     metadata: [
-      { label: copy.version, value: issue.dataset_version },
-      { label: copy.generated, value: new Date(issue.generated_at).toISOString().slice(0, 19).replace('T', ' ') },
+      { label: copy.generated, value: displayDate(issue.generated_at, lang, 'utc') },
       { label: copy.source, value: !issue.synthetic && issue.sources.length ? `${source} · ${formatList.format(issue.sources)}` : source },
     ],
     links: [

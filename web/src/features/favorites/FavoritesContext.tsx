@@ -24,6 +24,7 @@ export function FavoriteButton({ type, id }: { type: FavoriteType; id: string })
 }
 
 export function FavoriteFeedback() {
+  const { t } = useLanguage()
   const state = useFavorites()
-  return state?.error ? <p role="alert" className="banner banner-warn">{state.error}</p> : null
+  return state?.error ? <p role="alert" className="banner banner-warn">{t('fav.failed')}</p> : null
 }

@@ -1,3 +1,4 @@
+import { displayDate } from '../../i18n/displayDate'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { labelFor, ROLE_LABELS } from '../../data/labels'
@@ -14,7 +15,7 @@ export function Week({ data, demo }: { data: OverviewData; demo: boolean }) {
   return <section className="ov-week">
     <div className="ov-line"><h2>{t(demo ? 'overview.demoWeek' : w.lagging ? 'overview.latest' : 'overview.week')}</h2>
       <Link to={'/market?from='+w.from+'&to='+w.to} aria-label={t('overview.weekInfo')} title={t('overview.weekInfo')}>
-        {w.from.slice(5)} – {w.to.slice(5)} <span aria-hidden="true">→</span>
+        {displayDate(w.from, lang)} – {displayDate(w.to, lang)} <span aria-hidden="true">→</span>
       </Link>
     </div>
     <dl>
@@ -22,7 +23,7 @@ export function Week({ data, demo }: { data: OverviewData; demo: boolean }) {
       <div><dt>{t('overview.intern')}</dt><dd>{!w.covered && !w.internships ? '—' : w.internships}</dd></div>
       <div><dt>{t('overview.top')}</dt><dd>{leader}</dd></div>
     </dl>
-    {w.lagging && <p>{t('overview.delay')} {w.posting_to}</p>}
+    {w.lagging && <p>{t('overview.delay')} {displayDate(w.posting_to ?? '', lang)}</p>}
     {!w.covered && <p>{t('overview.partial')}</p>}
   </section>
 }
@@ -51,19 +52,19 @@ export function Market({ data, bundle }: { data: OverviewData; bundle: UtscBundl
   const { stats, roleDistribution, pairs, filter, skillName } = data
   return <section className="ov-market">
     <div className="ov-line"><h2>{t('nav.market')}</h2><Link to="/market">{t('overview.all')} →</Link></div>
-    <p className="ov-meta">{t('overview.period')} · {filter.postedFrom} – {filter.postedTo}<br/>
-      {t('overview.updated')} · {new Date(bundle.manifest.generated_at).toISOString().slice(0,16).replace('T',' ')} UTC</p>
-    {bundle.manifest.posting_from && bundle.manifest.posting_to && <p className="ov-meta">{t('overview.coverage')} · {bundle.manifest.posting_from} – {bundle.manifest.posting_to}</p>}
+    <p className="ov-meta">{t('overview.period')} · {displayDate(filter.postedFrom ?? '', lang)} – {displayDate(filter.postedTo ?? '', lang)}<br/>
+      {t('overview.updated')} · {displayDate(bundle.manifest.generated_at, lang, 'utc')} UTC</p>
+    {bundle.manifest.posting_from && bundle.manifest.posting_to && <p className="ov-meta">{t('overview.coverage')} · {displayDate(bundle.manifest.posting_from ?? '', lang)} – {displayDate(bundle.manifest.posting_to ?? '', lang)}</p>}
     <div className="ov-roles">
       <h3>{t('overview.roles')} · {stats.f} {t('overview.sample')}</h3>
       <p>{t('overview.scope')}</p>
-      <p>{t('overview.ratio')} · {stats.d}/{stats.f}</p>
+      <p>{t('overview.ratio')} · {stats.f ? stats.d + '/' + stats.f : t('market.noAnalyzableDataShort')}</p>
       <ul>{roleDistribution.map(row => <li key={row.roleId}>
         <Link to={'/market?' + new URLSearchParams({role:row.roleId})}>{labelFor(ROLE_LABELS,row.roleId,lang)}</Link>
         {row.count > 0 ? <b>{row.d}/{row.count}</b> : <span className="ov-meta">{t('market.noRoleRecords')}</span>}
       </li>)}</ul>
     </div>
-    <p className="ov-meta">{t('overview.basis')} · n = {stats.d}</p>
+    <p className="ov-meta">{t('overview.basis', { count: stats.d })}</p>
     {stats.d > 0 && stats.d < SMALL_SAMPLE_THRESHOLD && <p className="ov-caution">{t('overview.small')}</p>}
     <div className="ov-skill-grid"><SkillList data={data} kind="technical"/><SkillList data={data} kind="soft"/></div>
     {pairs.length > 0 && <section className="ov-pairs"><h3>{t('overview.pairs')}</h3>

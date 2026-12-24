@@ -44,7 +44,7 @@ const en = {
   "overview.updated": "Updated",
   "overview.tech": "Technical skills",
   "overview.soft": "Soft skills",
-  "overview.basis": "Share of analyzable descriptions mentioning each skill",
+  "overview.basis": "Based on {count} usable job descriptions",
   "overview.small": "Small sample. Interpret rates with care.",
   "overview.more": "Show all",
   "overview.less": "Show less",
@@ -195,6 +195,7 @@ const en = {
   "nav.favorites": "Saved items",
   "fav.preview": "Cloud saving is unavailable in this preview.",
   "fav.signIn": "Sign in to save",
+  'fav.failed': "Could not update saved items. Please try again.",
   "fav.save": "Save to favorites",
   "fav.remove": "Remove saved item",
 
@@ -361,10 +362,9 @@ const en = {
     'Contract schemas are verbatim copies of upstream commit {commit}. Package provenance is recorded under public/contracts/.',
   'market.integrationSchemaNote': 'Candidate contract 1.1.0 uses the pinned schemas from upstream commit {commit}.',
   'market.datasetLegend': 'Choose a data package',
-  'market.dataset.demo.label': 'A2 demo package',
-  'market.dataset.demo.note':
-    'Website-constructed SYNTHETIC sample for development and manual-expected-value tests. Contract-valid, but NOT upstream data and NOT a real market snapshot.',
-  'market.dataset.websiteSide': 'website-side',
+  'market.dataset.demo.label': "Sample job postings",
+  'market.dataset.demo.note': "These fictional postings illustrate how the page works. They do not reflect the job market.",
+  'market.dataset.websiteSide': "Site example",
   'market.dataset.integration.label': 'D7 integration package',
   'market.dataset.integration.note':
     'Market, comparison, courses, recommendations and opportunities share the same candidate snapshot.',
@@ -372,16 +372,15 @@ const en = {
   'market.dataset.published.label': 'Published data package',
   'market.dataset.published.note': 'Owner-approved published snapshot for this deployment.',
   'market.loading': 'Loading and validating data…',
-  'market.errorMessage': 'The data package could not be fetched. Check that the local server is running, then retry.',
-  'market.datasetHeading': 'Dataset',
+  'market.errorMessage': "This data is temporarily unavailable. Please try again later.",
+  'market.datasetHeading': "Data and updates",
   'market.runStatusCaveat': 'incomplete run',
   'market.timesNote':
     'Generation, collection and posting times are shown separately, exactly as stored in the package. No build or view time is substituted.',
   'market.partialBanner': 'This package is marked PARTIAL: the collection run did not finish, so counts may understate the market.',
   'market.filterHeading': 'Filters',
-  'market.filterSemanticsNote':
-    'An unticked dimension means no restriction (全部). Ticks within one dimension combine as OR; different dimensions combine as AND.',
-  'market.orSemantics': 'OR within this dimension',
+  'market.filterSemanticsNote': "Leave a group empty for all results. A posting must match at least one choice in each selected group.",
+  'market.orSemantics': "Select any",
   'market.dimension.role': 'Role',
   'market.dimension.area': 'Region',
   'market.dimension.level': 'Career stage',
@@ -393,8 +392,7 @@ const en = {
   'market.inclusiveBounds': 'bounds include the end dates',
   'market.dateFrom': 'Posted from',
   'market.dateTo': 'Posted to',
-  'market.dateNote':
-    'Bounds match the contract posted_date and include the boundary days. Jobs with an unknown posting date never satisfy an active date filter.',
+  'market.dateNote': "Both dates are included. Date filters exclude postings with no known publication date.",
   'market.dateDraftNote':
     'Date edits stay in the form until you apply a valid range; results do not change while a range is incomplete or reversed.',
   'market.dateApply': 'Apply date range',
@@ -405,21 +403,20 @@ const en = {
   'market.filterActive': 'Filters are active — the URL carries the current filter set.',
   'market.summaryHeading': 'Sample and description coverage',
   'market.formalSample': "Jobs matching the filters",
-  'market.formalOutOfFormal': 'of {total} formal-scope jobs in the package',
+  'market.formalOutOfFormal': "out of {total} postings",
   'market.analyzableDescriptions': "Analyzable descriptions",
   'market.notAnalyzable': 'Excluded from description analysis',
   'market.notAnalyzableSplit': 'missing description {missing}, unavailable {unavailable}, present but not analyzable {present}',
-  'market.metricsNote':
-    'F = distinct formal jobs under the filters; D = F ∩ analyzable description. Every skill rate below uses the same D as denominator; a job counts at most once per skill.',
+  'market.metricsNote': "The mention rate is the share of usable descriptions that mention a skill. Each posting counts once per skill.",
   'market.rolesHeading': "Sample by role",
   'market.roleDistributionNote':
     'All 14 roles are shown using the current package and the region, stage and date filters.',
   'market.col.role': 'Role',
   'market.col.skill': "Skill",
-  'market.col.sample': 'Jobs (F)',
-  'market.col.analyzable': 'Analyzable (D)',
-  'market.col.jobsMentioning': 'Jobs mentioning (N/D)',
-  'market.col.rate': 'Mention rate (N/D)',
+  'market.col.sample': "Postings",
+  'market.col.analyzable': "Usable descriptions",
+  'market.col.jobsMentioning': "Mentions / usable descriptions",
+  'market.col.rate': "Mention rate",
   'market.col.bar': 'Bar (same values as printed here)',
   'market.exclusionsNote':
     'Excluded from the counts: {roleReview} postings with roles under review, {roleOutside} outside scope and {levelReview} with unknown or unconfirmed career stages.',
@@ -430,8 +427,7 @@ const en = {
   'market.smallSampleHint':
     'Small sample: only {d} analyzable descriptions (< {threshold}). This is a product notice threshold, NOT a statement about statistical significance.',
   'market.rateNote': "Rate based on {d} analyzable descriptions.",
-  'market.subtypeLegend':
-    'Sub-labels of {role} (role_subtype), not extra categories:',
+  'market.subtypeLegend': "Specializations within {role}",
   'market.noMatchingJobs': 'No formal-scope jobs match the current filters. Adjust or clear the filters.',
   'market.noRoleRecords': 'No sample records',
   'market.failedTitle': 'This package is unusable',
@@ -452,15 +448,14 @@ const en = {
   'compare.softHeading': 'Soft skill mention rates by role',
   'compare.smallSampleNote': "Varies by role; fewer than {threshold} analyzable descriptions for at least one role.",
   'compare.col.metric': 'Metric / skill',
-  'compare.row.sample': 'F (sample)',
-  'compare.row.analyzable': 'D (analyzable)',
-  'compare.note': 'Each cell is N/D for that role’s own denominator; “—” means the denominator is zero for that role.',
+  'compare.row.sample': "Postings",
+  'compare.row.analyzable': "Usable descriptions",
+  'compare.note': "Each column compares postings mentioning the skill with all usable descriptions for that role.",
 
   'account.intro':
     'Sign in to save your experiences, confirmed skills, learning progress and favorites. You can browse public pages without an account.',
-  'account.notConfiguredTitle': 'Supabase is not configured',
-  'account.notConfiguredBody':
-    'No Supabase endpoint is set for this build, so account features are unavailable. The public sample pages remain usable. No fake users, tokens or simulated sign-ins are shown.',
+  'account.notConfiguredTitle': "Sign-in is unavailable in this version",
+  'account.notConfiguredBody': "You can still explore courses, activities and market data.",
   'account.notConfiguredNote': 'Set the two variables below (without secret keys) and rebuild or restart the dev server:',
   'account.loadingSession': 'Checking your session…',
   'account.signInTitle': 'Sign in',
@@ -495,7 +490,7 @@ const en = {
   'account.errorGeneric': 'That did not work. Please try again.',
   'account.signedInAs': 'Signed in as',
   'account.loadingProfile': 'Loading your profile…',
-  'account.profileLoadFailed': 'Could not load your profile:',
+  'account.profileLoadFailed': "Could not load your profile. Please try again.",
   'account.displayName': 'Display name',
   'account.courseIds': 'Completed course IDs',
   'account.courseIdsPlaceholder': 'course_a, course_b',
@@ -516,8 +511,7 @@ const en = {
   'a3.common.cancel': 'Cancel',
   'a3.course.intro':
     'Browse courses, mark courses you personally completed and confirm the skills you gained.',
-  'a3.course.synthetic':
-    'SYNTHETIC contract fixture — not a current UTSC course offering, timetable entry or eligibility decision.',
+  'a3.course.synthetic': "Sample courses are fictional. Check the UTSC calendar for offerings and enrolment requirements.",
   'a3.course.integration':
     'INTERNAL candidate package — partial historical data. Courses and skills are not human-verified and this package is not published.',
   'a3.course.published':
@@ -548,28 +542,26 @@ const en = {
   'a3.course.alreadyConfirmed': 'Already confirmed from this course',
   'a3.course.signInHint': 'Sign in to mark course completion and explicitly confirm candidate skills.',
   'a3.course.signIn': 'Go to account sign-in',
-  'a3.course.unconfigured': 'Supabase is not configured; course browsing works, but personal completion cannot be saved.',
+  'a3.course.unconfigured': "You can browse courses, but saving progress is unavailable in this version.",
   'a3.course.loadingCatalog': 'Loading and validating the public course package…',
   'a3.course.catalogError': 'The course package could not be loaded.',
   'a3.course.retry': 'Retry',
   'a3.course.loadingProfile': 'Loading your course selections…',
-  'a3.course.saveError': 'The change was not saved:',
+  'a3.course.saveError': "Your changes could not be saved. Please try again.",
 
-  'a3.profile.intro':
-    'Save your own experiences, review deterministic local candidate skills, and explicitly confirm only the skills you claim. Extraction and course mapping never write confirmed skills automatically.',
+  'a3.profile.intro': "Record your experiences and review suggested skills. Only skills you confirm are added to your profile.",
   'a3.profile.signedOut': 'Sign in to manage your experiences and confirmed skills. Public courses and market pages remain available without an account.',
   'a3.profile.signIn': 'Go to account sign-in',
-  'a3.profile.unconfigured': 'Supabase is not configured, so personal experiences and skills cannot be loaded or saved.',
+  'a3.profile.unconfigured': "This version cannot load or save your experiences and skills.",
   'a3.profile.loading': 'Loading your private profile data…',
-  'a3.profile.loadError': 'Your private data could not be loaded:',
+  'a3.profile.loadError': "Could not load your records. Please try again.",
   'a3.profile.catalogUnavailable':
     'The public course/skill catalog is unavailable, so automatic extraction and manual catalog selection are paused. Your private experiences remain visible and preserved.',
   'a3.profile.retry': 'Retry',
-  'a3.profile.actionError': 'The change was not saved:',
+  'a3.profile.actionError': "Your changes could not be saved. Please try again.",
   'a3.profile.refreshWarning': 'The change was saved, but the latest view could not be reloaded. Reload the page before retrying.',
   'a3.profile.experienceHeading': 'My experiences',
-  'a3.profile.experienceNote':
-    'Experience text is private to your account. Extraction runs locally in this browser using the English rule set; no model or external analysis API is called.',
+  'a3.profile.experienceNote': "Experiences are saved in your account. Skill suggestions are generated in your browser without sending text to external analysis services.",
   'a3.profile.experienceLabel': 'Experience text (English)',
   'a3.profile.charCount': '{count} / {max} characters',
   'a3.profile.add': 'Add experience',
@@ -602,8 +594,7 @@ const en = {
   'a3.profile.alreadyConfirmed': 'Confirmed from this experience',
   'a3.profile.nonAffirmed':
     'This evidence cannot confirm that you personally have the skill. If you still want to record it, use the explicit manual confirmation section below.',
-  'a3.profile.languageNotice':
-    'Detected language: {language}. Automatic extraction is only supported for English; no candidate was inferred. You can still add a canonical skill manually.',
+  'a3.profile.languageNotice': "Automatic suggestions currently require English text. You can select skills manually.",
   'a3.profile.confirmedHeading': 'My confirmed skills',
   'a3.profile.confirmedNote':
     'Only explicit confirmations appear here. Each row explains its source; removing one source does not remove confirmations from other sources.',
@@ -611,50 +602,44 @@ const en = {
   'a3.profile.source.course': 'Course source',
   'a3.profile.source.experience': 'Experience source',
   'a3.profile.source.manual': 'Manual self-confirmation',
-  'a3.profile.unknownCourse': 'Unknown course ID retained',
+  'a3.profile.unknownCourse': "Course unavailable",
   'a3.profile.missingExperience': 'Source experience is missing',
-  'a3.profile.unknownSkill': 'Unknown skill ID retained',
+  'a3.profile.unknownSkill': "Skill unavailable",
   'a3.profile.confirmedAt': 'Confirmed at',
   'a3.profile.revoke': 'Remove this confirmation',
   'a3.profile.manualHeading': 'Add a skill manually',
-  'a3.profile.manualNote':
-    'Manual confirmation records your own statement. Choose a canonical skill from the shared catalog; unknown names cannot create IDs.',
-  'a3.profile.manualSelect': 'Choose a canonical skill',
+  'a3.profile.manualNote': "Choose a skill you have and confirm it to save it to your profile.",
+  'a3.profile.manualSelect': "Choose a skill",
   'a3.profile.manualAdd': 'Confirm selected skill manually',
   'a3.profile.manualHint': 'Manual confirmations have source “manual” and no source record.',
   'a3.profile.coursesHeading': 'Completed courses (your self-report)',
   'a3.profile.coursesNote': 'Course completion is self-reported and never confirms a skill by itself.',
   'a3.profile.manageCourses': 'Manage completed courses',
-  'a3.profile.unknownCourses': 'Unknown course IDs are kept and shown rather than silently deleted:',
+  'a3.profile.unknownCourses': "These courses remain saved in your account",
   'a3.profile.skillConfirmed': 'Skill confirmed explicitly.',
   'a3.profile.skillRevoked': 'Skill confirmation removed.',
   'a3.profile.experienceSourceExcerpt': 'Experience text',
 
-  'a4.pathways.intro':
-    'Pick one canonical role, review how the market mentions each skill, choose the skills you want to learn, and see matching learning resources with their reasons and sources. Saving a personal learning path requires signing in.',
-  'a4.pathways.ruleNote':
-    'Recommendations follow the shared rule set {version}, synced verbatim from upstream {path}. Matching uses only your explicitly selected target skills; resources match through their own structured skill ids.',
-  'a4.pathways.demoNote':
-    'SYNTHETIC website-side demo package for pathways (contract 1.0.0). Not upstream data, not a real market snapshot, not a current course catalogue.',
+  'a4.pathways.intro': "Choose a role to explore common skills, then select the ones you want to learn to find resources.",
+  'a4.pathways.ruleNote': "Recommendations use only the skills you select.",
+  'a4.pathways.demoNote': "This preview uses fictional examples to illustrate learning paths.",
   'a4.pathways.integrationNote':
     'INTERNAL D7 integration preview: pathway recommendations come from the same partial historical candidate package. Not human-verified and not published.',
-  'a4.pathways.publishedNote':
-    'Published package — recommendations come from the owner-approved snapshot of this deployment.',
+  'a4.pathways.publishedNote': "Recommendations use verified resource information.",
   'a4.pathways.integrationBadge': 'INTERNAL',
-  'a4.pathways.publishedBadge': 'PUBLISHED',
+  'a4.pathways.publishedBadge': "Learning resources",
 
-  'a4.pathways.roleHeading': 'Step 1 — Choose a canonical role',
+  'a4.pathways.roleHeading': "Step 1 — Choose a role",
   'a4.pathways.roleNote':
     'Choose one of 14 roles. The skill summary uses postings from the current market sample. Use these mentions to explore skills for the role.',
-  'a4.pathways.noRole': 'No role selected yet — the skill table appears after you choose one role.',
+  'a4.pathways.noRole': "Choose a role to see related skills.",
 
   'a4.pathways.skillsHeading': 'Step 2 — Role skills in the current package',
-  'a4.pathways.skillsNote':
-    'N/D under the frozen A2 statistics: F formal-scope jobs for this role, D with analyzable description, N jobs mentioning the skill (counted once per job). Mention rate is not a hiring requirement.',
-  'a4.pathways.statSample': 'F — formal-scope jobs for this role',
-  'a4.pathways.statAnalyzable': 'D — with analyzable description',
+  'a4.pathways.skillsNote': "The mention rate shows how often a skill appears in job descriptions for this role. A mention does not imply a requirement.",
+  'a4.pathways.statSample': "Postings for this role",
+  'a4.pathways.statAnalyzable': "Usable descriptions",
   'a4.pathways.colSkill': "Skill",
-  'a4.pathways.colMentioning': 'Jobs mentioning (N/D)',
+  'a4.pathways.colMentioning': "Mentions / usable descriptions",
   'a4.pathways.colConfirmState': 'Your confirmation state',
   'a4.pathways.colTarget': 'Learn next (your choice)',
   'a4.pathways.confirmedChip': 'Confirmed ({source})',
@@ -669,23 +654,19 @@ const en = {
   'a4.pathways.targetsSelected': '{count} target skill(s) selected: {skills}',
 
   'a4.pathways.recommendationsHeading': 'Step 3 — Matching resources',
-  'a4.pathways.recommendationsNote':
-    'Sorted by: target-skill coverage (descending, canonical ids deduplicated), then beginner fit, then source verification time; exact ties keep a stable order by resource id. The same input always produces the same order.',
+  'a4.pathways.recommendationsNote': "Resources covering more of your target skills come first, followed by beginner suitability and how recently the source was checked.",
   'a4.pathways.reasonMatches': 'Matches {count} of your target skill(s): {skills}',
-  'a4.pathways.fit.beginner_friendly': 'Beginner friendly (explicit beginner marker)',
+  'a4.pathways.fit.beginner_friendly': "Beginner-friendly",
   'a4.pathways.fit.unknown': 'Beginner fit unknown (no explicit marker)',
   'a4.pathways.fit.prerequisites_required': 'Prerequisites required (explicit evidence only)',
-  'a4.pathways.fitBasisNote':
-    'Beginner fit is mapped conservatively: only an explicit structured beginner marker maps to “beginner friendly”; intermediate/advanced/unknown levels stay “unknown” and are never read as formal prerequisites. Derived for display only — nothing is written back into the data package.',
+  'a4.pathways.fitBasisNote': "We mark a resource as beginner-friendly only when the source says so. Check the source for prerequisites.",
   'a4.pathways.eligibilityKnown': 'Stated eligibility note (not a personal guarantee): {note}',
   'a4.pathways.eligibilityUnknown':
     'Eligibility is not stated for this resource. Verify it yourself before relying on it — this site cannot confirm your eligibility.',
   'a4.pathways.verifiedAt': 'Source verified at',
-  'a4.pathways.noMatches':
-    'No resource in the current package matches the selected target skills. Nothing is invented — choose different skills, another role, or another data version.',
+  'a4.pathways.noMatches': "No matching resources yet. Try another skill or role.",
   'a4.pathways.unmatchedTargets': 'Currently no matching resource for: {skills}',
-  'a4.pathways.unknownTargets':
-    'These selected ids are not in the current skill catalogue, so they cannot match anything (kept visible, never silently dropped): {ids}',
+  'a4.pathways.unknownTargets': "Some selected skills are no longer listed and cannot be matched to resources.",
   'a4.pathways.noProbabilityNote':
     'No employment probability, no admission promise, no automatic skill confirmation: this list is evidence with sources, not an outcome guarantee.',
 
@@ -697,14 +678,12 @@ const en = {
   'a4.pathways.alreadyPresent': 'Already on this path — nothing duplicated, status unchanged.',
 
   'a4.pathways.pathsHeading': 'My learning paths',
-  'a4.pathways.pathsNote':
-    'Saved to your own account rows (learning_paths + path_items). Browsing and choosing targets works without an account; saving and changes require signing in.',
+  'a4.pathways.pathsNote': "Sign in to save and edit your learning paths.",
   'a4.pathways.signedOut': 'Sign in to save and manage learning paths.',
   'a4.pathways.signIn': 'Go to account sign-in',
-  'a4.pathways.unconfigured':
-    'Supabase is not configured, so learning paths cannot be saved or loaded. Public recommendations above still work.',
+  'a4.pathways.unconfigured': "You can browse recommendations, but saved paths are unavailable in this version.",
   'a4.pathways.loading': 'Loading your learning paths…',
-  'a4.pathways.loadError': 'Your learning paths could not be loaded:',
+  'a4.pathways.loadError': "Could not load learning paths. Please try again.",
   'a4.pathways.retry': 'Retry',
   'a4.pathways.noPaths': 'No saved learning paths yet.',
   'a4.pathways.saveSelection': 'Save as learning path',
@@ -719,10 +698,10 @@ const en = {
   'a4.pathways.retryItems': 'Retry saving the missing items',
   'a4.pathways.saveError': 'Could not save this learning path. Your selections are still here. Please try again.',
   'a4.pathways.refreshWarning': 'Saved, but the latest view could not be reloaded. Reload the page before retrying.',
-  'a4.pathways.itemActionError': 'The change was not saved:',
+  'a4.pathways.itemActionError': "Your changes could not be saved. Please try again.",
   'a4.pathways.pathCreated': 'Created',
   'a4.pathways.itemCount': '{count} item(s)',
-  'a4.pathways.noItems': 'This path has no items (for example after a partially failed save).',
+  'a4.pathways.noItems': "This path has no items yet.",
   'a4.pathways.itemUpdated': 'Item updated at',
   'a4.pathways.itemStatus': 'Status',
   'a4.pathways.status.not_started': 'Not started',
@@ -737,8 +716,7 @@ const en = {
   'a4.pathways.pathDeleted': 'Learning path deleted.',
   'a4.pathways.progressNote':
     'Status is your own progress record only. It never means you mastered a skill, finished an official course, or gained any eligibility.',
-  'a4.pathways.sourceUnavailable':
-    'Source is no longer in the current public package — your item and its progress are kept.',
+  'a4.pathways.sourceUnavailable': "This resource is unavailable. Your progress is saved.",
 
   'ph.courses.desc': 'Will map UTSC courses and learning resources to skills, with candidate skill confirmation (task A3).',
   'ph.opportunities.desc': 'Will browse approved club activities and ongoing opportunities with filters (task A5).',
@@ -755,7 +733,7 @@ const en = {
   'footer.preview': 'Career exploration preview. Confirm details and eligibility with the original source.',
   'footer.published': 'Confirm current details and eligibility with the original source.',
   'footer.contract': 'Contract synced verbatim from upstream commit {commit}.',
-  'footer.dataRepo': 'Data repository (Seraphina)',
+  'footer.dataRepo': 'Data repository',
   'footer.websiteRepo': 'Website repository',
   'footer.provenance': 'Provenance record',
   'footer.langNote': 'Language switch affects interface text only; IDs, filters and current page are unchanged.',

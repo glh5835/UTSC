@@ -45,7 +45,7 @@ const zh: Dictionary = {
   "overview.updated": "更新时间",
   "overview.tech": "专业技能",
   "overview.soft": "软技能",
-  "overview.basis": "提及率以可分析的岗位描述为分母",
+  "overview.basis": "基于 {count} 条可分析的岗位描述",
   "overview.small": "样本量较小，提及率仅供参考。",
   "overview.more": "展开全部",
   "overview.less": "收起",
@@ -196,6 +196,7 @@ const zh: Dictionary = {
   "nav.favorites": "我的收藏",
   "fav.preview": "此预览版尚未接通云端保存。",
   "fav.signIn": "登录后收藏",
+  'fav.failed': "收藏更新失败，请重试。",
   "fav.save": "加入收藏",
   "fav.remove": "移除收藏",
 
@@ -361,10 +362,9 @@ const zh: Dictionary = {
     '合同 schema 为上游提交 {commit} 的按字节原样副本。数据包来源记录见 public/contracts/。',
   'market.integrationSchemaNote': '候选合同 1.1.0 使用上游提交 {commit} 的固定 schema。',
   'market.datasetLegend': '选择数据包',
-  'market.dataset.demo.label': 'A2 演示包',
-  'market.dataset.demo.note':
-    '网站侧人工构造的 SYNTHETIC 样例，用于开发与人工预期值测试。符合合同，但不是上游数据，也不是真实市场快照。',
-  'market.dataset.websiteSide': '网站侧构造',
+  'market.dataset.demo.label': "模拟岗位样本",
+  'market.dataset.demo.note': "模拟数据仅用于演示，不能反映真实市场情况。",
+  'market.dataset.websiteSide': "本站示例",
   'market.dataset.integration.label': 'D7 联调数据包',
   'market.dataset.integration.note':
     '市场、方向比较、课程、推荐与活动共用同一份候选快照。',
@@ -372,16 +372,15 @@ const zh: Dictionary = {
   'market.dataset.published.label': '已发布数据包',
   'market.dataset.published.note': '经所有者确认、用于本次部署的已发布快照。',
   'market.loading': '正在加载并校验数据…',
-  'market.errorMessage': '数据包无法获取。请确认本地服务正在运行后重试。',
-  'market.datasetHeading': '数据集',
+  'market.errorMessage': "暂时无法显示这些数据，请稍后重试。",
+  'market.datasetHeading': "数据来源与更新",
   'market.runStatusCaveat': '运行不完整',
   'market.timesNote':
     '生成、采集与发布时间分别标注，按包内原始值显示，不以构建或查看时间替代。',
   'market.partialBanner': '该数据包标记为“部分”：采集运行未完成，计数可能低估市场。',
   'market.filterHeading': '筛选',
-  'market.filterSemanticsNote':
-    '未勾选的维度表示不限制（全部）；同一维度内多选为 OR；不同维度之间为 AND。',
-  'market.orSemantics': '维度内 OR',
+  'market.filterSemanticsNote': "不勾选表示不限。同一组内满足任一选项即可，不同组的条件需要同时满足。",
+  'market.orSemantics': "可多选",
   'market.dimension.role': '角色',
   'market.dimension.area': '地区',
   'market.dimension.level': '职业阶段',
@@ -393,8 +392,7 @@ const zh: Dictionary = {
   'market.inclusiveBounds': '边界日期当天含在内',
   'market.dateFrom': '发布起始',
   'market.dateTo': '发布截止',
-  'market.dateNote':
-    '筛选匹配合同 posted_date，边界日期当天含在内。发布日期未知的岗位不会被视为满足任何生效的日期条件。',
+  'market.dateNote': "筛选包含起止两天。按日期筛选时，只显示已知发布日期的岗位。",
   'market.dateDraftNote':
     '日期修改会保留在输入框中，只有应用合法范围后才影响结果；范围不完整或起止颠倒时不会改变当前结果。',
   'market.dateApply': '应用日期范围',
@@ -404,21 +402,20 @@ const zh: Dictionary = {
   'market.filterActive': '筛选已生效——当前筛选集已写入网址，可刷新或前进后退恢复。',
   'market.summaryHeading': '样本与描述覆盖',
   'market.formalSample': "符合筛选的岗位",
-  'market.formalOutOfFormal': '（包内符合口径岗位共 {total}）',
+  'market.formalOutOfFormal': "共 {total} 个岗位",
   'market.analyzableDescriptions': "可分析描述",
   'market.notAnalyzable': '未纳入描述分析',
   'market.notAnalyzableSplit': '缺描述 {missing}，不可获取 {unavailable}，有描述但不可分析 {present}',
-  'market.metricsNote':
-    'F = 满足筛选的规范岗位数；D = F 中描述可分析者。以下所有技能提及率共用同一 D 作分母；每个岗位每项技能最多计一次。',
+  'market.metricsNote': "提及率表示可分析的岗位描述中提到该技能的比例。每个岗位对同一技能只计一次。",
   'market.rolesHeading': "岗位样本分布",
   'market.roleDistributionNote':
     '展示全部 14 个岗位方向。各项结果基于当前数据包及地区、阶段和日期筛选。',
   'market.col.role': '角色',
   'market.col.skill': "技能",
-  'market.col.sample': '岗位数（F）',
-  'market.col.analyzable': '可分析（D）',
-  'market.col.jobsMentioning': '提及岗位（N/D）',
-  'market.col.rate': '提及率（N/D）',
+  'market.col.sample': "岗位数",
+  'market.col.analyzable': "可分析描述数",
+  'market.col.jobsMentioning': "提及岗位数 / 可分析岗位数",
+  'market.col.rate': "提及率",
   'market.col.bar': '条形（与本表数值一致）',
   'market.exclusionsNote':
     '未纳入统计的岗位包括方向待复核 {roleReview} 条、范围外 {roleOutside} 条、职业阶段未知或待复核 {levelReview} 条。',
@@ -429,7 +426,7 @@ const zh: Dictionary = {
   'market.smallSampleHint':
     '样本较少：可分析描述仅 {d} 条（< {threshold}）。这只是产品提示阈值，不代表任何统计显著性。',
   'market.rateNote': "提及率按 {d} 份可分析描述计算。",
-  'market.subtypeLegend': '以下为 {role} 的子标签（role_subtype），不是新增类别：',
+  'market.subtypeLegend': "{role} 包含以下细分方向",
   'market.noMatchingJobs': '当前筛选下没有符合口径的岗位。请调整或清空筛选。',
   'market.noRoleRecords': '暂无样本记录',
   'market.failedTitle': '该数据包不可用',
@@ -450,15 +447,14 @@ const zh: Dictionary = {
   'compare.softHeading': '各角色软技能提及率',
   'compare.smallSampleNote': "至少一个岗位方向的可分析描述少于 {threshold} 份。",
   'compare.col.metric': '指标／技能',
-  'compare.row.sample': 'F（样本）',
-  'compare.row.analyzable': 'D（可分析）',
-  'compare.note': '每格为该角色自身分母下的 N/D；“—”表示该角色分母为零。',
+  'compare.row.sample': "岗位数",
+  'compare.row.analyzable': "可分析描述数",
+  'compare.note': "每列按该岗位方向单独计算，显示提到技能的岗位数与可分析的岗位数。",
 
   'account.intro':
     '登录后可保存经历、已确认的技能、学习进度和收藏。公开页面无需登录。',
-  'account.notConfiguredTitle': '尚未配置 Supabase',
-  'account.notConfiguredBody':
-    '本构建没有配置 Supabase 端点，账户功能不可用。公共样例页面仍可浏览。页面不展示任何假用户、假 token 或模拟登录成功。',
+  'account.notConfiguredTitle': "此版本暂不支持登录",
+  'account.notConfiguredBody': "你仍可浏览公开的课程、活动和市场信息。",
   'account.notConfiguredNote': '设置以下两个环境变量（不含任何私密密钥）后重新启动开发服务器或重新构建：',
   'account.loadingSession': '正在检查会话……',
   'account.signInTitle': '登录',
@@ -493,7 +489,7 @@ const zh: Dictionary = {
   'account.errorGeneric': '操作未成功，请重试。',
   'account.signedInAs': '当前登录',
   'account.loadingProfile': '正在加载个人资料……',
-  'account.profileLoadFailed': '个人资料加载失败：',
+  'account.profileLoadFailed': "暂时无法加载个人资料，请重试。",
   'account.displayName': '显示名称',
   'account.courseIds': '已完成课程 ID',
   'account.courseIdsPlaceholder': 'course_a, course_b',
@@ -514,7 +510,7 @@ const zh: Dictionary = {
   'a3.common.cancel': '取消',
   'a3.course.intro':
     '浏览课程、标记自己已完成的课程，并确认你掌握的技能。',
-  'a3.course.synthetic': 'SYNTHETIC 合同样例——不是当前 UTSC 开课、课表或选课资格信息。',
+  'a3.course.synthetic': "模拟课程仅供演示。请查阅 UTSC 官方课程目录确认开课和选课条件。",
   'a3.course.integration':
     '内部候选数据包——partial 历史数据。课程与技能未经人工核实，该数据包未公开发布。',
   'a3.course.published': '已发布数据包——课程依据为已核实来源数据，但不代表当前课表或选课资格。',
@@ -544,28 +540,26 @@ const zh: Dictionary = {
   'a3.course.alreadyConfirmed': '已由该课程确认',
   'a3.course.signInHint': '登录后可标记课程完成，并明确确认候选技能。',
   'a3.course.signIn': '前往账户登录',
-  'a3.course.unconfigured': 'Supabase 尚未配置；可浏览课程，但无法保存个人完成状态。',
+  'a3.course.unconfigured': "此版本可浏览课程，暂时无法保存完成状态。",
   'a3.course.loadingCatalog': '正在加载并校验公开课程数据包……',
   'a3.course.catalogError': '课程数据包加载失败。',
   'a3.course.retry': '重试',
   'a3.course.loadingProfile': '正在加载你的课程选择……',
-  'a3.course.saveError': '更改未保存：',
+  'a3.course.saveError': "更改未保存，请重试。",
 
-  'a3.profile.intro':
-    '保存自己的经历，查看本地确定性规则产生的候选技能，并只确认你本人主张的技能。抽取和课程映射都不会自动写入已确认技能。',
+  'a3.profile.intro': "记录个人经历，查看建议的技能。只有你确认的技能才会加入个人资料。",
   'a3.profile.signedOut': '登录后可管理个人经历与已确认技能；公开课程和市场页面无需登录。',
   'a3.profile.signIn': '前往账户登录',
-  'a3.profile.unconfigured': 'Supabase 尚未配置，个人经历与技能无法加载或保存。',
+  'a3.profile.unconfigured': "此版本暂时无法读取或保存个人经历和技能。",
   'a3.profile.loading': '正在加载你的私有个人数据……',
-  'a3.profile.loadError': '个人数据加载失败：',
+  'a3.profile.loadError': "暂时无法加载个人记录，请重试。",
   'a3.profile.catalogUnavailable':
     '公开课程／技能目录暂不可用，因此自动抽取和手动目录选择已暂停；你的私有经历仍会显示并保留。',
   'a3.profile.retry': '重试',
-  'a3.profile.actionError': '更改未保存：',
+  'a3.profile.actionError': "更改未保存，请重试。",
   'a3.profile.refreshWarning': '更改已保存，但最新视图未能重新加载；请先刷新页面再重试。',
   'a3.profile.experienceHeading': '我的经历',
-  'a3.profile.experienceNote':
-    '经历文本仅属于你的账户。抽取在本浏览器本地按英文规则运行，不调用模型或外部分析 API。',
+  'a3.profile.experienceNote': "经历保存在你的账户中。技能识别在浏览器内完成，原文不会发送给外部分析服务。",
   'a3.profile.experienceLabel': '经历文本（英文）',
   'a3.profile.charCount': '{count} / {max} 字符',
   'a3.profile.add': '新增经历',
@@ -598,8 +592,7 @@ const zh: Dictionary = {
   'a3.profile.alreadyConfirmed': '已从该经历确认',
   'a3.profile.nonAffirmed':
     '该证据不能证明你本人掌握此技能。如你仍要自述掌握，请使用下方的明确手动确认。',
-  'a3.profile.languageNotice':
-    '检测语言：{language}。自动抽取仅支持英文，因此没有推断候选；你仍可手动选择规范技能。',
+  'a3.profile.languageNotice': "自动识别目前仅支持英文经历。你可以手动选择技能。",
   'a3.profile.confirmedHeading': '我的已确认技能',
   'a3.profile.confirmedNote':
     '此处只显示你明确确认的技能。每行说明具体来源；删除一个来源不会误删其他来源的确认。',
@@ -607,50 +600,44 @@ const zh: Dictionary = {
   'a3.profile.source.course': '课程来源',
   'a3.profile.source.experience': '经历来源',
   'a3.profile.source.manual': '手动自述确认',
-  'a3.profile.unknownCourse': '未知课程 ID（已保留）',
+  'a3.profile.unknownCourse': "暂未找到课程",
   'a3.profile.missingExperience': '来源经历已不存在',
-  'a3.profile.unknownSkill': '未知技能 ID（已保留）',
+  'a3.profile.unknownSkill': "该技能暂不可用",
   'a3.profile.confirmedAt': '确认时间',
   'a3.profile.revoke': '撤销该确认',
   'a3.profile.manualHeading': '手动添加技能',
-  'a3.profile.manualNote':
-    '手动确认记录的是你本人的陈述。请从共享技能目录选择规范技能；无法识别的名称不会创建伪造 ID。',
-  'a3.profile.manualSelect': '选择规范技能',
+  'a3.profile.manualNote': "请选择你已掌握的技能，确认后将保存到你的个人资料。",
+  'a3.profile.manualSelect': "选择技能",
   'a3.profile.manualAdd': '手动确认所选技能',
   'a3.profile.manualHint': '手动确认的来源为 “manual”，没有来源记录 ID。',
   'a3.profile.coursesHeading': '已完成课程（本人自述）',
   'a3.profile.coursesNote': '课程完成状态属于本人自述，本身不会确认任何技能。',
   'a3.profile.manageCourses': '管理已完成课程',
-  'a3.profile.unknownCourses': '未知课程 ID 会保留并显示，不会静默删除：',
+  'a3.profile.unknownCourses': "以下课程记录仍保留在你的账户中",
   'a3.profile.skillConfirmed': '技能已明确确认。',
   'a3.profile.skillRevoked': '技能确认已撤销。',
   'a3.profile.experienceSourceExcerpt': '经历原文',
 
-  'a4.pathways.intro':
-    '选择一个规范角色，查看市场对各技能的提及情况，主动选择想学习的目标技能，并浏览匹配的学习资源、推荐原因和来源。保存个人学习路径需要登录。',
-  'a4.pathways.ruleNote':
-    '推荐遵循共同规则集 {version}，按字节同步自上游 {path}。匹配只使用你明确选择的目标技能；资源通过自身结构化 skill_ids 参与匹配。',
-  'a4.pathways.demoNote':
-    '路径页使用的网站侧 SYNTHETIC 演示包（合同 1.0.0）。不是上游数据，不是真实市场快照，也不是当前课程目录。',
+  'a4.pathways.intro': "选择岗位方向，了解岗位描述中常见的技能，再选择想学习的技能来查找资源。",
+  'a4.pathways.ruleNote': "只根据你选中的技能推荐资源。",
+  'a4.pathways.demoNote': "以下为模拟示例，仅供体验学习路径功能。",
   'a4.pathways.integrationNote':
     '内部 D7 联调预览：路径推荐来自同一个 partial 历史候选数据包。未经人工核实、未公开发布。',
-  'a4.pathways.publishedNote':
-    '已发布数据包——推荐来自本次部署经所有者批准的快照。',
+  'a4.pathways.publishedNote': "以下推荐基于已核实的资源信息。",
   'a4.pathways.integrationBadge': 'INTERNAL',
-  'a4.pathways.publishedBadge': 'PUBLISHED',
+  'a4.pathways.publishedBadge': "学习资源",
 
-  'a4.pathways.roleHeading': '第 1 步 — 选择规范角色',
+  'a4.pathways.roleHeading': "第 1 步 — 选择岗位方向",
   'a4.pathways.roleNote':
     '从 14 个岗位方向中选择一个。技能摘要来自当前市场样本，可作为探索学习方向的参考。',
-  'a4.pathways.noRole': '尚未选择角色——选择一个角色后才会显示技能表。',
+  'a4.pathways.noRole': "选择岗位方向后即可查看相关技能。",
 
   'a4.pathways.skillsHeading': '第 2 步 — 当前数据包中该角色的技能',
-  'a4.pathways.skillsNote':
-    '按 A2 冻结口径显示 N/D：F 为该角色正式范围岗位数，D 为描述可分析数，N 为提及该技能的岗位数（每岗每技能最多计一次）。提及率不是录用要求。',
-  'a4.pathways.statSample': 'F — 该角色正式范围岗位',
-  'a4.pathways.statAnalyzable': 'D — 描述可分析',
+  'a4.pathways.skillsNote': "提及率反映该方向的岗位描述中有多少提到这项技能，不能据此判断它是否为必备条件。",
+  'a4.pathways.statSample': "该方向岗位数",
+  'a4.pathways.statAnalyzable': "可分析描述数",
   'a4.pathways.colSkill': "技能",
-  'a4.pathways.colMentioning': '提及岗位（N/D）',
+  'a4.pathways.colMentioning': "提及岗位数 / 可分析岗位数",
   'a4.pathways.colConfirmState': '你的确认状态',
   'a4.pathways.colTarget': '想学习（由你选择）',
   'a4.pathways.confirmedChip': '已确认（{source}）',
@@ -665,23 +652,19 @@ const zh: Dictionary = {
   'a4.pathways.targetsSelected': '已选择 {count} 项目标技能：{skills}',
 
   'a4.pathways.recommendationsHeading': '第 3 步 — 匹配资源',
-  'a4.pathways.recommendationsNote':
-    '排序规则：目标技能覆盖数（降序，按规范 ID 去重），其次初学适配程度，再次来源核实时间；完全相同则按 resource_id 稳定排序。同一输入永远得到同一顺序。',
+  'a4.pathways.recommendationsNote': "优先推荐能覆盖更多目标技能的资源，再考虑是否适合新手和最近核实时间。",
   'a4.pathways.reasonMatches': '匹配你的 {count} 项目标技能：{skills}',
-  'a4.pathways.fit.beginner_friendly': '适合新手（有明确 beginner 标记）',
+  'a4.pathways.fit.beginner_friendly': "适合新手",
   'a4.pathways.fit.unknown': '初学适配未知（缺少明确标记）',
   'a4.pathways.fit.prerequisites_required': '需要先修条件（仅限明确依据）',
-  'a4.pathways.fitBasisNote':
-    '初学适配采用保守映射：只有明确的 beginner 结构化标记映射为“适合新手”；intermediate/advanced/unknown 一律保持“未知”，不会被解释为存在正式先修课。该字段仅用于显示，不写回数据包。',
+  'a4.pathways.fitBasisNote': "只有来源明确说明适合新手时，才会显示该标签。请查看原始来源确认学习要求。",
   'a4.pathways.eligibilityKnown': '来源给出的资格说明（不是个人保证）：{note}',
   'a4.pathways.eligibilityUnknown':
     '该资源未说明资格要求。请自行核实后再依赖——本站无法确认你是否具备资格。',
   'a4.pathways.verifiedAt': '来源核实时间',
-  'a4.pathways.noMatches':
-    '当前数据包中没有匹配所选目标技能的资源。不会编造内容——请更换技能、角色或数据版本。',
+  'a4.pathways.noMatches': "暂无匹配的资源，试试其他技能或岗位方向。",
   'a4.pathways.unmatchedTargets': '以下目标技能当前没有匹配资源：{skills}',
-  'a4.pathways.unknownTargets':
-    '以下所选 ID 不在当前技能目录中，无法参与匹配（保留显示，不会被静默丢弃）：{ids}',
+  'a4.pathways.unknownTargets': "部分已选技能不在当前目录中，暂时无法匹配资源。",
   'a4.pathways.noProbabilityNote':
     '没有就业概率、没有录取或选课资格承诺、不会自动确认技能：这里是带来源的证据列表，不是结果保证。',
 
@@ -693,14 +676,12 @@ const zh: Dictionary = {
   'a4.pathways.alreadyPresent': '该项目已在此路径中——不产生重复，状态不变。',
 
   'a4.pathways.pathsHeading': '我的学习路径',
-  'a4.pathways.pathsNote':
-    '保存到你自己账户的数据行（learning_paths + path_items）。未登录可浏览和选择目标技能；保存和修改需要登录。',
+  'a4.pathways.pathsNote': "登录后可保存和修改个人学习路径。",
   'a4.pathways.signedOut': '登录后才能保存和维护学习路径。',
   'a4.pathways.signIn': '前往账户登录',
-  'a4.pathways.unconfigured':
-    '未配置 Supabase，学习路径无法保存或读取。上方的公开推荐仍然可用。',
+  'a4.pathways.unconfigured': "此版本只能浏览推荐，暂时无法读取或保存学习路径。",
   'a4.pathways.loading': '正在读取你的学习路径…',
-  'a4.pathways.loadError': '学习路径读取失败：',
+  'a4.pathways.loadError': "暂时无法加载学习路径，请重试。",
   'a4.pathways.retry': '重试',
   'a4.pathways.noPaths': '还没有已保存的学习路径。',
   'a4.pathways.saveSelection': '保存为学习路径',
@@ -714,10 +695,10 @@ const zh: Dictionary = {
   'a4.pathways.retryItems': '重试保存剩余项目',
   'a4.pathways.saveError': '暂时无法保存这条学习路径。你的选择仍保留，请重试。',
   'a4.pathways.refreshWarning': '已保存，但最新视图刷新失败。请先刷新页面再重试。',
-  'a4.pathways.itemActionError': '修改未保存：',
+  'a4.pathways.itemActionError': "更改未保存，请重试。",
   'a4.pathways.pathCreated': '创建于',
   'a4.pathways.itemCount': '{count} 个项目',
-  'a4.pathways.noItems': '该路径当前没有项目（例如批量保存中途失败后的状态）。',
+  'a4.pathways.noItems': "这条学习路径还没有学习项目。",
   'a4.pathways.itemUpdated': '项目更新于',
   'a4.pathways.itemStatus': '状态',
   'a4.pathways.status.not_started': '未开始',
@@ -732,7 +713,7 @@ const zh: Dictionary = {
   'a4.pathways.pathDeleted': '学习路径已删除。',
   'a4.pathways.progressNote':
     '状态只是你本人的进度自述。它不代表你掌握了技能、完成了官方课程，也不构成任何资格。',
-  'a4.pathways.sourceUnavailable': '来源已不在当前公开数据包中——你的项目和进度被保留。',
+  'a4.pathways.sourceUnavailable': "该资源已不可用，学习进度已保留。",
 
   'ph.courses.desc': '将展示 UTSC 课程与学习资源到技能的映射，以及候选技能确认（任务 A3）。',
   'ph.opportunities.desc': '将浏览已批准的社团活动与持续机会，并支持筛选（任务 A5）。',
@@ -749,7 +730,7 @@ const zh: Dictionary = {
   'footer.preview': '职业探索演示，请向原始来源核对详情与参与资格。',
   'footer.published': '请向原始来源核对最新详情和参与资格。',
   'footer.contract': '合同按字节原样同步自上游提交 {commit}。',
-  'footer.dataRepo': '数据仓库（Seraphina）',
+  'footer.dataRepo': '数据仓库',
   'footer.websiteRepo': '网站仓库',
   'footer.provenance': '来源记录',
   'footer.langNote': '语言切换只影响界面文字；ID、筛选条件和当前页面保持不变。',

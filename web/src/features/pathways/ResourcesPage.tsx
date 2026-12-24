@@ -1,3 +1,4 @@
+import { displayDate } from '../../i18n/displayDate'
 import { useDataVersion } from '../../data/DataVersionContext'
 import { labelFor, LEVEL_LABELS, RESOURCE_TYPE_LABELS } from '../../data/labels'
 import { useLanguage } from '../../i18n/LanguageContext'
@@ -64,12 +65,12 @@ export function ResourcesPage() {
           </div>
           <h2>{resource.title}</h2>
           {resource.skill_ids.length > 0 && <ul className="chip-list">
-            {resource.skill_ids.map(id => <li className="chip chip-muted" key={id}>{skillNames.get(id) ?? id.replaceAll('_', ' ')}</li>)}
+            {resource.skill_ids.map(id => <li className="chip chip-muted" key={id}>{skillNames.get(id) ?? t('a3.profile.unknownSkill')}</li>)}
           </ul>}
           <details className="catalog-details">
             <summary>{t('catalog.resourceSources')}</summary>
             <p>{t(resource.eligibility_note ? 'a4.pathways.eligibilityKnown' : 'a4.pathways.eligibilityUnknown', { note: resource.eligibility_note ?? '' })}</p>
-            <p className="note">{t('a4.pathways.verifiedAt')} <time dateTime={resource.verified_at}>{resource.verified_at.slice(0, 10)}</time></p>
+            <p className="note">{t('a4.pathways.verifiedAt')} <time dateTime={resource.verified_at}>{displayDate(resource.verified_at, lang)}</time></p>
           </details>
           <p className="account-actions">
             <a href={resource.source_url} target="_blank" rel="noreferrer">{t('field.sourceUrl')}</a>

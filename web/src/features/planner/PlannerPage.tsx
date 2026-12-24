@@ -156,7 +156,8 @@ export function PlannerPage({
 
   function skillText(course: PlannerCourse | undefined) {
     if (!state.showSkills || !course?.skillIds?.length) return null
-    const labels = course.skillIds.map(id => skillLabels.get(id) ?? id.replaceAll('_', ' '))
+    const labels = course.skillIds.map(id => skillLabels.get(id)).filter(Boolean)
+    if (!labels.length) return null
     return <span className="planner-course-skills" aria-label={t('mappedSkills')}>{labels.join(' · ')}</span>
   }
 
