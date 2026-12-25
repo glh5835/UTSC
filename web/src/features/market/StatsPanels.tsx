@@ -81,7 +81,7 @@ function SkillStatsTable({ stats, categoryKey, rows, skills }: { stats: MarketSt
               {t('market.smallSampleHint', { d: stats.d, threshold: SMALL_SAMPLE_THRESHOLD })}
             </p>
           ) : null}
-          <div className="compare-scroll">
+          <div className="compare-scroll mc-stat-table" role="region" aria-label={t(categoryKey, { count: rows.length })} tabIndex={0}>
           <table className="market-table">
             <thead>
               <tr>

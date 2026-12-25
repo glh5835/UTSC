@@ -1,4 +1,5 @@
 import { marketDay, viewFilter, explicitRange } from './marketHistory'
+import { useCompact } from '../../components/Pocket'
 import type { Skill } from '../../data/types'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -68,7 +69,7 @@ function ComparisonTable({ spec, rows, skills }: { skills: Skill[]; spec: Compar
           {t('compare.smallSampleNote', { threshold: SMALL_SAMPLE_THRESHOLD })}
         </p>
       ) : null}
-      <div className="compare-scroll">
+      <div className="compare-scroll mc-scroll" tabIndex={0} role="region" aria-label={t(spec.titleKey)}>
         <table className="market-table compare-table">
           <thead>
             <tr>
@@ -122,6 +123,7 @@ function ComparisonTable({ spec, rows, skills }: { skills: Skill[]; spec: Compar
 
 export function ComparePage() {
   const { t, lang } = useLanguage()
+  const compact = useCompact()
   usePageTitle(t('nav.compare'))
   const [searchParams, setSearchParams] = useSearchParams()
   const { config } = useDataVersion()
@@ -144,7 +146,7 @@ export function ComparePage() {
   )
 
   function changeSharedFilter(next: MarketFilter) {
-    setSearchParams(explicitRange(serializeComparisonParams(next, selected), next), { replace: false })
+    setSearchParams(explicitRange(serializeComparisonParams(next, next.roles), next), { replace: true })
   }
 
   function toggleRole(id: CanonicalRoleId) {
@@ -174,7 +176,7 @@ export function ComparePage() {
         ) : (
           <>
             <DatasetPanel bundle={phase.bundle} stale={stale} />
-            <section className="panel market-choice-panel" aria-labelledby="compare-roles-heading">
+            {!compact && <section className="panel market-choice-panel mc-roles" aria-labelledby="compare-roles-heading">
               <h2 id="compare-roles-heading">{t('compare.pickHeading')}</h2>
               <p className="note">{t('compare.pickNote')}</p>
               <div className="market-option-row">
@@ -188,8 +190,8 @@ export function ComparePage() {
                   </label>
                 ))}
               </div>
-            </section>
-            <FilterPanel filter={sharedFilter} onChange={changeSharedFilter} compareMode />
+            </section>}
+            <FilterPanel filter={{ ...sharedFilter, roles: selected }} onChange={changeSharedFilter} compareMode bundle={phase.bundle} />
             {phase.bundle.market_jobs.length === 0 ? (
               <p className="empty-state" role="status">{t('market.emptyPackage')}</p>
             ) : selected.length < 2 ? (

@@ -43,9 +43,12 @@ function syncUrlLang(lang: Lang): void {
 }
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>(() =>
-    initialLang(window.location.search, typeof window !== 'undefined' ? window.localStorage : null),
-  )
+  const [lang, setLangState] = useState<Lang>(() => {
+    if (typeof window === 'undefined') return 'en'
+    // Browser policies can block access to the storage property itself.
+    try { return initialLang(window.location.search, window.localStorage) }
+    catch { return initialLang(window.location.search, null) }
+  })
 
   useEffect(() => {
     document.documentElement.lang = htmlLangFor(lang)

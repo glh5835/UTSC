@@ -1,17 +1,19 @@
 import { MySpace, MySpaceLayout } from './pages/MySpace'
+import { DemoStars } from './features/favorites/FavoritesContext'
 import { EmailPreferencesPage } from './features/email/EmailPreferencesPage'
 import { WeeklyPreviewPage } from './features/email/WeeklyPreviewPage'
 import { TrendsPage } from './features/market/TrendsPage'
 import { DigestPage } from './features/market/DigestPage'
 import { ResourcesPage as ResourceCatalog } from './features/pathways/ResourcesPage'
 import { lazy, Suspense } from 'react'
+import { GuestSessionContext, useGuestSessionFactory } from './features/planner/useGuestPlan'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { PublicLayout as Layout } from './components/PublicLayout'
 import { useLanguage } from './i18n/LanguageContext'
 import { PublicHomePage } from './public/PublicHomePage'
 import { NotFoundPage } from './pages/NotFound'
 
-const GuestPlanner = lazy(() => import('./pages/PlannerWorkspace').then(m => ({ default: m.GuestPlanner })))
+const PublicPlanner = lazy(() => import('./pages/PlannerWorkspace').then(m => ({ default: m.PublicPlanner })))
 const OpportunitiesPage = lazy(() => import('./features/opportunities/OpportunitiesPage').then(m => ({ default: m.OpportunitiesPage })))
 const MarketPage = lazy(() => import('./features/market/MarketPage').then(m => ({ default: m.MarketPage })))
 const ComparePage = lazy(() => import('./features/market/ComparePage').then(m => ({ default: m.ComparePage })))
@@ -21,11 +23,12 @@ const ResourcesPage = lazy(() => import('./public/PublicResourcesPage').then(m =
 /** Only reviewed public pages are reachable; no AuthProvider or private gateways. */
 export default function App() {
   const { t } = useLanguage()
+  const guestSession = useGuestSessionFactory()
   return (
-    <Layout>
+    <DemoStars><Layout>
       <Suspense fallback={<p role="status">{t('public.loading')}</p>}>
         <Routes>
-          <Route path="/" element={<PublicHomePage />} />
+          <Route path="/" element={<PublicHomePage examples />} />
           <Route path="/jobs" element={<Navigate to="/market" replace />} />
           <Route element={<MySpaceLayout publicOnly />}>
             <Route path="/me" element={<MySpace publicOnly />} />
@@ -36,7 +39,9 @@ export default function App() {
           <Route path="/trends" element={<TrendsPage />} />
           <Route path="/digest" element={<DigestPage />} />
           <Route path="/weekly" element={<WeeklyPreviewPage />} />
-          <Route path="/planner" element={<GuestPlanner />} />
+          <Route path="/planner" element={<GuestSessionContext.Provider value={guestSession}>
+            <PublicPlanner />
+          </GuestSessionContext.Provider>} />
           <Route path="/resources" element={<ResourceCatalog />} />
           <Route path="/market" element={<MarketPage />} />
           <Route path="/compare" element={<ComparePage />} />
@@ -44,6 +49,6 @@ export default function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>
-    </Layout>
+    </Layout></DemoStars>
   )
 }

@@ -1,0 +1,56 @@
+.pw-role-picker, .pw-role-options label, .pw-target {
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: .5rem .65rem;
+  font: inherit;
+  color: var(--ink);
+  background: var(--panel);
+  cursor: pointer;
+}
+.pw-role-picker { width: 100%; }
+.pw-role-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: .5rem;
+}
+.pw-role-options label, .pw-target {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1.35;
+  font-size: .9rem;
+  gap: .5rem;
+  overflow-wrap: anywhere;
+}
+.pw-role-options label:has(:checked), .pw-target:has(:checked) {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, var(--panel));
+}
+.pw-role-options label input, .pw-target input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--accent);
+}
+.pw-skills { list-style: none; margin: 0; padding: 0; }
+.pw-skills li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(55%);
+  gap: .3rem .6rem;
+  border-top: 1px solid var(--line);
+  padding-block: .75rem;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.pw-skills small { display: block; font-variant-numeric: tabular-nums; color: var(--ink-muted); }
+.pw-confirmation { grid-column: 1 / -1; }
+.pw-confirmation .chip { white-space: normal; }
+.a4-add-row :is(label, select), .a4-item :is(label, select) { min-width: 0; max-width: 100%; }
+.a4-item select { min-height: 44px; }
+@media (max-width: 355px) {
+  .pw-skills li { grid-template-columns: minmax(0, 1fr); }
+}

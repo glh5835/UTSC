@@ -137,6 +137,14 @@ input:focus-visible,
   color: var(--accent-ink);
   font-weight: 600;
 }
+.course-preview-note {
+  margin: 0;
+  padding: .55rem .85rem;
+  font-size: .82rem;
+  color: #385676;
+  background: #edf4ff;
+  line-height: 1.5;
+}
 .synthetic-banner {
   margin: 0 calc(-1 * clamp(12px, 4vw, 32px));
   padding: 8px clamp(12px, 4vw, 32px);
@@ -937,11 +945,6 @@ select {
 .note, .provenance { color: #52616d; font-size: .88rem; }
 
 .site-nav .my-menu { padding: .4rem .7rem; border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; border-radius: .4rem; cursor: pointer; }
-.personal-dialog { box-sizing: border-box; width: min(32rem, calc(100vw - 2rem)); padding: 1.25rem; color: #192e40; background: #fff; border: 1px solid #bdccd8; border-radius: .7rem; }
-.personal-dialog::backdrop { background: rgb(20 36 53 / .4); }
-.personal-dialog header { display: flex; align-items: center; justify-content: space-between; }
-.personal-dialog header h2 { margin: 0; }
-.personal-dialog header button { font-size: 1.4rem; width: 2.5rem; height: 2.5rem; }
 .site-nav .my-menu[aria-current="location"] { background: #eaf1fb; color: #17365d; }
 .role-strip ul { flex-wrap: nowrap; overflow-x: auto; padding-bottom: .4rem; }
 .role-strip li { flex: none; }

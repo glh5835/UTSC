@@ -1,4 +1,5 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { Surface } from '../components/Surface'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Icon } from '../components/Pocket'
 import { LanguageToggle } from '../components/LanguageToggle'
@@ -22,9 +23,9 @@ function SpaceNav({ publicOnly, onNavigate }: { publicOnly: boolean; onNavigate?
   const { t } = useLanguage()
   return (
     <nav className="my-space-nav" aria-label={t('my.sections')}>
-      <NavLink to="/me" end onClick={onNavigate}>{t('my.overview')}</NavLink>
+      <NavLink to="/me" end replace={!!onNavigate} onClick={onNavigate}>{t('my.overview')}</NavLink>
       {visibleSections(publicOnly).map(section => (
-        <NavLink key={section.path} to={section.path} end onClick={onNavigate}>{t(section.label)}</NavLink>
+        <NavLink key={section.path} to={section.path} end replace={!!onNavigate} onClick={onNavigate}>{t(section.label)}</NavLink>
       ))}
     </nav>
   )
@@ -41,7 +42,6 @@ export function MySpaceLayout({ publicOnly = false }: { publicOnly?: boolean }) 
     if (previous.current === pathname) return
     previous.current = pathname
     content.current?.focus({ preventScroll: true })
-    window.scrollTo(0, 0)
   }, [pathname])
 
   return (
@@ -92,17 +92,14 @@ export function MySpace({ publicOnly = false, accountSummary }: { publicOnly?: b
 
 export function MyMenu({ publicOnly = false }: { publicOnly?: boolean }) {
   const { t } = useLanguage()
-  const dialog = useRef<HTMLDialogElement>(null)
+  const [open, setOpen] = useState(false)
   const { pathname } = useLocation()
   const inSpace = pathname === '/me' || pathname === '/weekly' || visibleSections(publicOnly).some(section => section.path === pathname)
   return <>
     <button type="button" className="my-menu" aria-haspopup="dialog" aria-current={inSpace ? 'location' : undefined}
-      onClick={() => dialog.current?.showModal()}>{t('nav.me')}</button>
-    <dialog ref={dialog} className="personal-dialog" aria-labelledby="menu-title">
-      <header><h2 id="menu-title">{t('nav.me')}</h2>
-        <button type="button" aria-label={t('menu.close')} onClick={() => dialog.current?.close()}>×</button></header>
-      <SpaceNav publicOnly={publicOnly} onNavigate={() => dialog.current?.close()} />
-      <section className="panel my-space-language"><h3>{t('app.languageSwitch')}</h3><LanguageToggle /></section>
-    </dialog>
+      onClick={() => setOpen(true)}>{t('nav.me')}</button>
+    {open && <Surface title={t('nav.me')} onDismiss={() => setOpen(false)}>
+      <SpaceNav publicOnly={publicOnly} onNavigate={() => setOpen(false)} />
+    </Surface>}
   </>
 }

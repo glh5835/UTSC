@@ -1,4 +1,7 @@
+import { Appearance } from './Appearance'
+import { PagePosition } from './PagePosition'
 import { PocketNav, PocketNotice, useCompact } from './Pocket'
+import { SUPABASE_CONFIGURED } from '../lib/supabase'
 import { MyMenu } from '../pages/MySpace'
 import { FavoriteFeedback } from '../features/favorites/FavoritesContext'
 import { type ReactNode } from 'react'
@@ -23,15 +26,18 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/compare', key: 'nav.compare' },
   { to: '/resources', key: 'nav.resources' },
   { to: '/opportunities', key: 'nav.opportunities' },
+  { to: '/courses', key: 'nav.courses' },
+  { to: '/planner', key: 'plan.title' },
   { to: '/me', key: 'nav.me' },
 ]
 
 export function Layout({ children }: { children: ReactNode }) {
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
   const compact = useCompact()
   const { config } = useDataVersion()
   return (
     <div className="site">
+      <PagePosition />
       <a className="skip-link" href="#main-content" onClick={(event) => {
         event.preventDefault()
         const main = document.getElementById('main-content')
@@ -47,6 +53,7 @@ export function Layout({ children }: { children: ReactNode }) {
           <Link to="/" className="site-title">
             {t('app.title')}
           </Link>
+          <Appearance />
         </div>
         <nav aria-label={t('app.primaryNav')} className="site-nav">
           <ul>
@@ -59,7 +66,13 @@ export function Layout({ children }: { children: ReactNode }) {
             ))}
           </ul>
         </nav></>}
-        {compact && config.mode === 'demo' ? <PocketNotice /> : <>
+        {config.mode === 'demo' && SUPABASE_CONFIGURED ? <p className="course-preview-note" role="note">
+          {{
+            zh: '公开内容为演示样例。登录后，点击保存会写入已连接的账号数据库。',
+            en: 'Public content is for demonstration. Saving a signed-in plan writes to the connected account database.',
+            fr: 'Contenu public de démonstration. Après connexion, la sauvegarde écrit dans la base du compte.',
+          }[lang]}
+        </p> : compact && config.mode === 'demo' ? <PocketNotice /> : <>
         {config.mode !== 'published' ? <p className="synthetic-banner" role="note">
           {t(config.mode === 'integration' ? 'app.integrationBanner' : 'app.syntheticBanner')}
         </p> : null}

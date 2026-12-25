@@ -30,3 +30,21 @@
   background: transparent;
   cursor: not-allowed;
 }
+
+.op-summary {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.op-full-text { white-space: pre-wrap; }
+.op-session-info + .op-session-info { border-top: 1px solid var(--line); padding-top: 1rem; }
+.op-session-info p { margin-block: .5rem; }
+.op-session-info .chip { white-space: normal; }
+.opportunity-card .op-actions :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}

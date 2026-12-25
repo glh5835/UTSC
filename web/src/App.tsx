@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { FavoritesProvider } from './features/favorites/FavoritesProvider'
-import type { PlannerState } from './features/planner/model'
+import type { Handover } from './features/planner/planSync'
+import { GuestSessionContext, useGuestSessionFactory } from './features/planner/useGuestPlan'
+import { useAuth } from './auth/AuthContext'
 import { MySpace, MySpaceLayout } from './pages/MySpace'
 import { EmailPreferencesPage } from './features/email/EmailPreferencesPage'
 import { AccountPreferences, AccountWeeklyPreview } from './features/email/AccountPreferences'
@@ -28,13 +30,22 @@ const AccountPlanner = lazy(() => import('./pages/AccountPlanner').then(m => ({ 
 export default function App() {
   const { config } = useDataVersion()
   const published = config.mode === 'published'
+  const { phase } = useAuth()
+  const guestSession = useGuestSessionFactory(phase.kind !== 'signedIn' && phase.kind !== 'loading')
   // Authentication remounts all account-bound views. Keep only a guest's
   // explicit handover across that transition, and expire it on leaving login.
-  const [guestPlan, setGuestPlan] = useState<PlannerState | null>(null)
+  const [guestPlan, setGuestPlan] = useState<Handover | null>(null)
+  // The account route remounts on SIGNED_IN, before the form's promise resolves.
+  // Keep the submitting tab's login receipt above FavoritesProvider, bound to this navigation.
+  const [receipt, setReceipt] = useState<{ key: string; userId: string } | null>(null)
   const location = useLocation()
   useEffect(() => {
-    if (location.pathname !== '/account' || !location.state?.fromPlanner) setGuestPlan(null)
-  }, [location])
+    if (location.pathname === '/planner' && location.state?.planOwner && location.state.planOwner === receipt?.userId) return
+    if (location.pathname !== '/account' || !location.state?.fromPlanner) {
+      setGuestPlan(null)
+      setReceipt(null)
+    }
+  }, [location, receipt])
   return <FavoritesProvider>
     <Layout>
       <Routes>
@@ -47,13 +58,21 @@ export default function App() {
           <Route path="/courses" element={<CoursesPage />} />
           <Route path="/pathways" element={<PathwaysPage />} />
           <Route path="/favorites" element={<FavoritesPage />} />
-          <Route path="/account" element={<AccountPage guestPlan={guestPlan} />} />
+          <Route path="/account" element={<AccountPage guestPlan={guestPlan}
+            signedInHere={receipt?.key === location.key ? receipt.userId : undefined}
+            onPlannerLogin={userId => setReceipt({ key: location.key, userId })} />} />
           <Route path="/me/email" element={<EmailPreferencesPage><AccountPreferences /></EmailPreferencesPage>} />
         </Route>
         <Route path="/trends" element={<TrendsPage />} />
         <Route path="/digest" element={<DigestPage />} />
         <Route path="/weekly" element={<AccountWeeklyPreview />} />
-        <Route path="/planner" element={<Suspense fallback={<p role="status">…</p>}><AccountPlanner onHandover={setGuestPlan} /></Suspense>} />
+        <Route path="/planner" element={<Suspense fallback={<p role="status">…</p>}>
+          <GuestSessionContext.Provider value={guestSession}>
+            <AccountPlanner onHandover={setGuestPlan}
+              handover={phase.kind === 'signedIn' && receipt?.userId === phase.user.id &&
+                location.state?.planOwner === phase.user.id ? guestPlan : null} />
+          </GuestSessionContext.Provider>
+        </Suspense>} />
         <Route path="/market" element={<MarketPage />} />
         <Route path="/compare" element={<ComparePage />} />
         <Route path="/resources" element={<ResourcesPage />} />

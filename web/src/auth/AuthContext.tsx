@@ -11,6 +11,7 @@ import type { Session, User } from '@supabase/supabase-js'
 import { createDeletionClient, getSupabase, SUPABASE_CONFIGURED } from '../lib/supabase'
 import type { MailCallback } from './emailCallback'
 import { clearPreferences } from '../features/email/preferences'
+import { clearAccountDrafts } from '../features/planner/draft'
 
 /**
  * Real Supabase Auth session state.
@@ -32,11 +33,13 @@ export type AuthPhase =
 
 export interface SignUpResult {
   outcome: 'confirmation-required' | 'signed-in' | 'error'
+  signedInUserId?: string
   message?: string
 }
 
 export interface SignInResult {
   outcome: 'signed-in' | 'error'
+  signedInUserId?: string
   message?: string
 }
 
@@ -77,15 +80,18 @@ export function AuthProvider({ children, callback = null }: { children: ReactNod
 
     let cancelled = false
     let authEventObserved = false
+    let activeUserId: string | null = null
     supabase.auth
       .getSession()
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (cancelled || authEventObserved) return
         const session: Session | null = data.session
         if (session?.user) {
+          activeUserId = session.user.id
           setPhase({ kind: 'signedIn', user: session.user })
           if (callback?.kind === 'recovery-redirect') setRecoveryUserId(session.user.id)
         } else {
+          if (!error) clearAccountDrafts()
           setPhase({ kind: 'signedOut' })
         }
       })
@@ -102,9 +108,13 @@ export function AuthProvider({ children, callback = null }: { children: ReactNod
       if (user) {
         // SIGNED_IN / TOKEN_REFRESHED / USER_UPDATED: switching identity
         // changes the user key, which invalidates profile caches downstream.
+        if (activeUserId && activeUserId !== user.id) clearAccountDrafts(activeUserId)
+        activeUserId = user.id
         setPhase({ kind: 'signedIn', user })
         setRecoveryUserId(current => event === 'PASSWORD_RECOVERY' ? user.id : current === user.id ? current : null)
       } else {
+        activeUserId = null
+        clearAccountDrafts()
         setPhase({ kind: 'signedOut' })
         setRecoveryUserId(null)
       }
@@ -123,7 +133,7 @@ export function AuthProvider({ children, callback = null }: { children: ReactNod
     const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: redirectToSite() } })
     if (error) return { outcome: 'error', message: error.message }
     if (data.session && data.user) {
-      return { outcome: 'signed-in' }
+      return { outcome: 'signed-in', signedInUserId: data.session.user.id }
     }
     // Registration accepted but no session: the project requires email
     // confirmation. This MUST NOT be presented as a signed-in state.
@@ -139,7 +149,7 @@ export function AuthProvider({ children, callback = null }: { children: ReactNod
     if (!data.session?.user) {
       return { outcome: 'error', message: 'Sign-in returned no session' }
     }
-    return { outcome: 'signed-in' }
+    return { outcome: 'signed-in', signedInUserId: data.session.user.id }
   }, [])
 
   const signOut = useCallback(async () => {
@@ -200,6 +210,7 @@ export function AuthProvider({ children, callback = null }: { children: ReactNod
       }
     } finally {
       clearPreferences(user.id)
+      clearAccountDrafts(user.id)
     }
     return true
   }, [])

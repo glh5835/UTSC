@@ -1,4 +1,5 @@
 import { displayDate } from '../../i18n/displayDate'
+import { ReadMore } from '../../components/Surface'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { labelFor, RUN_STATUS_LABELS } from '../../data/labels'
 import type { UtscBundle } from '../../data/types'
@@ -14,8 +15,9 @@ export function DatasetPanel({ bundle, stale }: { bundle: UtscBundle; stale: { a
   const { t, lang } = useLanguage()
   const manifest = bundle.manifest
   return (
-    <section className="panel" aria-labelledby="market-dataset-heading">
-      <details><summary id="market-dataset-heading">{t('market.datasetHeading')} · {displayDate(manifest.generated_at, lang)}</summary>
+    <section className="panel mc-dataset" aria-label={t('market.datasetHeading')}>
+      <ReadMore title={t('market.datasetHeading')} label={t('market.datasetHeading') + ' · ' + displayDate(manifest.generated_at, lang)}>
+      <div className="cf-content">
       <dl className="def-list manifest">
         <div className="def-row">
           <dt>{t('manifest.generatedAt')}</dt>
@@ -47,7 +49,8 @@ export function DatasetPanel({ bundle, stale }: { bundle: UtscBundle; stale: { a
           </dd>
         </div>
       </dl>
-      </details>
+      </div>
+      </ReadMore>
       {stale?.stale ? (
         <p className="banner banner-warn" role="status">
           {t('stale.banner', { days: stale.ageDays, threshold: stale.thresholdDays })}

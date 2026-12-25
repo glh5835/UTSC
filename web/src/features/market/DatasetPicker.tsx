@@ -1,4 +1,6 @@
 import { useCompact } from '../../components/Pocket'
+import { useState } from 'react'
+import { Surface } from '../../components/Surface'
 import { useLanguage } from '../../i18n/LanguageContext'
 import type { TxKey } from '../../i18n/en'
 import type { DataMode, DataVersionConfig } from '../../data/sources'
@@ -63,15 +65,16 @@ export function DatasetPicker({ datasets, selected, onSelect }: {
   selected: string
   onSelect: (id: string) => void
 }) {
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
   const compact = useCompact()
+  const [draft, setDraft] = useState<string | null>(null)
   if (datasets.length < 2) return null
-  const picker = (
+  const picker = (value: string, change: (id: string) => void) => (
     <fieldset className="fixture-picker">
       <legend>{t('market.datasetLegend')}</legend>
       {datasets.map((dataset) => (
         <label key={dataset.id} className="fixture-option">
-          <input type="radio" name="market-dataset" value={dataset.id} checked={selected === dataset.id} onChange={() => onSelect(dataset.id)} />
+          <input type="radio" name="market-dataset" value={dataset.id} checked={value === dataset.id} onChange={() => change(dataset.id)} />
           <span>
             <strong>{t(dataset.labelKey)}</strong>{' '}
             {dataset.synthetic ? <span className="chip chip-synthetic">SYNTHETIC</span> : null}
@@ -84,10 +87,20 @@ export function DatasetPicker({ datasets, selected, onSelect }: {
       ))}
     </fieldset>
   )
-  if (!compact) return picker
+  if (!compact && draft === null) return picker(selected, onSelect)
   const active = datasets.find(item => item.id === selected)
-  return <details className="pocket-datasets">
-    <summary>{t('market.datasetLegend')}{active && <span>{t(active.labelKey)}</span>}</summary>
-    {picker}
-  </details>
+  return <div className="mc-dataset">
+    <button type="button" className="read-more" aria-haspopup="dialog" onClick={() => setDraft(selected)}>
+      {t('market.datasetLegend')}{active && ' · ' + t(active.labelKey)}<span aria-hidden="true">›</span>
+    </button>
+    {draft !== null && <Surface title={t('market.datasetLegend')} onDismiss={() => setDraft(null)}
+      footer={<div className="cf-actions">
+        <button type="button" onClick={() => setDraft(null)}>{{ en: 'Cancel', zh: '取消', fr: 'Annuler' }[lang]}</button>
+        <button className="button" type="button" onClick={() => { onSelect(draft); setDraft(null) }}>
+          {{ en: 'Apply', zh: '应用', fr: 'Appliquer' }[lang]}
+        </button>
+      </div>}>
+      {picker(draft, setDraft)}
+    </Surface>}
+  </div>
 }

@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { mkdtempSync, cpSync, rmSync, writeFileSync, appendFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
@@ -16,6 +17,13 @@ function probe(mutate, pattern) {
   } finally { rmSync(directory, { recursive: true, force: true }) }
 }
 test('the actual demo output passes', () => assert.ok(checkDist(original) >= 20))
+test('the release builder can load the Vite config directly with Node', () => {
+  // Vite resolves extensionless TypeScript paths that Node's native loader rejects.
+  execFileSync(process.execPath, [
+    '--experimental-strip-types', '--input-type=module', '-e',
+    "import { websiteConfig } from './vite.config.ts'; import { digestIssues } from './src/features/market/marketHistory.ts'",
+  ], { cwd: new URL('../', import.meta.url) })
+})
 for (const name of ['.env', 'user-records.json', 'assets/debug.js.map']) {
   test(`rejects accidentally packaged ${name}`, () => {
     probe(dir => writeFileSync(resolve(dir, name), 'private data'), /Unapproved deployment file/)

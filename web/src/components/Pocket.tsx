@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { GuideStack } from './GuideStack'
+import { Surface } from './Surface'
+import { ThemeSwitch } from './Appearance'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useLanguage } from '../i18n/LanguageContext'
 import { useDataVersion } from '../data/DataVersionContext'
@@ -51,7 +54,7 @@ const url = (id: Page) => id === 'home' ? '/' : '/' + id
 function Tiles({ pages, close }: { pages: readonly Page[]; close?: () => void }) {
   const { t } = useLanguage()
   return <div className="pocket-tiles">{pages.map(id =>
-    <Link key={id} to={url(id)} onClick={close} aria-label={t(`nav.${id}`)}>
+    <Link key={id} to={url(id)} replace={!!close} onClick={close} aria-label={t(`nav.${id}`)}>
       <span><Icon name={id} /></span>{t(`pocket.${id}`)}
     </Link>)}</div>
 }
@@ -60,10 +63,7 @@ export function PocketNav({ publicOnly = false }: { publicOnly?: boolean }) {
   const { t } = useLanguage()
   const { config } = useDataVersion()
   const { pathname } = useLocation()
-  const sheet = useRef<HTMLDialogElement>(null)
-  const start = useRef(0)
-  const [expanded, setExpanded] = useState(false)
-  const [language, setLanguage] = useState(false)
+  const [mode, setMode] = useState<'languages' | 'menu' | null>(null)
   const pages: Page[] = [...tabs.slice(0,4), ...quick, 'me']
   if (!publicOnly) {
     pages.push(...personal)
@@ -75,21 +75,14 @@ export function PocketNav({ publicOnly = false }: { publicOnly?: boolean }) {
     : ['/account','/courses','/profile','/favorites','/pathways','/me/email','/weekly','/planner'].includes(pathname) ? 'me' : page
   const specialTitle = digest ? t('digest.title') : pathname === '/account' ? t('my.accountSettings')
     : pathname === '/me/email' ? t('my.email') : 'UTSC Navigator'
-  const close = () => sheet.current?.close()
-  function open(lang: boolean) {
-    setLanguage(lang)
-    setExpanded(false)
-    sheet.current?.showModal()
-  }
-  useEffect(() => {
-    if (sheet.current?.open) close()
-    window.scrollTo(0, 0)
-  }, [pathname])
+  const close = () => setMode(null)
+  useEffect(() => { setMode(null) }, [pathname])
   return <>
     <header className="pocket-top" data-page={page ?? (digest ? 'digest' : pathname === '/account' ? 'account' : pathname === '/me/email' ? 'email' : undefined)}>
-      <button aria-label={t('app.primaryNav')} aria-haspopup="dialog" onClick={() => open(false)}><Icon name="menu" /></button>
-      <Link to="/">{page && page !== 'home' ? t(`nav.${page}`) : specialTitle}</Link>
-      <button aria-label={t('app.languageSwitch')} aria-haspopup="dialog" onClick={() => open(true)}><Icon name="globe" /></button>
+      <button aria-label={t('app.primaryNav')} aria-haspopup="dialog" onClick={() => setMode('menu')}><Icon name="menu" /></button>
+      <Link to="/">{pathname === '/planner' ? t('plan.title') : page && page !== 'home' ? t(`nav.${page}`) : specialTitle}</Link>
+      <ThemeSwitch />
+      <button aria-label={t('app.languageSwitch')} aria-haspopup="dialog" onClick={() => setMode('languages')}><Icon name="globe" /></button>
     </header>
     <nav className="pocket-dock" aria-label={t('app.primaryNav')}>
       {tabs.map(id => <Link key={id} to={url(id)} aria-label={t(`nav.${id}`)}
@@ -97,54 +90,28 @@ export function PocketNav({ publicOnly = false }: { publicOnly?: boolean }) {
         <Icon name={id} />{t(`pocket.${id}`)}
       </Link>)}
     </nav>
-    <dialog ref={sheet} className="pocket-sheet" aria-labelledby="pocket-heading"
-      onClick={e => { if (e.target === e.currentTarget) close() }}>
-      <div className="pocket-body">
-        <div className="pocket-grip" onPointerDown={e => {
-          start.current = e.clientY
-          e.currentTarget.setPointerCapture(e.pointerId)
-        }} onPointerUp={e => {
-          const delta = e.clientY - start.current
-          if (delta > 42) expanded ? setExpanded(false) : close()
-          if (delta < -35 && !language) setExpanded(true)
-        }} />
-        <header><h2 id="pocket-heading">{t(language ? 'app.languageSwitch' : 'app.primaryNav')}</h2>
-          <button aria-label={t('menu.close')} onClick={close}><Icon name="close" /></button>
-        </header>
-        {language ? <LanguageToggle /> : <>
-          {!publicOnly && <Link className="pocket-account" to="/account" onClick={close}>
-            <Icon name="me" />{t('nav.account')}<Icon name="next" /></Link>}
-          <Tiles pages={expanded ? pages : pages.slice(0,8)} close={close} />
-          <button className="pocket-more" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-            {t(expanded ? 'pocket.less' : 'pocket.more')}<Icon name="next" />
-          </button>
-          {expanded && <LanguageToggle />}
-        </>}
-      </div>
-    </dialog>
+    {mode && <Surface className="mobile-menu" title={t(mode === 'languages' ? 'app.languageSwitch' : 'app.primaryNav')} onDismiss={close}>
+      {mode === 'languages' ? <LanguageToggle /> : <div className="pocket-body">
+        {!publicOnly && <Link className="pocket-account" to="/account" replace onClick={close}>
+          <Icon name="me" />{t('nav.account')}<Icon name="next" /></Link>}
+        <Link className="pocket-account" to="/planner" replace onClick={close}>
+          <Icon name="courses" />{t('plan.title')}<Icon name="next" /></Link>
+        <Tiles pages={pages} close={close} />
+      </div>}
+    </Surface>}
   </>
 }
 
-export function PocketHome() {
+export function PocketHome({ examples = false }: { examples?: boolean }) {
   const { t } = useLanguage()
   return <>
-    <section className="pocket-hero">
-      <svg className="pocket-plane" viewBox="0 0 180 112" aria-hidden="true">
-        <path d="M0 99C72 107 88 64 59 65S65 121 127 52" stroke="#bfe6ff" fill="none" strokeWidth="1.6" strokeDasharray="5 5"/>
-        <path fill="#e2f3ff" d="M76 42 166 9 115 53Z"/>
-        <path fill="#87baff" d="M115 53 166 9 119 76Z"/>
-        <path fill="#3776d6" d="M119 76 126 54 141 59Z"/>
-        <path fill="white" d="M126 54 166 9 152 69Z"/>
-        <path fill="#ffda75" d="m67 17 2 7 7 2-7 2-2 7-2-7-7-2 7-2zM162 79l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>
-      </svg>
-      <h1>UTSC</h1><p>{t('pocket.brand')}</p>
-    </section>
+    <GuideStack examples={examples} />
     <nav className="pocket-shortcuts" aria-label={t('pocket.quick')}><Tiles pages={quick}/></nav>
   </>
 }
 
-export function PocketNotice() {
+export function PocketNotice({ note }: { note?: string }) {
   const { t } = useLanguage()
   return <details className="pocket-notice"><summary><Icon name="info" />{t('pocket.demo')}<Icon name="next" /></summary>
-    <p>{t('app.syntheticBanner')}</p></details>
+    <p>{note ?? t('app.syntheticBanner')}</p></details>
 }

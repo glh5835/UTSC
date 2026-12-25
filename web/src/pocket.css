@@ -1,7 +1,6 @@
 /* Compact navigation and student workspace. Desktop keeps the existing layout. */
 @media (max-width: 820px) {
   html { scroll-padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
-  body:has(.pocket-sheet[open]) { overflow: hidden; }
   body .site {
     --ink: #172033;
     --accent: #1856c9;
@@ -16,7 +15,7 @@
   .site .site-main { padding: 12px clamp(12px, 3.6vw, 26px); min-width: 0; }
   .site .site-footer { font-size: 12px; overflow-wrap: anywhere; }
   .site .skip-link:focus { z-index: 15; }
-  .pocket-top, .pocket-body header, .pocket-account, .pocket-list, .pocket-hero form, .pocket-notice summary {
+  .pocket-top, .pocket-account, .pocket-list, .pocket-notice summary {
     display: flex; align-items: center; gap: 10px;
   }
   .pocket-top {
@@ -29,7 +28,7 @@
     color: inherit; text-decoration: none;
   }
   .pocket-top a { text-align: center; font-size: 18px; font-weight: 720; letter-spacing: -.4px; }
-  .pocket-top button, .pocket-body header button, .pocket-hero button {
+  .pocket-top button {
     display: grid; place-items: center; border: 0; padding: 0; border-radius: 50%;
     flex: 0 0 44px; height: 44px; color: #1d293d; background: #f4f6f9;
   }
@@ -58,13 +57,8 @@
     background: white; border: 1px solid #e9edf4; border-radius: 17px;
     padding: 17px; margin: 0 0 12px; box-shadow: 0 2px 6px #18365904;
   }
-  .pocket-datasets { margin-bottom: 12px; border-radius: 14px; background: white; padding: 12px 14px; }
-  .pocket-datasets summary { cursor: pointer; font-size: 14px; font-weight: 650; }
-  .pocket-datasets summary span { display: block; margin: 4px 0 0 16px; font-size: 13px; font-weight: 500; color: var(--accent); }
-  .pocket-datasets .fixture-picker { margin-bottom: 0; border: 0; padding: 0; }
-  .pocket-datasets legend { position: absolute; clip-path: inset(50%); }
   .site .panel-error { border-color: #ecaa99; background: #fff6f4; }
-  .site .panel h2, .pocket-body h2 { font-size: 17px; line-height: 1.35; margin: 0 0 12px; letter-spacing: -.25px; }
+  .site .panel h2 { font-size: 17px; line-height: 1.35; margin: 0 0 12px; letter-spacing: -.25px; }
   .site .panel > h2:first-child { border-inline-start: 4px solid #3074ed; padding-inline-start: 9px; }
   .site .panel h3 { font-size: 15px; }
   .site .panel p { margin-block: 9px; }
@@ -85,18 +79,6 @@
   .pocket-top[data-page] ~ .site-main .my-space-content > h1:first-child {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0;
   }
-  .pocket-hero {
-    padding: 20px 17px 16px; color: white; position: relative; overflow: hidden;
-    border-radius: 19px; background: linear-gradient(115deg,#1644ac,#2464df 63%,#468bff);
-  }
-  .pocket-plane { pointer-events: none; position: absolute; right: 3%; top: 2%; width: 44%; max-height: 105px; }
-  .site .pocket-hero h1 { color: white; font-size: 36px; line-height: 1.1; letter-spacing: -1.7px; margin: 0; }
-  .pocket-hero p { max-width: 69%; position: relative; margin: 4px 0 19px; font-size: clamp(12px,3.45vw,16px); font-weight: 550; }
-  .pocket-hero form { background: white; border-radius: 28px; position: relative; padding: 3px 4px 3px 15px; color: #586a86; }
-  .pocket-hero form > svg { width: 20px; flex-shrink: 0; }
-  .pocket-hero input { min-width: 0; flex: 1; font: inherit; font-size: 16px; border: 0; background: none; color: #172033; padding: 0; }
-  .pocket-hero input::placeholder { font-size: 14px; color: #586a86; }
-  .pocket-hero button { flex-basis: 40px; height: 40px; background: #eaf2ff; color: #195acf; }
   .pocket-shortcuts { margin-top: 12px; padding: 16px 6px; }
   .pocket-tiles { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px 2px; }
   .pocket-tiles a { gap: 7px; justify-content: flex-start; }
@@ -111,28 +93,7 @@
   .pocket-list + .pocket-list { border-top: 1px solid #edf0f6; }
   .pocket-list span { width: 38px; height: 38px; border-radius: 50%; }
   .pocket-list > svg { width: 17px; color: #63738b; }
-  .pocket-sheet {
-    position: fixed; inset: auto 0 0; border: 0; padding: 0; margin: auto auto 0;
-    color: #1b2738; background: #f2f4f8; max-width: 540px; width: 100%;
-    max-height: 92dvh; border-radius: 28px 28px 0 0; overscroll-behavior: contain;
-  }
-  .pocket-sheet::backdrop { background: #0f172a55; }
-  .pocket-body { padding: 0 18px calc(22px + env(safe-area-inset-bottom)); }
-  .pocket-body header { justify-content: space-between; margin-bottom: 14px; }
-  .pocket-body h2 { margin: 0; }
-  .pocket-grip { padding: 13px 0; touch-action: none; cursor: grab; }
-  .pocket-grip::after { display: block; content: ''; width: 52px; margin: auto; height: 4px; border-radius: 5px; background: #bfc5d0; }
-  .pocket-body header button, .pocket-body .pocket-tiles a span { background: white; color: #26364d; }
   .pocket-body .pocket-tiles span { width: 54px; height: 54px; border-radius: 18px; }
   .pocket-body .pocket-account { padding: 13px 16px; background: white; border-radius: 20px; margin-bottom: 18px; }
-  .pocket-body .pocket-more { display: flex; align-items: center; gap: 5px; margin: 15px auto 0; background: none; border: 0; color: #245bc6; min-height: 44px; }
-  .pocket-more svg { width: 16px; transform: rotate(-90deg); }
-  .pocket-more[aria-expanded=true] svg { transform: rotate(90deg); }
-  .pocket-body .lang-toggle { display: flex; width: fit-content; margin: 10px auto; }
-  .site .lang-toggle button { min-height: 40px; }
   .pocket-tiles a:active, .pocket-list:active, .pocket-top button:active { opacity: .62; }
-  @media (prefers-reduced-motion: no-preference) {
-    .pocket-sheet[open] { animation: pocket-rise .2s ease-out; }
-    @keyframes pocket-rise { from { transform: translateY(30%); opacity: .4; } }
-  }
 }

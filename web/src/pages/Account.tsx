@@ -1,12 +1,17 @@
+import { Surface } from '../components/Surface'
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
-import type { PlannerState } from '../features/planner/model'
+import type { Handover } from '../features/planner/planSync'
 import type { User } from '@supabase/supabase-js'
 import { useAuth } from '../auth/AuthContext'
 import { usePageTitle } from '../usePageTitle'
 import { useLanguage } from '../i18n/LanguageContext'
 
-export function AccountPage({ guestPlan }: { guestPlan: PlannerState | null }) {
+export function AccountPage({ guestPlan, signedInHere, onPlannerLogin }: {
+  guestPlan: Handover | null
+  signedInHere?: string
+  onPlannerLogin: (id: string) => void
+}) {
   const { t } = useLanguage()
   usePageTitle(t('my.accountSettings'))
   const { phase, signUp, signIn, requestReset, mailState, verifyEmailLink, recovery, setNewPassword, accountDeleted } = useAuth()
@@ -36,6 +41,7 @@ export function AccountPage({ guestPlan }: { guestPlan: PlannerState | null }) {
           : { kind: 'error', text: t('account.errorGeneric') })
       } else if (mode === 'signUp') {
         const result = await signUp(email.trim(), password)
+        if (guestPlan && loc.state?.fromPlanner && result.signedInUserId) onPlannerLogin(result.signedInUserId)
         if (result.outcome === 'confirmation-required') {
           // Registration was accepted by the server, but no session exists:
           // the user must confirm the email first. This is NOT signed-in.
@@ -47,6 +53,7 @@ export function AccountPage({ guestPlan }: { guestPlan: PlannerState | null }) {
         // signed-in outcome: AuthProvider switches to the signed-in view.
       } else {
         const result = await signIn(email.trim(), password)
+        if (guestPlan && loc.state?.fromPlanner && result.signedInUserId) onPlannerLogin(result.signedInUserId)
         if (result.outcome === 'error') {
           setNotice({ kind: 'error', text: t('account.errorGeneric') })
         }
@@ -61,8 +68,10 @@ export function AccountPage({ guestPlan }: { guestPlan: PlannerState | null }) {
   if (loc.state?.fromEmail === true && phase.kind === 'signedIn' && !recovery && !mailState) {
     return <Navigate to="/me/email" replace />
   }
-  if (loc.state?.fromPlanner && guestPlan && phase.kind === 'signedIn' && !recovery && !mailState) {
-    return <Navigate to="/planner" replace state={{ plannerDraft: guestPlan, planOwner: phase.user.id }} />
+  if (loc.state?.fromPlanner && guestPlan && phase.kind === 'signedIn' && phase.user.id === signedInHere && !recovery && !mailState) {
+    return <Navigate to="/planner" replace state={{
+      planOwner: signedInHere,
+    }} />
   }
 
   const authForm = (
@@ -189,6 +198,12 @@ function SignedInView({ user }: { user: User }) {
   const [confirmDeletion, setConfirmDeletion] = useState(false)
   const [deletePassword, setDeletePassword] = useState('')
 
+  function cancelDeletion() {
+    setConfirmDeletion(false)
+    setDeletePassword('')
+    setAccountError('')
+  }
+
   async function runAccountAction(action: () => Promise<boolean>, error: string) {
     setAccountBusy(true)
     setAccountError('')
@@ -209,28 +224,31 @@ function SignedInView({ user }: { user: User }) {
       <p><Link to="/profile">{t('nav.profile')}</Link></p>
       <div className="account-actions">
         <button type="button" disabled={accountBusy} onClick={() => void runAccountAction(signOut, t('account.signOutFailed'))}>{t('account.signOut')}</button>
-        {user.email && !confirmDeletion ? <button type="button" className="link-button" disabled={accountBusy} onClick={() => setConfirmDeletion(true)}>{t('account.deleteAccount')}</button> : null}
+        {user.email ? <button type="button" className="link-button" disabled={accountBusy} aria-haspopup="dialog" onClick={() => { setAccountError(''); setConfirmDeletion(true) }}>{t('account.deleteAccount')}</button> : null}
       </div>
       {confirmDeletion ? (
+        <Surface kind="confirm" title={t('account.deleteAccount')} subtitle={user.email}
+          dismissible={!accountBusy} onDismiss={cancelDeletion}>
         <form className="account-form" onSubmit={event => {
           event.preventDefault()
           const password = deletePassword
           setDeletePassword('')
           void runAccountAction(() => deleteAccount(user, password), t('account.deleteFailed'))
         }}>
-          <h3>{t('account.deleteAccount')}</h3>
           <p>{t('account.deleteWarning')}</p>
           <label className="field">
             <span>{t('account.currentPassword')}</span>
             <input type="password" autoComplete="current-password" required value={deletePassword} disabled={accountBusy} onChange={event => setDeletePassword(event.target.value)} />
           </label>
           <div className="account-actions">
-            <button type="submit" disabled={accountBusy}>{t('account.confirmDelete')}</button>
-            <button type="button" className="link-button" disabled={accountBusy} onClick={() => { setConfirmDeletion(false); setDeletePassword(''); setAccountError('') }}>{t('a3.common.cancel')}</button>
+            <button type="button" disabled={accountBusy} onClick={cancelDeletion}>{t('a3.common.cancel')}</button>
+            <button type="submit" className="danger" disabled={accountBusy || !deletePassword}>{t('account.confirmDelete')}</button>
           </div>
+          {accountError && <p className="banner banner-error" role="alert">{accountError}</p>}
         </form>
+        </Surface>
       ) : null}
-      {accountError ? <p className="banner banner-error" role="alert">{accountError}</p> : null}
+      {!confirmDeletion && accountError ? <p className="banner banner-error" role="alert">{accountError}</p> : null}
     </section>
   )
 }

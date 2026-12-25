@@ -30,7 +30,7 @@
 .ov-line h2 { border-inline-start:4px solid #3074ed; padding-inline-start:9px; }
 .ov-week { background:#e9f1ff; padding:3px 16px 14px; border-radius:17px; margin:0 0 13px; }
 .ov-week dl { display:grid; grid-template-columns:1fr 1.12fr 1.7fr; gap:8px; }
-.ov-week dt, .overview .ov-meta, .ov-roles p,.ov-list-meta,.ov-job p, .ov-week p { font-size:13px; color:var(--ov-muted); }
+.ov-week dt, .overview .ov-meta, .ov-list-meta,.ov-job p, .ov-week p { font-size:13px; color:var(--ov-muted); }
 .ov-week dd { font-weight:700; font-size:21px; line-height:1.35; color:#163b77; }
 .ov-week dl div:last-child dd { font-size:15px; padding-top:3px; }
 .ov-week p { margin-top:6px; }
@@ -100,8 +100,6 @@
   .site:has(.overview) .pocket-top { padding-top:calc(7px + env(safe-area-inset-top)); }
   .site:has(.ov-search input:focus) .pocket-dock { visibility:hidden; }
   .overview .pocket-shortcuts a { color:inherit; }
-  .overview .pocket-hero h1 { margin:0; }
-  .overview .pocket-hero p { margin:4px 0 19px; }
 }
 @media(min-width:650px) and (max-width:1040px) {
   .ov-skill-grid,.ov-roles ul { display:grid; grid-template-columns:1fr 1fr; column-gap:28px; }
@@ -109,10 +107,6 @@
 }
 @media(min-width:821px) {
   .site .site-main:has(.overview) { max-width:1190px; padding-top:26px; }
-  .overview .pocket-hero { position:relative; padding:26px 32px; color:white; background:linear-gradient(115deg,#1644ac,#2464df 63%,#468bff); border-radius:22px; }
-  .overview .pocket-plane { position:absolute; right:5%; height:92%; top:3%; width:30%; pointer-events:none; }
-  .overview .pocket-hero h1 { margin:0; color:white; font-size:42px; line-height:1.1; letter-spacing:-1.6px; }
-  .overview .pocket-hero p { margin:4px 0 18px; font-size:18px; }
   .overview .ov-search { width:64%; max-width:605px; }
   .overview .pocket-shortcuts { margin:16px 0; }
   .overview .pocket-tiles { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
@@ -135,7 +129,17 @@
   .ov-columns .ov-job p { font-size:15px; }
 }
 
-.ov-week .ov-line a { gap:5px; }
+.ov-week .ov-line { flex-wrap: wrap; gap: 2px 12px; }
+.ov-week .ov-line h2 { margin-top: 10px; }
+.ov-week .ov-line a { gap: 5px; max-width: 100%; flex-wrap: wrap; }
+@media (min-width: 821px) {
+  .ov-week .ov-line { align-items: flex-start; flex-direction: column; }
+  .ov-week .ov-line h2 { margin-top: 0; }
+}
+@media (max-width: 410px) {
+  .ov-week .ov-line { align-items: start; flex-direction: column; }
+  .ov-week .ov-line a { min-height: 40px; }
+}
 .ov-job .ov-company span:first-child { font-size:13px; }
 .ov-jobs .ov-line + .ov-list-meta { margin-block:-10px -4px; }
 .ov-line a:focus-visible,.ov-job button:focus-visible { outline-offset:1px; }

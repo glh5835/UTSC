@@ -117,30 +117,26 @@
   line-height: 1.2;
 }
 
-.opportunity-more-filters {
-  border-top: 1px solid var(--line);
-}
-
-.opportunity-more-filters > summary {
-  min-height: 44px;
-  padding-block: .6rem .25rem;
-  color: var(--accent);
-  font-size: .925rem;
-}
-
-.opportunity-more-filters > summary .opportunity-filter-count {
-  margin-inline-start: .45rem;
-}
-
-.opportunity-filters :is(summary, select):focus-visible {
+.opportunity-filters select:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
-.opportunity-filter-extra {
-  display: grid;
-  gap: .85rem;
-  padding-block: .35rem .25rem;
+.opportunity-filters .cf-trigger {
+  border-top: 1px solid var(--line);
+  padding-top: .8rem;
+}
+
+.cf-fields .opportunity-filter-buttons button,
+.cf-fields .opportunity-filter-checkboxes label {
+  min-height: 44px;
+  max-width: 100%;
+}
+
+.opportunity-filter-checkboxes label:has(:checked) {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, var(--panel));
 }
 
 .opportunity-filter-checkboxes label {
@@ -156,41 +152,18 @@
 }
 
 .opportunity-filter-date-fields {
-  grid-template-columns: repeat(2, minmax(0, 11rem)) auto;
-  justify-content: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
 }
 
-.opportunity-date-filter p {
-  margin-block: .6rem 0;
-}
-
-@media (max-width: 600px) {
+@media (max-width: 820px) {
   .opportunity-filter-toolbar {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .opportunity-filter-search {
-    grid-column: 1 / -1;
-  }
-
-  .opportunity-filter-buttons button,
-  .opportunity-filter-checkboxes label {
-    min-height: 44px;
-  }
-
-  .opportunity-filter-date-fields {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    justify-content: stretch;
-  }
-
-  .opportunity-filter-date-fields button {
-    grid-column: 1 / -1;
-    justify-self: start;
-  }
-}
-
-@media (max-width: 350px) {
-  .opportunity-filter-date-fields {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .opportunity-filter-search input[type=search] {
+    font-size: 1rem;
+  }
+  .opportunity-filters .cf-trigger {
+    border: 0;
+    padding-top: 0;
   }
 }
