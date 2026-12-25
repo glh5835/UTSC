@@ -1,4 +1,5 @@
 import { StrictMode } from 'react'
+import { ThemeProvider } from './components/Appearance'
 import { createRoot } from 'react-dom/client'
 import { HashRouter } from 'react-router-dom'
 import App from './PublicApp'
@@ -12,9 +13,11 @@ export function mountPublicApp(config?: DataVersionConfig) {
     <StrictMode>
       <HashRouter>
         <LanguageProvider>
-          <DataVersionProvider config={config}>
-            <App />
-          </DataVersionProvider>
+          <ThemeProvider>
+            <DataVersionProvider config={config}>
+              <App />
+            </DataVersionProvider>
+          </ThemeProvider>
         </LanguageProvider>
       </HashRouter>
     </StrictMode>,
