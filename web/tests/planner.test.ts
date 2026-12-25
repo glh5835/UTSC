@@ -110,6 +110,7 @@ describe('planner editing and persistence', () => {
     ], CALENDAR_COURSES, false)
     expect(mixed.get('CSCA08H3')).toMatchObject({ title: 'Catalog title', sample: false, skillIds: ['python'] })
     expect(mixed.get('CSCA08H3')?.breadth).toEqual([4])
+    expect(mixed.get('CSCA08H3')?.prerequisiteNote).toContain('Grade 12')
     expect(mixed.get('CSCB20H3')).toMatchObject({ sample: false, credits: 0.5 })
     const imported = importCompletedCourses('bioz01 PHYB99', plan(), mixed)
     expect(imported.added).toEqual(['BIOZ01Y3'])
@@ -184,9 +185,11 @@ describe('planner rules', () => {
     expect(kinds(placeCourse(b63, 'STAB52', '2-fall'))).toEqual([])
   })
 
-  it('covers the whole calendar with well-formed codes, breadth categories and no impossible requirement', () => {
+  it('keeps the calendar free of inferred skills and validates rule and breadth data', () => {
     const rules = Object.entries(PLANNER_RULES.courseRules)
     expect(rules).toHaveLength(2146)
+    expect(CALENDAR_COURSES).toHaveLength(2146)
+    expect(CALENDAR_COURSES.some(course => course.skillIds?.length)).toBe(false)
     expect(CALENDAR_COURSES.filter(course => /^(CSC|MAT|STA)/.test(course.id))).toHaveLength(120)
     for (const [id, rule] of rules) {
       const needed = [...rule.prerequisites ?? [], ...rule.corequisites ?? []]
@@ -195,7 +198,7 @@ describe('planner rules', () => {
       for (const code of [...needed.flat(), ...rule.exclusions ?? []]) expect(code).toMatch(/^[A-Z]{3}(?:[A-D]\d{2}[HY]3|\d{3}[HY]\d?)$/)
       for (const group of needed) expect(group.length).toBeGreaterThan(0)
       // The student must be able to read every condition the site cannot check.
-      if (rule.manualChecks?.includes('calendar') || rule.prerequisiteText) expect(catalog.get(id)?.prerequisiteNote).toBeTruthy()
+      if (rule.manualChecks?.length || rule.prerequisiteText || rule.corequisiteText) expect(catalog.get(id)?.prerequisiteNote).toBeTruthy()
     }
     for (const course of CALENDAR_COURSES) for (const index of course.breadth ?? []) expect([0, 1, 2, 3, 4]).toContain(index)
   })
@@ -223,6 +226,27 @@ describe('planner rules', () => {
       { completed: 0, planned: 0.5 }, { completed: 0.5, planned: 0 },
     ])
     expect(breadthProgress(['CSC108H1'], [], catalog).every(item => !item.completed)).toBe(true)
+  })
+
+  it('assigns overlapping electives once and covers every reachable category in either order', () => {
+    const ids = ['SOCA05H3', 'FLMB77H3', 'HLTB30H3']
+    for (const order of [ids, [...ids].reverse()]) {
+      const credits = breadthProgress(order, [], catalog)
+      expect(credits.map(row => row.completed)).toEqual([0.5, 0.5, 0.5, 0, 0])
+    }
+    const mixed = breadthProgress(['FLMB77H3'], ['FLMB77H3', 'ENGA01H3'], catalog)
+    expect(mixed.slice(0, 2)).toEqual([{ completed: 0, planned: 0.5 }, { completed: 0.5, planned: 0 }])
+  })
+
+  it('checks both chemistry prerequisites and both biology corequisites for BIOB12', () => {
+    const lab = placeCourse(plan(), 'BIOB12', '2-fall')
+    const checks = (state: typeof lab) => evaluatePlan(state, catalog, PLANNER_RULES)
+      .filter(issue => 'course' in issue && issue.course === 'BIOB12H3')
+    expect(checks(lab).map(issue => issue.kind)).toEqual(['prerequisite', 'prerequisite', 'corequisite', 'corequisite'])
+    const withPrior = { ...lab, completed: ['CHMA10H3', 'CHMA11H3'] }
+    const sameTerm = placeCourse(placeCourse(withPrior, 'BIOB10', '2-fall'), 'BIOB11', '2-fall')
+    expect(checks(sameTerm)).toEqual([])
+    expect(checks(placeCourse(sameTerm, 'BIOB11', '2-winter'))).toMatchObject([{ kind: 'corequisite', related: ['BIOB11H3'] }])
   })
 
   it('offers templates that satisfy their own course order', () => {

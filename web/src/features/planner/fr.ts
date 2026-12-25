@@ -95,7 +95,7 @@ const fr: PlannerMessages = {
   social: 'Sciences sociales et du comportement',
   natural: 'Sciences naturelles',
   quantitative: 'Raisonnement quantitatif',
-  breadthCount: '{count} sur 5',
+  breadthCount: 'Terminées {done}/5 · Avec les cours prévus {count}/5',
   breadthPlanned: 'Prévu',
   breadthMissing: 'À compléter',
   findCourses: 'Trouver un cours',

@@ -162,7 +162,7 @@ export function buildPlannerCatalog(courses: readonly Course[], calendar: readon
       skillIds: course.candidate_skill_ids,
       calendarYear: course.calendar_year,
       officialUrl: course.official_url,
-      prerequisiteNote: course.prerequisite_note,
+      prerequisiteNote: catalog.get(id)?.prerequisiteNote || course.prerequisite_note,
     })
   }
   return catalog
@@ -280,16 +280,33 @@ export function breadthProgress(
   completed: readonly string[], planned: readonly string[], catalog: ReadonlyMap<string, PlannerCourse>,
 ): BreadthProgress[] {
   const progress = BREADTH.map((): BreadthProgress => ({ completed: 0, planned: 0 }))
-  const entries = [
-    ...completed.map(id => ({ course: catalog.get(id), kind: 'completed' as const })),
-    ...planned.map(id => ({ course: catalog.get(id), kind: 'planned' as const })),
-  ].filter(entry => entry.course?.breadth?.length)
-  // Courses with one category first, so the flexible ones can fill what is left.
-  entries.sort((a, b) => a.course!.breadth!.length - b.course!.breadth!.length)
-  for (const { course, kind } of entries) {
-    const total = (index: number) => progress[index].completed + progress[index].planned
-    const target = course!.breadth!.find(index => total(index) < BREADTH_CREDITS) ?? course!.breadth![0]
-    progress[target][kind] += course!.credits
+  const done = new Set(completed)
+  const ids = [...new Set([...completed, ...planned])]
+    .sort((a, b) => Number(done.has(b)) - Number(done.has(a)) || a.localeCompare(b))
+
+  // Every eligible course is worth at least 0.5 credits. Match completed courses
+  // first, moving a previous match only if another category can take it.
+  const matched = new Map<number, string>()
+  function assign(id: string, visited: Set<number>): boolean {
+    for (const index of catalog.get(id)?.breadth ?? []) {
+      if (visited.has(index)) continue
+      visited.add(index)
+      const previous = matched.get(index)
+      if (!previous || assign(previous, visited)) {
+        matched.set(index, id)
+        return true
+      }
+    }
+    return false
+  }
+  for (const id of ids) assign(id, new Set())
+  const category = new Map([...matched].map(([index, id]) => [id, index]))
+  for (const id of ids) {
+    const course = catalog.get(id)
+    if (!course?.breadth?.length) continue
+    // Extra credits still count once after every eligible category is covered.
+    const index = category.get(id) ?? course.breadth[0]
+    progress[index][done.has(id) ? 'completed' : 'planned'] += course.credits
   }
   return progress
 }

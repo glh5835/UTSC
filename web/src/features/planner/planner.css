@@ -170,7 +170,7 @@
 .planner-indicator { min-height: 2.75rem; padding: .35rem .65rem; border: 1px solid #dbb980; border-radius: .6rem; color: var(--planner-warn); background: var(--planner-warn-bg); font-size: .84rem; font-weight: 650; }
 .planner-page .planner-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; margin-bottom: 1rem; }
 .planner-breadth { margin-bottom: 1rem; padding: .7rem .8rem; border: 1px solid var(--planner-line); border-radius: .72rem; background: white; }
-.planner-breadth h3 { display: flex; justify-content: space-between; margin: 0 0 .5rem; color: var(--planner-navy); font-size: .92rem; }
+.planner-breadth h3 { display: flex; flex-wrap: wrap; gap: .25rem .5rem; justify-content: space-between; margin: 0 0 .5rem; color: var(--planner-navy); font-size: .92rem; }
 .planner-breadth h3 span { color: var(--planner-muted); font-size: .8rem; font-weight: 600; }
 .planner-breadth ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .45rem; margin: 0 0 .5rem; padding: 0; list-style: none; }
 .planner-breadth li { display: grid; align-content: start; justify-items: start; gap: .15rem; padding: .45rem .55rem; border-inline-start: 3px solid #b9822b; border-radius: .32rem; background: var(--planner-warn-bg); font-size: .8rem; line-height: 1.3; }

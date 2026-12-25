@@ -95,7 +95,7 @@ const zh: PlannerMessages = {
   social: '社会与行为科学',
   natural: '自然科学',
   quantitative: '量化推理',
-  breadthCount: '已满足 {count}/5',
+  breadthCount: '已修满 {done}/5 · 含计划 {count}/5',
   breadthPlanned: '已排入计划',
   breadthMissing: '还缺',
   findCourses: '找课',

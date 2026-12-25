@@ -99,6 +99,8 @@ export function PlannerPage({
   const selected = pickedCourse ? catalog.get(pickedCourse) : undefined
   const selectedTerm = pickedCourse ? scheduled.get(pickedCourse) : undefined
   const breadthCredits = breadthProgress(completed, [...scheduled.keys()], catalog)
+  const breadthDone = breadthCredits.filter(row => row.completed >= BREADTH_CREDITS).length
+  const breadthTotal = breadthCredits.filter(row => row.completed + row.planned >= BREADTH_CREDITS).length
   const credits = new Intl.NumberFormat(lang, { maximumFractionDigits: 2 })
   const plurals = new Intl.PluralRules(lang)
   const currentYear = new Date().getFullYear()
@@ -186,10 +188,10 @@ export function PlannerPage({
     const list = (groups: readonly (readonly string[])[]) => groups.map(group => either.format(group)).join(' + ')
     return [
       rule.prerequisites?.length ? !rule.prerequisiteText && t('requires', { related: list(rule.prerequisites) })
-        : !rule.minimumPriorCredits && !rule.manualChecks?.includes('calendar') && t('noCoursePrerequisite'),
+        : !rule.minimumPriorCredits && !rule.manualChecks?.length && t('noCoursePrerequisite'),
       rule.minimumPriorCredits && t('requiresCredits', { credits: credits.format(rule.minimumPriorCredits) }),
       rule.corequisites?.length && !rule.corequisiteText ? t('requiresTogether', { related: list(rule.corequisites) }) : '',
-      (rule.prerequisiteText || rule.corequisiteText || rule.manualChecks?.includes('calendar')) && t('readCalendar'),
+      (rule.prerequisiteText || rule.corequisiteText || rule.manualChecks?.length) && t('readCalendar'),
     ].filter(Boolean).join(' ')
   }
 
@@ -353,12 +355,15 @@ export function PlannerPage({
             {rules.creditTarget !== undefined && <div><dt>{t('creditTarget')}</dt><dd>{credits.format(rules.creditTarget)}</dd></div>}
           </dl>
           <section className="planner-breadth" aria-labelledby="planner-breadth-title">
-            <h3 id="planner-breadth-title">{t('breadth')} <span>{t('breadthCount', { count: breadthCredits.filter(({ completed: done, planned }) => done + planned >= BREADTH_CREDITS).length })}</span></h3>
+            <h3 id="planner-breadth-title">{t('breadth')} <span>{t('breadthCount', { done: breadthDone, count: breadthTotal })}</span></h3>
             <ul>{BREADTH.map((key, index) => {
               const { completed: done, planned } = breadthCredits[index]
               const status = done >= BREADTH_CREDITS ? 'completed' : done + planned >= BREADTH_CREDITS ? 'breadthPlanned' : 'breadthMissing'
               return <li key={key} data-status={status}>
-                <strong>{t(key)}</strong><span>{t(status)} · {creditLabel(done + planned)}</span>
+                <strong>{t(key)}</strong>
+                {done > 0 && <span>{t('completed')} · {creditLabel(done)}</span>}
+                {planned > 0 && <span>{t('breadthPlanned')} · {creditLabel(planned)}</span>}
+                {status === 'breadthMissing' && <span>{t(status)} · {creditLabel(BREADTH_CREDITS - done - planned)}</span>}
                 {status === 'breadthMissing' && <button className="planner-no-print" type="button" aria-label={t('breadthFind', { category: t(key) })}
                   onClick={() => browseBreadth(index)}>{t('findCourses')}</button>}
               </li>

@@ -93,7 +93,7 @@ const en = {
   social: 'Social & Behavioural Sciences',
   natural: 'Natural Sciences',
   quantitative: 'Quantitative Reasoning',
-  breadthCount: '{count} of 5',
+  breadthCount: 'Completed {done}/5 · Including planned courses {count}/5',
   breadthPlanned: 'Planned',
   breadthMissing: 'Still needed',
   findCourses: 'Find courses',
