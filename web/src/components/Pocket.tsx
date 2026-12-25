@@ -1,11 +1,9 @@
 import { GuideStack } from './GuideStack'
 import { Surface } from './Surface'
-import { ThemeSwitch } from './Appearance'
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useLanguage } from '../i18n/LanguageContext'
 import { useDataVersion } from '../data/DataVersionContext'
-import { LanguageToggle } from './LanguageToggle'
 
 const narrow = () => window.matchMedia('(max-width: 820px)')
 function subscribe(update: () => void) {
@@ -34,6 +32,7 @@ const paths = {
   sample: 'M3 4h18v16H3zM3 10h18m-18 5h18M9 10v10',
   menu: 'M4 6h16M4 12h16M4 18h16',
   globe: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20',
+  settings: 'M3 7h5m4 0h9M3 17h10m4 0h4M8 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0m5 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
   close: 'M6 6l12 12M18 6 6 18',
   search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6',
   arrow: 'M4 12h16m-7-7 7 7-7 7',
@@ -45,10 +44,10 @@ export function Icon({ name }: { name: keyof typeof paths }) {
     stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]} /></svg>
 }
 
-const tabs = ['home','market','resources','opportunities','me'] as const
+const tabs = ['home','market','resources','opportunities'] as const
 const quick = ['trends','compare','courses','pathways'] as const
 const personal = ['profile','favorites'] as const
-type Page = typeof tabs[number] | typeof quick[number] | typeof personal[number] | 'sample'
+type Page = typeof tabs[number] | typeof quick[number] | typeof personal[number] | 'sample' | 'me'
 const url = (id: Page) => id === 'home' ? '/' : '/' + id
 
 function Tiles({ pages, close }: { pages: readonly Page[]; close?: () => void }) {
@@ -59,45 +58,43 @@ function Tiles({ pages, close }: { pages: readonly Page[]; close?: () => void })
     </Link>)}</div>
 }
 
-export function PocketNav({ publicOnly = false }: { publicOnly?: boolean }) {
+export function PocketNav({ publicOnly = false, myMenu }: { publicOnly?: boolean; myMenu: ReactNode }) {
   const { t } = useLanguage()
   const { config } = useDataVersion()
   const { pathname } = useLocation()
-  const [mode, setMode] = useState<'languages' | 'menu' | null>(null)
-  const pages: Page[] = [...tabs.slice(0,4), ...quick, 'me']
+  const [open, setOpen] = useState(false)
+  const pages: Page[] = [...tabs, ...quick, 'me']
   if (!publicOnly) {
     pages.push(...personal)
     if (config.mode !== 'published') pages.push('sample')
   }
   const page = pages.find(id => url(id) === pathname)
   const digest = pathname === '/digest'
-  const selected = ['/trends','/compare','/digest'].includes(pathname) ? 'market'
-    : ['/account','/courses','/profile','/favorites','/pathways','/me/email','/weekly','/planner'].includes(pathname) ? 'me' : page
+  const selected = ['/trends','/compare','/digest'].includes(pathname) ? 'market' : page
   const specialTitle = digest ? t('digest.title') : pathname === '/account' ? t('my.accountSettings')
     : pathname === '/me/email' ? t('my.email') : 'UTSC Navigator'
-  const close = () => setMode(null)
-  useEffect(() => { setMode(null) }, [pathname])
+  const close = () => setOpen(false)
+  useEffect(() => { setOpen(false) }, [pathname])
   return <>
     <header className="pocket-top" data-page={page ?? (digest ? 'digest' : pathname === '/account' ? 'account' : pathname === '/me/email' ? 'email' : undefined)}>
-      <button aria-label={t('app.primaryNav')} aria-haspopup="dialog" onClick={() => setMode('menu')}><Icon name="menu" /></button>
+      <button aria-label={t('app.primaryNav')} aria-haspopup="dialog" onClick={() => setOpen(true)}><Icon name="menu" /></button>
       <Link to="/">{pathname === '/planner' ? t('plan.title') : page && page !== 'home' ? t(`nav.${page}`) : specialTitle}</Link>
-      <ThemeSwitch />
-      <button aria-label={t('app.languageSwitch')} aria-haspopup="dialog" onClick={() => setMode('languages')}><Icon name="globe" /></button>
     </header>
     <nav className="pocket-dock" aria-label={t('app.primaryNav')}>
       {tabs.map(id => <Link key={id} to={url(id)} aria-label={t(`nav.${id}`)}
         aria-current={selected === id ? (page === id ? 'page' : 'location') : undefined}>
         <Icon name={id} />{t(`pocket.${id}`)}
       </Link>)}
+      {myMenu}
     </nav>
-    {mode && <Surface className="mobile-menu" title={t(mode === 'languages' ? 'app.languageSwitch' : 'app.primaryNav')} onDismiss={close}>
-      {mode === 'languages' ? <LanguageToggle /> : <div className="pocket-body">
+    {open && <Surface className="mobile-menu" title={t('app.primaryNav')} onDismiss={close}>
+      <div className="pocket-body">
         {!publicOnly && <Link className="pocket-account" to="/account" replace onClick={close}>
           <Icon name="me" />{t('nav.account')}<Icon name="next" /></Link>}
         <Link className="pocket-account" to="/planner" replace onClick={close}>
           <Icon name="courses" />{t('plan.title')}<Icon name="next" /></Link>
         <Tiles pages={pages} close={close} />
-      </div>}
+      </div>
     </Surface>}
   </>
 }

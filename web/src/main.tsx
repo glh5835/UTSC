@@ -1,4 +1,5 @@
 import { StrictMode } from 'react'
+import { ThemeProvider } from './components/Appearance'
 import { createRoot } from 'react-dom/client'
 import { HashRouter } from 'react-router-dom'
 import App from './App'
@@ -25,11 +26,13 @@ async function mount() {
     <StrictMode>
       <HashRouter>
         <LanguageProvider>
-          <AuthProvider callback={callback}>
-            <DataVersionProvider config={__UTSC_RELEASE_DATA__}>
-              <App />
-            </DataVersionProvider>
-          </AuthProvider>
+          <ThemeProvider>
+            <AuthProvider callback={callback}>
+              <DataVersionProvider config={__UTSC_RELEASE_DATA__}>
+                <App />
+              </DataVersionProvider>
+            </AuthProvider>
+          </ThemeProvider>
         </LanguageProvider>
       </HashRouter>
     </StrictMode>,

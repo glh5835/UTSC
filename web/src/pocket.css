@@ -15,16 +15,16 @@
   .site .site-main { padding: 12px clamp(12px, 3.6vw, 26px); min-width: 0; }
   .site .site-footer { font-size: 12px; overflow-wrap: anywhere; }
   .site .skip-link:focus { z-index: 15; }
-  .pocket-top, .pocket-account, .pocket-list, .pocket-notice summary {
+  .pocket-account, .pocket-list, .pocket-notice summary {
     display: flex; align-items: center; gap: 10px;
   }
   .pocket-top {
-    justify-content: space-between;
+    display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center;
     background: #fff;
     border-bottom: 1px solid #e7ecf3;
     padding: 7px 12px;
   }
-  .pocket-top a, .pocket-dock a, .pocket-tiles a, .pocket-list, .pocket-account {
+  .pocket-top a, .pocket-dock > a, .pocket-tiles a, .pocket-list, .pocket-account {
     color: inherit; text-decoration: none;
   }
   .pocket-top a { text-align: center; font-size: 18px; font-weight: 720; letter-spacing: -.4px; }
@@ -46,13 +46,14 @@
     border: 1px solid #e9edf4; border-radius: 30px; background: white;
     box-shadow: 0 6px 26px #17365d22, 0 1px 5px #17365d0d;
   }
-  .pocket-dock a, .pocket-tiles a {
+  .pocket-dock > :is(a, button), .pocket-tiles a {
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     font-size: 12px; line-height: 1.3; text-align: center; font-weight: 550; overflow-wrap: anywhere;
   }
-  .pocket-dock a { padding: 6px 1px; gap: 4px; color: #35445b; min-height: 55px; border-radius: 23px; }
-  .pocket-dock a[aria-current] { background: #e7f1ff; color: #115acb; font-weight: 700; }
-  .pocket-dock a[aria-current] svg { stroke-width: 2.1; }
+  .pocket-dock > :is(a, button) { padding: 6px 1px; gap: 4px; color: #35445b; min-height: 55px; border-radius: 23px; }
+  .pocket-dock > .my-menu { background: transparent; border: 0; font-family: inherit; }
+  .pocket-dock > [aria-current] { background: #e7f1ff; color: #115acb; font-weight: 700; }
+  .pocket-dock > [aria-current] svg { stroke-width: 2.1; }
   .site .panel, .pocket-shortcuts {
     background: white; border: 1px solid #e9edf4; border-radius: 17px;
     padding: 17px; margin: 0 0 12px; box-shadow: 0 2px 6px #18365904;

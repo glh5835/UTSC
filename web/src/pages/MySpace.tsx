@@ -1,8 +1,10 @@
 import { Surface } from '../components/Surface'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Icon } from '../components/Pocket'
-import { LanguageToggle } from '../components/LanguageToggle'
+import { ThemeOptions, useTheme } from '../components/Appearance'
+import { LanguageToggle, languageNames } from '../components/LanguageToggle'
+import { htmlLangFor } from '../i18n/lang'
 import { useLanguage } from '../i18n/LanguageContext'
 import { usePageTitle } from '../usePageTitle'
 
@@ -76,30 +78,76 @@ function SectionCard({ section, publicOnly }: { section: SpaceSection; publicOnl
 
 export function MySpace({ publicOnly = false, accountSummary }: { publicOnly?: boolean; accountSummary?: ReactNode }) {
   const { t } = useLanguage()
+  const [setting, setSetting] = useState<Setting | null>(null)
   usePageTitle(t('nav.me'))
   return <>
     <h1>{t('nav.me')}</h1>
     {publicOnly ? <p className="note">{t('my.publicPreview')}</p> : accountSummary}
+    <SettingsRows onSelect={setSetting} />
+    {setting && <MyPanel publicOnly={publicOnly} initial={setting} close={() => setSetting(null)} />}
     <ul className="my-space-grid" aria-label={t('my.sections')}>
       {visibleSections(publicOnly).map(section => <SectionCard key={section.path} section={section} publicOnly={publicOnly} />)}
     </ul>
-    <section className="panel my-space-language">
-      <h2>{t('app.languageSwitch')}</h2>
-      <LanguageToggle />
-    </section>
   </>
 }
 
-export function MyMenu({ publicOnly = false }: { publicOnly?: boolean }) {
+type Setting = 'system' | 'language'
+
+function SettingsRows({ onSelect }: { onSelect: (setting: Setting) => void }) {
+  const { t, lang } = useLanguage()
+  const { preference } = useTheme()
+  return <div className="settings-rows">
+    <button type="button" data-setting="system" onClick={() => onSelect('system')}>
+      <span className="my-space-icon"><Icon name="settings" /></span>
+      <strong>{t('my.systemSettings')}</strong>
+      <span className="settings-value">{t(`my.theme.${preference}`)}</span>
+      <Icon name="next" />
+    </button>
+    <button type="button" data-setting="language" onClick={() => onSelect('language')}>
+      <span className="my-space-icon"><Icon name="globe" /></span>
+      <strong>{t('my.languageSettings')}</strong>
+      <span className="settings-value" lang={htmlLangFor(lang)}>{languageNames[lang]}</span>
+      <Icon name="next" />
+    </button>
+  </div>
+}
+
+// Keep the editor and any unsaved fields mounted while changing preferences.
+function MyPanel({ publicOnly, initial = null, close }: {
+  publicOnly: boolean; initial?: Setting | null; close: () => void
+}) {
+  const { t } = useLanguage()
+  const [setting, setSetting] = useState(initial)
+  const previous = useRef(initial)
+  const body = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (setting === previous.current) return
+    const target = setting ? 'input:checked' : `[data-setting="${previous.current}"]`
+    previous.current = setting
+    body.current?.querySelector<HTMLElement>(target)?.focus()
+  }, [setting])
+  const title = setting === 'system' ? t('my.systemSettings') : setting === 'language' ? t('my.languageSettings') : t('nav.me')
+  return <Surface title={title} className="my-panel" onDismiss={close}
+    onBack={setting && !initial ? () => setSetting(null) : undefined}>
+    <div ref={body}>
+      {setting === 'system' ? <ThemeOptions /> : setting === 'language' ? <LanguageToggle /> : <>
+        <SettingsRows onSelect={setSetting} />
+        <SpaceNav publicOnly={publicOnly} onNavigate={close} />
+      </>}
+    </div>
+  </Surface>
+}
+
+export function MyMenu({ publicOnly = false, compact = false }: { publicOnly?: boolean; compact?: boolean }) {
   const { t } = useLanguage()
   const [open, setOpen] = useState(false)
   const { pathname } = useLocation()
   const inSpace = pathname === '/me' || pathname === '/weekly' || visibleSections(publicOnly).some(section => section.path === pathname)
   return <>
-    <button type="button" className="my-menu" aria-haspopup="dialog" aria-current={inSpace ? 'location' : undefined}
-      onClick={() => setOpen(true)}>{t('nav.me')}</button>
-    {open && <Surface title={t('nav.me')} onDismiss={() => setOpen(false)}>
-      <SpaceNav publicOnly={publicOnly} onNavigate={() => setOpen(false)} />
-    </Surface>}
+    <button type="button" className="my-menu" aria-haspopup="dialog" aria-label={t('nav.me')} aria-expanded={open}
+      aria-current={inSpace ? 'location' : undefined} onClick={() => setOpen(true)}>
+      {compact ? <><Icon name="me" />{t('pocket.me')}</> : t('nav.me')}
+    </button>
+    {open && <MyPanel publicOnly={publicOnly} close={() => setOpen(false)} />}
   </>
 }

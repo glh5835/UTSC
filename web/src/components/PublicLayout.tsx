@@ -1,4 +1,3 @@
-import { Appearance } from './Appearance'
 import { PagePosition } from './PagePosition'
 import { PocketNav, PocketNotice, useCompact } from './Pocket'
 import { MyMenu } from '../pages/MySpace'
@@ -58,14 +57,13 @@ export function PublicLayout({ children }: { children: ReactNode }) {
       }}>
         {t('app.skipToContent')}
       </a>
-      {compact && <PocketNav publicOnly />}
+      {compact && <PocketNav publicOnly myMenu={<MyMenu publicOnly compact />} />}
       <header className="site-header">
         {!compact && <>
         <div className="site-header-row">
           <Link to="/" className="site-title">
             {t('app.title')}
           </Link>
-          <Appearance />
         </div>
         <nav aria-label={t('app.primaryNav')} className="site-nav">
           <ul>
