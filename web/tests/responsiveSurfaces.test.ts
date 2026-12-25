@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
@@ -5,6 +6,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { nightColor } from '../scripts/nightPalette'
 import { Surface } from '../src/components/Surface'
 import { GuideStack } from '../src/components/GuideStack'
+import { Market } from '../src/features/overview/Market'
+import { overview } from '../src/features/overview/model'
 import { DemoStars, FavoriteButton } from '../src/features/favorites/FavoritesContext'
 import { ImportPlanOptions } from '../src/features/planner/ImportPlanOptions'
 import { createPlannerState } from '../src/features/planner/model'
@@ -17,6 +20,16 @@ vi.mock('../src/data/DataVersionContext', () => ({
 }))
 
 describe('shared panels and navigation', () => {
+  it('keeps role counts on the student home page without the five reporting notes', () => {
+    const bundle = JSON.parse(readFileSync(new URL('../public/demo/a2-market-demo.json', import.meta.url), 'utf8'))
+    const data = overview(bundle, true)!
+    const html = renderToStaticMarkup(createElement(MemoryRouter, {}, createElement(Market, { data })))
+    expect(html).not.toMatch(/overview\.(period|updated|coverage|scope|ratio)/)
+    expect(html).toContain('overview.roles · 20')
+    expect(html).toContain('5/6')
+    expect(html).toContain('href="/market"')
+  })
+
   it('labels the dialog and makes both close controls unavailable while submitting', () => {
     const html = renderToStaticMarkup(createElement(Surface, { kind: 'task', title: '导入',
       subtitle: '学生', dismissible: false, onDismiss: vi.fn(), onBack: vi.fn(),

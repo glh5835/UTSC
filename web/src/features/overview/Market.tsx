@@ -2,7 +2,6 @@ import { displayDate } from '../../i18n/displayDate'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { labelFor, ROLE_LABELS } from '../../data/labels'
-import type { UtscBundle } from '../../data/types'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { formatPercent, SMALL_SAMPLE_THRESHOLD } from '../market/stats'
 import type { OverviewData } from './model'
@@ -47,18 +46,13 @@ function SkillList({ data, kind }: { data: OverviewData; kind: 'technical' | 'so
   </section>
 }
 
-export function Market({ data, bundle }: { data: OverviewData; bundle: UtscBundle }) {
+export function Market({ data }: { data: OverviewData }) {
   const { t,lang } = useLanguage()
-  const { stats, roleDistribution, pairs, filter, skillName } = data
+  const { stats, roleDistribution, pairs, skillName } = data
   return <section className="ov-market">
     <div className="ov-line"><h2>{t('nav.market')}</h2><Link to="/market">{t('overview.all')} →</Link></div>
-    <p className="ov-meta">{t('overview.period')} · {displayDate(filter.postedFrom ?? '', lang)} – {displayDate(filter.postedTo ?? '', lang)}<br/>
-      {t('overview.updated')} · {displayDate(bundle.manifest.generated_at, lang, 'utc')} UTC</p>
-    {bundle.manifest.posting_from && bundle.manifest.posting_to && <p className="ov-meta">{t('overview.coverage')} · {displayDate(bundle.manifest.posting_from ?? '', lang)} – {displayDate(bundle.manifest.posting_to ?? '', lang)}</p>}
     <div className="ov-roles">
       <h3>{t('overview.roles')} · {stats.f} {t('overview.sample')}</h3>
-      <p>{t('overview.scope')}</p>
-      <p>{t('overview.ratio')} · {stats.f ? stats.d + '/' + stats.f : t('market.noAnalyzableDataShort')}</p>
       <ul>{roleDistribution.map(row => <li key={row.roleId}>
         <Link to={'/market?' + new URLSearchParams({role:row.roleId})}>{labelFor(ROLE_LABELS,row.roleId,lang)}</Link>
         {row.count > 0 ? <b>{row.d}/{row.count}</b> : <span className="ov-meta">{t('market.noRoleRecords')}</span>}

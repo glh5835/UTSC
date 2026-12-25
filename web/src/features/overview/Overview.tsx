@@ -27,7 +27,7 @@ function Content({ bundle, demo }: { bundle: UtscBundle; demo: boolean }) {
   return <>
     {bundle.manifest.run_status === 'partial' && <p role="note">{t('market.partialBanner')}</p>}
     <Week data={data} demo={demo}/>
-    <Market data={data} bundle={bundle}/>
+    <Market data={data}/>
   </>
 }
 

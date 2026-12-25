@@ -30,7 +30,7 @@
 .ov-line h2 { border-inline-start:4px solid #3074ed; padding-inline-start:9px; }
 .ov-week { background:#e9f1ff; padding:3px 16px 14px; border-radius:17px; margin:0 0 13px; }
 .ov-week dl { display:grid; grid-template-columns:1fr 1.12fr 1.7fr; gap:8px; }
-.ov-week dt, .overview .ov-meta, .ov-roles p,.ov-list-meta,.ov-job p, .ov-week p { font-size:13px; color:var(--ov-muted); }
+.ov-week dt, .overview .ov-meta, .ov-list-meta,.ov-job p, .ov-week p { font-size:13px; color:var(--ov-muted); }
 .ov-week dd { font-weight:700; font-size:21px; line-height:1.35; color:#163b77; }
 .ov-week dl div:last-child dd { font-size:15px; padding-top:3px; }
 .ov-week p { margin-top:6px; }
