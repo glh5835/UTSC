@@ -4,22 +4,42 @@ import { HISTORY_LIMIT, parseVersion } from './planHistoryModel'
 import { parseCloudPlan, PRIMARY, type CloudPlan } from './planSync'
 
 export class PlanConflict extends Error {}
+export class PrimaryPlanUnavailable extends Error {}
+export interface AccountSchedules {
+  rows: CloudPlan[]
+  optionsAvailable: boolean
+  primaryHistoryAvailable: boolean
+  optionHistoryAvailable: boolean
+}
 const db = () => getSupabase()!
 const fields = 'id,user_id,name,plan,revision,source_key'
 const options = 'course_plan_options'
 
-export async function fetchPlans(owner: string) {
-  const [main, extra] = await Promise.all([
+// The website can be updated before either additive migration. Only a missing
+// relation is a compatibility case. A permission or network error must surface.
+function available(error: { code: string } | null) {
+  if (!error) return true
+  if (error.code === 'PGRST205' || error.code === '42P01') return false
+  throw error
+}
+
+export async function fetchPlans(owner: string): Promise<AccountSchedules> {
+  const [main, extra, history, optionHistory] = await Promise.all([
     db().from('course_plans').select('plan, revision').eq('user_id', owner).maybeSingle(),
     db().from(options).select(fields).eq('user_id', owner).order('saved_at').order('id'),
+    // Request the revision only. A HEAD response could omit the error code.
+    db().from('course_plan_history').select('revision').eq('user_id', owner).limit(1),
+    db().from('course_plan_option_history').select('revision').eq('user_id', owner).limit(1),
   ])
-  if (main.error) throw main.error
+  const optionsAvailable = available(extra.error)
+  const primaryHistoryAvailable = available(history.error)
+  const optionHistoryAvailable = available(optionHistory.error)
+  if (!available(main.error)) throw new PrimaryPlanUnavailable()
   const plan = main.data ? parsePlannerState(main.data.plan) : createPlannerState()
   if (!plan) throw new Error('Unreadable primary plan')
   const primary: CloudPlan = { id: PRIMARY, name: '', plan, revision: main.data?.revision ?? 0, sourceKey: null }
-  // An unavailable options service must not turn an existing collection into an editable empty one.
-  if (extra.error) throw extra.error
-  return [primary, ...extra.data.map(row => parseCloudPlan(row, owner))]
+  const rows = extra.error ? [primary] : [primary, ...extra.data.map(row => parseCloudPlan(row, owner))]
+  return { rows, optionsAvailable, primaryHistoryAvailable, optionHistoryAvailable }
 }
 
 export async function appendOptions(owner: string, rows: {name:string;plan:PlannerState;source_key:string | null}[]) {

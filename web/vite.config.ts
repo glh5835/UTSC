@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
-import { nightPalette } from './scripts/nightPalette'
+import { nightPalette } from './scripts/nightPalette.ts'
 import { loadEnv, type UserConfig } from 'vite'
 import { publicBuildConfig } from './src/lib/publicConfig.ts'
 import type { DataVersionConfig } from './src/data/sources'

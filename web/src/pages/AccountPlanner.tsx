@@ -16,7 +16,7 @@ import { GuestPlanner, PlannerWorkspace } from './PlannerWorkspace'
 import { PlanHistory } from '../features/planner/PlanHistory'
 import type { PlanVersion } from '../features/planner/planHistoryModel'
 import { ACCOUNT_OPTION_LIMIT, PRIMARY, type Candidate, type CloudPlan, type Handover } from '../features/planner/planSync'
-import { fetchPlans, appendOptions, updatePlan, removeOption, fetchVersions, restorePlan, PlanConflict } from '../features/planner/cloudPlanStore'
+import { fetchPlans, appendOptions, updatePlan, removeOption, fetchVersions, restorePlan, PlanConflict, PrimaryPlanUnavailable, type AccountSchedules } from '../features/planner/cloudPlanStore'
 import { PlanOptionsBar } from '../features/planner/PlanOptionsBar'
 import { PlanComparison, type ComparePreferences } from '../features/planner/PlanComparison'
 import { AccountImports } from '../features/planner/AccountImports'
@@ -40,7 +40,12 @@ function StudentPlan({ user, handover }: { user: User; handover: Handover | null
   const location = useLocation()
   const navigate = useNavigate()
   const [incoming, setIncoming] = useState(handover)
-  const [rows, setRows] = useState<CloudPlan[]>([])
+  const [schedules, setSchedules] = useState<AccountSchedules | null>(null)
+  const rows = schedules?.rows ?? []
+  const optionsAvailable = !!schedules?.optionsAvailable
+  function setRows(change: (rows: CloudPlan[]) => CloudPlan[]) {
+    setSchedules(prev => prev && { ...prev, rows: change(prev.rows) })
+  }
   const [active, setActive] = useState(PRIMARY)
   const [draft, setDraft] = useState<PlannerState | null>(null)
   const [reset, setReset] = useState(0)
@@ -59,7 +64,7 @@ function StudentPlan({ user, handover }: { user: User; handover: Handover | null
   const [confirmation, setConfirmation] = useState<'discard' | 'save' | 'review' | null>(null)
   const confirmDiscard = confirmation === 'discard'
   const main = rows[0]
-  const extra = useMemo(() => rows.slice(1), [rows])
+  const extra = useMemo(() => schedules?.rows.slice(1) ?? [], [schedules])
   const selected = rows.find(r => r.id === active) ?? main
   const ready = load === 'ready' && profile.kind !== 'idle' && profile.kind !== 'loading' && profile.kind !== 'error'
 
@@ -68,8 +73,8 @@ function StudentPlan({ user, handover }: { user: User; handover: Handover | null
   }, [location.state, navigate])
   useEffect(() => {
     // The import panel consumes the in-memory handover once. Never persist it in browser history.
-    if (ready) setIncoming(null)
-  }, [ready])
+    if (ready && optionsAvailable) setIncoming(null)
+  }, [ready, optionsAvailable])
 
   function invalidateHistory() {
     historyTicket.current++
@@ -90,8 +95,8 @@ function StudentPlan({ user, handover }: { user: User; handover: Handover | null
     setLoad('loading')
     void fetchPlans(user.id).then(next => {
       if (cancelled) return
-      setRows(next)
-      setActive(id => next.some(row => row.id === id) ? id : PRIMARY)
+      setSchedules(next)
+      setActive(id => next.rows.some(row => row.id === id) ? id : PRIMARY)
       setDraft(null)
       setConflict(false)
       setFailure('')
@@ -100,7 +105,7 @@ function StudentPlan({ user, handover }: { user: User; handover: Handover | null
       setReset(n => n + 1)
       if (attempt) setNotice(m.refreshed)
     }).catch(err => {
-      if (!cancelled) setLoad(['PGRST205','42P01'].includes(err?.code) ? 'localOnly' : 'failed')
+      if (!cancelled) setLoad(err instanceof PrimaryPlanUnavailable ? 'localOnly' : 'failed')
     })
     return () => { cancelled = true }
   }, [user.id, attempt])
@@ -116,6 +121,7 @@ function StudentPlan({ user, handover }: { user: User; handover: Handover | null
   const title = extra.some(r => r.name.toLowerCase() === m.primary.toLowerCase()) ? m.primary + ' ★' : m.primary
   const plans = [{...main, name: title}, ...extra]
   const current = draft ?? selected.plan
+  const historyAvailable = selected.id === PRIMARY ? schedules?.primaryHistoryAvailable : schedules?.optionHistoryAvailable
   const activeName = selected.id === PRIMARY ? title : selected.name
   const removed = removedCourses(selected.plan, current)
   const locked = !!draft || busy || conflict
@@ -147,19 +153,19 @@ function StudentPlan({ user, handover }: { user: User; handover: Handover | null
   }
 
   async function importPlans(items: Candidate[]) {
-    if (locked || !items.length || items.length + extra.length > ACCOUNT_OPTION_LIMIT) return false
+    if (locked || !optionsAvailable || !items.length || items.length + extra.length > ACCOUNT_OPTION_LIMIT) return false
     return transaction(async () => {
       const inserted = await appendOptions(user.id, items.map(({name,plan,sourceKey}) => ({name,plan,source_key:sourceKey})))
       // Read back the server-assigned names and any concurrent imports. Keep the current selection.
       const fresh = await fetchPlans(user.id)
-      setRows(fresh)
-      switchTo(fresh.some(r => r.id === selected.id) ? selected.id : PRIMARY)
+      setSchedules(fresh)
+      switchTo(fresh.rows.some(r => r.id === selected.id) ? selected.id : PRIMARY)
       setNotice(m.imported(inserted.length) + (inserted.length ? ' ' + inserted.map(row => row.name).join(', ') : ''))
     })
   }
 
   function create(name:string, copy:boolean) {
-    if (locked) return
+    if (locked || !optionsAvailable) return
     const plan = copy ? current : {...current, terms:{}, program:'custom' as const}
     void transaction(async () => {
       const [added] = await appendOptions(user.id,[{name,plan,source_key:null}])
@@ -175,7 +181,7 @@ function StudentPlan({ user, handover }: { user: User; handover: Handover | null
   }
 
   function manage(name?:string) {
-    if (locked || selected.id === PRIMARY) return
+    if (locked || !optionsAvailable || selected.id === PRIMARY) return
     void transaction(async () => {
       if (name !== undefined) replace(await updatePlan(user.id,selected,{name}))
       else {
@@ -187,7 +193,7 @@ function StudentPlan({ user, handover }: { user: User; handover: Handover | null
   }
 
   async function loadHistory() {
-    if (busy || !selected.revision) return
+    if (!historyAvailable || busy || !selected.revision) return
     const ticket = ++historyTicket.current
     setHistoryStatus('loading')
     setVersions([])
@@ -205,7 +211,7 @@ function StudentPlan({ user, handover }: { user: User; handover: Handover | null
   }
 
   async function restore(target: PlanVersion) {
-    if (locked || historyStatus !== 'idle' || !versions.includes(target)) return false
+    if (!historyAvailable || locked || historyStatus !== 'idle' || !versions.includes(target)) return false
     const done = await transaction(async () => replace(await restorePlan(user.id,selected,target.revision)))
     if (!done) setHistoryStatus('restoreError')
     return done
@@ -225,8 +231,9 @@ function StudentPlan({ user, handover }: { user: User; handover: Handover | null
       {notice && <span role="status">{notice}</span>}
       {failure && <span role="alert">{failure}</span>}
     </div>
-    <AccountImports storageKey={guestKey(config.mode)} email={user.email ?? user.id} handover={incoming} failure={failure}
+    {optionsAvailable ? <AccountImports storageKey={guestKey(config.mode)} email={user.email ?? user.id} handover={incoming} failure={failure}
       primary={main.plan} options={extra} completed={completed} busy={busy} disabled={!!draft || conflict} onImport={importPlans} />
+      : <p className="banner banner-warn" role="status">{m.noOptions}</p>}
     {confirmation === 'review' && <ConflictReview owner={user.id} account={user.email ?? user.id} item={selected}
       name={activeName} current={current} onDismiss={() => setConfirmation(null)} />}
     {(confirmation === 'save' || confirmDiscard) && <Surface kind="confirm" title={confirmDiscard ? m.undo : m.confirm}
@@ -243,7 +250,7 @@ function StudentPlan({ user, handover }: { user: User; handover: Handover | null
         }}>{confirmDiscard ? m.undo : m.confirm}</button>
       </div>}>
       <div className="planner-account-change">
-        <p>{confirmDiscard ? m.undoHint : m.replaced}</p>
+        <p>{confirmDiscard ? m.undoHint : historyAvailable ? m.replaced : m.noHistory}</p>
         {!confirmDiscard && <PlanChanges current={selected.plan} target={current} />}
         {confirmDiscard && !conflict && <PlanChanges current={current} target={selected.plan} />}
         {confirmDiscard && conflict && <p>{m.stale}</p>}
@@ -252,7 +259,7 @@ function StudentPlan({ user, handover }: { user: User; handover: Handover | null
     <div inert={busy}>
       <PlannerWorkspace planName={activeName} state={current} resetId={reset} completedCourseIds={completed}
         onChange={next => { if (!writing.current) {setDraft(next);setNotice('');setFailure('')} }}
-        optionsBar={<>
+        optionsBar={optionsAvailable && <>
           <PlanOptionsBar plans={plans} activeId={selected.id} busy={locked} maxPlans={ACCOUNT_OPTION_LIMIT+1}
             protectedId={PRIMARY} onSwitch={id => {switchTo(id);setNotice('');setFailure('')}}
             onCreate={create} onDelete={() => manage()} onRename={manage}
@@ -260,12 +267,13 @@ function StudentPlan({ user, handover }: { user: User; handover: Handover | null
           <p className="planner-help planner-no-print">{m.hint}</p>
         </>}
         saveControl={<div className="plan-save">
-          <PlanHistory key={selected.id} mode="account" planName={activeName} account={user.email ?? user.id} current={current} revision={selected.revision} versions={versions}
+          {historyAvailable ? <PlanHistory key={selected.id} mode="account" planName={activeName} account={user.email ?? user.id} current={current} revision={selected.revision} versions={versions}
             blocked={blocked} onOpen={loadHistory} onRestore={restore} loading={historyStatus === 'loading'}
             error={historyStatus === 'historyError' || historyStatus === 'restoreError' ? m[historyStatus] : undefined} />
+            : <span role="status">{m.noHistory}</span>}
           <button type="button" disabled={busy || conflict || (!draft && !!selected.revision)}
             onClick={() => {
-              if (selected.revision && removed.length) setConfirmation('save')
+              if (selected.revision && (!historyAvailable || removed.length)) setConfirmation('save')
               else save()
             }}>{busy ? m.busy : t('plan.save')}</button>
           {draft && <button type="button" disabled={busy} onClick={() => setConfirmation('discard')}>{m.undo}</button>}
@@ -291,8 +299,8 @@ function ConflictReview({ owner, account, item, name, current, onDismiss }: {
   useEffect(() => {
     let active = true
     setLatest('loading')
-    void fetchPlans(owner).then(plans => {
-      if (active) setLatest(plans.find(row => row.id === item.id) ?? 'missing')
+    void fetchPlans(owner).then(({ rows, optionsAvailable }) => {
+      if (active) setLatest(item.id !== PRIMARY && !optionsAvailable ? 'failed' : rows.find(row => row.id === item.id) ?? 'missing')
     }).catch(() => { if (active) setLatest('failed') })
     return () => { active = false }
   }, [owner, item.id, attempt])
