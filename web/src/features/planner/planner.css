@@ -177,6 +177,14 @@
 .planner-board-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem .7rem; margin-bottom: .45rem; }
 .planner-indicator { min-height: 2.75rem; padding: .35rem .65rem; border: 1px solid #dbb980; border-radius: .6rem; color: var(--planner-warn); background: var(--planner-warn-bg); font-size: .84rem; font-weight: 650; }
 .planner-page .planner-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; margin-bottom: 1rem; }
+.planner-breadth { margin-bottom: 1rem; padding: .7rem .8rem; border: 1px solid var(--planner-line); border-radius: .72rem; background: white; }
+.planner-breadth h3 { display: flex; flex-wrap: wrap; gap: .25rem .5rem; justify-content: space-between; margin: 0 0 .5rem; color: var(--planner-navy); font-size: .92rem; }
+.planner-breadth h3 span { color: var(--planner-muted); font-size: .8rem; font-weight: 600; }
+.planner-breadth ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr)); gap: .45rem; margin: 0 0 .5rem; padding: 0; list-style: none; }
+.planner-breadth li { display: grid; align-content: start; justify-items: start; gap: .15rem; padding: .45rem .55rem; border-inline-start: 3px solid #b9822b; border-radius: .32rem; background: var(--planner-warn-bg); font-size: .8rem; line-height: 1.3; }
+.planner-breadth li[data-status='completed'] { border-color: #2f7d4f; background: #edf7f0; }
+.planner-breadth li[data-status='breadthPlanned'] { border-color: #83a9dc; background: #edf4ff; }
+.planner-breadth li button { min-height: 2.75rem; padding: .2rem .6rem; font-size: .8rem; }
 .planner-metrics > div { border: 1px solid var(--planner-line); border-radius: .72rem; background: white; padding: .55rem .7rem; }
 .planner-metrics dt { color: var(--planner-muted); font-size: .78rem; font-weight: 600; line-height: 1.3; }
 .planner-metrics dd { margin-top: .12rem; color: var(--planner-navy); font-size: 1.4rem; font-weight: 730; line-height: 1.2; }
@@ -194,6 +202,7 @@
 .planner-term > ul { display: grid; gap: .36rem; padding: .45rem; }
 .planner-course button { display: grid; gap: .1rem; width: 100%; text-align: start; padding: .43rem .48rem; color: var(--planner-ink); border: 1px solid #c8d9ec; border-radius: .55rem; background: #fff; min-height: 2.75rem; font-size: .78rem; line-height: 1.26; }
 .planner-course button:hover { border-color: var(--planner-blue); background: #f9fbff; }
+.planner-course-alert { margin: .2rem 0 0; padding: .28rem .4rem; border-inline-start: 3px solid #b9822b; border-radius: .32rem; color: var(--planner-warn); background: var(--planner-warn-bg); font-size: .73rem; line-height: 1.35; overflow-wrap: anywhere; }
 .planner-course-code { display: flex; width: 100%; gap: .3rem; align-items: baseline; justify-content: space-between; color: var(--planner-navy); }
 .planner-course-code strong { font-size: .875rem; }
 .planner-course-code span { color: var(--planner-muted); }
@@ -212,6 +221,10 @@
 .planner-issue { border-inline-start: 3px solid #b9822b; border-radius: .32rem; color: var(--planner-warn); background: var(--planner-warn-bg); font-size: .87rem; }
 .planner-issue span { display: block; font-size: .73rem; font-weight: 700; }
 .planner-issue[data-kind='manual'] { color: var(--planner-navy); background: #edf4ff; border-color: #83a9dc; }
+.planner-manual-issue { padding: .45rem .65rem 0; }
+.planner-manual-issue p { margin: 0; }
+.planner-issue-terms { display: flex; flex-wrap: wrap; gap: 0 .6rem; }
+.planner-issue-terms button { width: auto; padding-inline: 0; }
 .planner-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .planner-picker-course { font-weight: 650; color: var(--planner-navy); }
@@ -278,6 +291,6 @@
   .planner-term { min-height: 0; }
   .planner-term > header { flex-direction: row; }
   .planner-term > ul { grid-template-columns: minmax(0, 1fr); }
-  .planner-course, .planner-issue { break-inside: avoid; }
+  .planner-course, .planner-issue, .planner-breadth li { break-inside: avoid; }
   .planner-checks { margin-top: .7rem; padding: .6rem; }
 }

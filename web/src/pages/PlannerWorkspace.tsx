@@ -5,48 +5,44 @@ import { useLanguage } from '../i18n/LanguageContext'
 import { DatasetStatePanels } from '../features/market/useMarketBundle'
 import { useCourseCatalog } from '../features/profile/useCourseCatalog'
 import { PlannerPage } from '../features/planner/PlannerPage'
-import { canonicalCourseCode } from '../features/planner/model'
+import { resolveCourseCode } from '../features/planner/model'
 import type { Handover } from '../features/planner/planSync'
 import { useGuestPlan } from '../features/planner/useGuestPlan'
 import { GuestPlanControls } from '../features/planner/GuestPlanControls'
-import { COURSE_BY_ID } from '../features/planner/courseMap'
+import { catalog } from '../features/planner/comparisonModel'
 import { displayPlans, ExampleWorkspace, GuestOptions } from '../features/planner/PlanWorkspace'
 
 export function PublicPlanner() {
   const guest = useGuestPlan()
-  const { t, lang } = useLanguage()
+  const { lang } = useLanguage()
   const planName = displayPlans(guest, lang).find(plan => plan.id === guest.activeId)!.name
   const props = { state: guest.plan, onChange: guest.change, resetId: guest.resetId, planName }
   const { config } = useDataVersion()
-  const [params, setParams] = useSearchParams()
+  const [params] = useSearchParams()
   const saveControl = <GuestPlanControls guest={guest} planName={planName} />
   if (config.mode === 'demo' && params.get('example') === 'compare') return <ExampleWorkspace />
-  if (config.mode !== 'demo') return <PlannerWorkspace {...props} saveControl={saveControl} />
+  return <GuestOptions guest={guest} examples={config.mode === 'demo'}>{bar =>
+    <PlannerWorkspace {...props} optionsBar={bar} saveControl={saveControl} />
+  }</GuestOptions>
+}
 
-  const code = canonicalCourseCode(params.get('course') ?? '')
-  const requested = code && COURSE_BY_ID.has(code) ? code : null
+export function PlannerWorkspace(props: ComponentProps<typeof PlannerPage>) {
+  const { config } = useDataVersion()
+  const { t } = useLanguage()
+  const [params, setParams] = useSearchParams()
+  const requested = resolveCourseCode(params.get('course') ?? '', catalog)
   function clearRequest() {
     if (!requested) return
     const next = new URLSearchParams(params)
     next.delete('course')
     setParams(next, { replace: true })
   }
-  return <>
-    <Link className="planner-back" to="/courses">‹ {t('nav.courses')}</Link>
-    <GuestOptions guest={guest} examples>{bar =>
-      <PlannerPage {...props} optionsBar={bar} saveControl={saveControl} demoMap requestedCourse={requested} onRequestHandled={clearRequest} />
-    }</GuestOptions>
-  </>
-}
-
-export function PlannerWorkspace(props: ComponentProps<typeof PlannerPage>) {
-  const { config } = useDataVersion()
-  const { t } = useLanguage()
+  const request = { requestedCourse: requested, onRequestHandled: clearRequest }
   if (config.mode === 'demo') return <>
     <Link className="planner-back" to="/courses">‹ {t('nav.courses')}</Link>
-    <PlannerPage {...props} demoMap />
+    <PlannerPage {...props} {...request} demoMap />
   </>
-  return <BundlePlanner {...props} />
+  return <BundlePlanner {...props} {...request} />
 }
 
 function BundlePlanner(props: ComponentProps<typeof PlannerPage>) {

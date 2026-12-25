@@ -67,6 +67,16 @@ it('keeps the chosen path and checked target across wide and compact renderings'
 it('limits the skill combinations preview and offers the searchable list separately', () => {
   const html = renderToStaticMarkup(createElement(SkillCombinations, { bundle, filter: EMPTY_FILTER }))
   expect(html.match(/scope="row"/g)).toHaveLength(5)
+  expect(html).toContain('aria-expanded="false"')
+  expect(html).not.toMatch(/<td>1\//)
   expect(html).toContain('查看全部组合')
   expect(html).toContain('aria-haspopup="dialog"')
+})
+
+it('does not mistake an isolated skill pair for a recurring combination', () => {
+  const html = renderToStaticMarkup(createElement(SkillCombinations, {
+    bundle: { ...bundle, market_jobs: bundle.market_jobs.slice(0, 1) }, filter: EMPTY_FILTER,
+  }))
+  expect(html).toContain('market.noRepeatedPairs')
+  expect(html).not.toContain('<table')
 })

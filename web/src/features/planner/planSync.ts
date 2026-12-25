@@ -19,6 +19,18 @@ export function visibleGuest(read: GuestRead, route?: Handover | null): ImportSo
   return { set, raw: read.raw, file: false }
 }
 
+// Only continue an explicit, current login handover in an empty workspace.
+// Multiple plans and existing schedules use the add-only import preview.
+export function firstPlanDraft(read: GuestRead, route: Handover | null, rows: readonly CloudPlan[] | null) {
+  if (!route) return null
+  // A missing main table supports tab-only drafts, never an account write.
+  if (rows && (rows.length !== 1 || rows[0].id !== PRIMARY || rows[0].revision !== 0)) return null
+  const set = visibleGuest(read, route)?.set
+  if (!set || set.plans.length !== 1 || set.plans[0].id !== set.activeId) return null
+  const plan = parsePlannerState(set.plans[0].plan)
+  return plan && (plan.completed.length || plannedCodes(plan).length) ? plan : null
+}
+
 // Portable transfers omit local history, account details, timestamps and storage preferences.
 export function encodePlans(set: PlanSet): string {
   return JSON.stringify({ format: 'utsc-plans', version: 1, activeId: set.activeId,
