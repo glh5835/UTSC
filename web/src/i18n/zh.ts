@@ -148,6 +148,7 @@ const zh: Dictionary = {
   "resources.anyLevel": "所有难度",
   "resources.noMatches": "没有符合筛选条件的资源。",
   "market.combos": "技能组合",
+  "market.noRepeatedPairs": "没有在两份或更多岗位描述中同时出现的技能组合。",
   "market.pair": "共同提及的技能",
   "market.noneMentioned": "这些岗位描述中没有相关提及。",
   "market.distributionKey": "可分析岗位数 / 岗位总数",

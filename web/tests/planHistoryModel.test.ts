@@ -8,6 +8,13 @@ const plan: PlannerState = {
 }
 
 describe('historical plan preview', () => {
+  it('distinguishes a hand-placed course from a template placement in the same term', () => {
+    const manual = { ...plan, program: 'math-major' as const }
+    const automatic = { ...manual, prefilled: ['MATA22H3'] }
+    expect(comparePlans(manual, automatic).settingsChanged).toBe(true)
+    expect(comparePlans(manual, { ...manual, prefilled: [] }).settingsChanged).toBe(false)
+  })
+
   it('compares old to target with explicit additions, removals, moves and completion changes', () => {
     const target: PlannerState = { ...plan, completed: ['MATA22H3'], terms: { '3-fall': ['MATB41H3', 'CSCA08H3'] } }
     expect(comparePlans(plan, target)).toEqual({

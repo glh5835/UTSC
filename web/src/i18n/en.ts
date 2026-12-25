@@ -147,6 +147,7 @@ const en = {
   "resources.anyLevel": "All levels",
   "resources.noMatches": "No resources match these filters.",
   "market.combos": "Skill combinations",
+  "market.noRepeatedPairs": "No skill combination appears in at least two job descriptions.",
   "market.pair": "Skills mentioned together",
   "market.noneMentioned": "No mentions in these descriptions.",
   "market.distributionKey": "Analyzable / total postings",

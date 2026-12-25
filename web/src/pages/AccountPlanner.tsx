@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import { useAuth } from '../auth/AuthContext'
@@ -6,7 +6,8 @@ import { useProfile } from '../auth/useProfile'
 import { useDataVersion } from '../data/DataVersionContext'
 import { useLanguage } from '../i18n/LanguageContext'
 import { createPlannerState, completedCourseCodes, removeCourse, type PlannerState } from '../features/planner/model'
-import { guestKey, encodeBackup } from '../features/planner/guestPlanStorage'
+import { clearAccountDraft, readAccountDraft, readSelectedAccountPlan, settleAccountSave, storeAccountDraft, storeSelectedAccountPlan } from '../features/planner/draft'
+import { guestKey, encodeBackup, readGuest } from '../features/planner/guestPlanStorage'
 import { Surface } from '../components/Surface'
 import { PlanChanges } from '../features/planner/PlanChanges'
 import { downloadPlans } from '../features/planner/downloadPlans'
@@ -15,7 +16,7 @@ import { removedCourses } from '../features/planner/guestTransfer'
 import { GuestPlanner, PlannerWorkspace } from './PlannerWorkspace'
 import { PlanHistory } from '../features/planner/PlanHistory'
 import type { PlanVersion } from '../features/planner/planHistoryModel'
-import { ACCOUNT_OPTION_LIMIT, PRIMARY, type Candidate, type CloudPlan, type Handover } from '../features/planner/planSync'
+import { ACCOUNT_OPTION_LIMIT, PRIMARY, firstPlanDraft, type Candidate, type CloudPlan, type Handover } from '../features/planner/planSync'
 import { fetchPlans, appendOptions, updatePlan, removeOption, fetchVersions, restorePlan, PlanConflict, PrimaryPlanUnavailable, type AccountSchedules } from '../features/planner/cloudPlanStore'
 import { PlanOptionsBar } from '../features/planner/PlanOptionsBar'
 import { PlanComparison, type ComparePreferences } from '../features/planner/PlanComparison'
@@ -32,6 +33,8 @@ export function AccountPlanner({ onHandover, handover }: {
   return <StudentPlan key={phase.user.id} user={phase.user} handover={handover} />
 }
 
+type PlanWrite = 'save' | 'manage'
+
 function StudentPlan({ user, handover }: { user: User; handover: Handover | null }) {
   const { t, lang } = useLanguage()
   const m = messages[lang]
@@ -46,12 +49,19 @@ function StudentPlan({ user, handover }: { user: User; handover: Handover | null
   function setRows(change: (rows: CloudPlan[]) => CloudPlan[]) {
     setSchedules(prev => prev && { ...prev, rows: change(prev.rows) })
   }
-  const [active, setActive] = useState(PRIMARY)
-  const [draft, setDraft] = useState<PlannerState | null>(null)
+  const [active, setActive] = useState(() => readSelectedAccountPlan(user.id) ?? PRIMARY)
+  const selectedTarget = useRef<CloudPlan | null>(null)
+  const [draft, setDraftState] = useState<PlannerState | null>(null)
+  const latestDraft = useRef<PlannerState | null>(null)
+  function setDraft(next: PlannerState | null) {
+    latestDraft.current = next
+    setDraftState(next)
+  }
   const [reset, setReset] = useState(0)
   const [load, setLoad] = useState<'loading'|'ready'|'failed'|'localOnly'>('loading')
   const [attempt, setAttempt] = useState(0)
-  const [busy, setBusy] = useState(false)
+  const [operation, setOperation] = useState<PlanWrite | null>(null)
+  const busy = operation !== null
   const [conflict, setConflict] = useState(false)
   const [notice, setNotice] = useState('')
   const [failure, setFailure] = useState('')
@@ -60,7 +70,8 @@ function StudentPlan({ user, handover }: { user: User; handover: Handover | null
   const [versions, setVersions] = useState<PlanVersion[]>([])
   const [historyStatus, setHistoryStatus] = useState<'idle'|'loading'|'historyError'|'restoreError'>('idle')
   const historyTicket = useRef(0)
-  const writing = useRef(false)
+  const writing = useRef<PlanWrite | null>(null)
+  const mounted = useRef(false)
   const [confirmation, setConfirmation] = useState<'discard' | 'save' | 'review' | null>(null)
   const confirmDiscard = confirmation === 'discard'
   const main = rows[0]
@@ -68,6 +79,10 @@ function StudentPlan({ user, handover }: { user: User; handover: Handover | null
   const selected = rows.find(r => r.id === active) ?? main
   const ready = load === 'ready' && profile.kind !== 'idle' && profile.kind !== 'loading' && profile.kind !== 'error'
 
+  useLayoutEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
   useEffect(() => {
     if (location.state?.planOwner) navigate('/planner', { replace:true, state:null })
   }, [location.state, navigate])
@@ -81,13 +96,25 @@ function StudentPlan({ user, handover }: { user: User; handover: Handover | null
     setVersions([])
     setHistoryStatus('idle')
   }
-  function switchTo(id: string) {
+  function switchTo(row: CloudPlan, rememberSelection = true) {
+    if (!mounted.current) return
     invalidateHistory()
-    setActive(id)
+    selectedTarget.current = row
+    setActive(row.id)
+    if (rememberSelection) storeSelectedAccountPlan(user.id, row.id)
     setConfirmation(null)
-    setDraft(null)
+    setDraft(readAccountDraft(user.id, row.id, row.revision))
     setConflict(false)
     setReset(n => n + 1)
+  }
+
+  function continueGuestPlan(rows: CloudPlan[] | null) {
+    if (!incoming || latestDraft.current) return
+    const guest = firstPlanDraft(readGuest(guestKey(config.mode)), incoming, rows)
+    if (!guest) return
+    setIncoming(null)
+    storeAccountDraft(user.id, PRIMARY, rows ? 0 : 'local', guest)
+    setDraft(guest)
   }
 
   useEffect(() => {
@@ -96,16 +123,18 @@ function StudentPlan({ user, handover }: { user: User; handover: Handover | null
     void fetchPlans(user.id).then(next => {
       if (cancelled) return
       setSchedules(next)
-      setActive(id => next.rows.some(row => row.id === id) ? id : PRIMARY)
-      setDraft(null)
-      setConflict(false)
+      switchTo(next.rows.find(row => row.id === active) ?? next.rows[0], false)
+      continueGuestPlan(next.rows)
       setFailure('')
-      invalidateHistory()
       setLoad('ready')
-      setReset(n => n + 1)
       if (attempt) setNotice(m.refreshed)
     }).catch(err => {
-      if (!cancelled) setLoad(err instanceof PrimaryPlanUnavailable ? 'localOnly' : 'failed')
+      if (cancelled) return
+      if (err instanceof PrimaryPlanUnavailable) {
+        setDraft(readAccountDraft(user.id, PRIMARY, 'local'))
+        continueGuestPlan(null)
+        setLoad('localOnly')
+      } else setLoad('failed')
     })
     return () => { cancelled = true }
   }, [user.id, attempt])
@@ -115,7 +144,10 @@ function StudentPlan({ user, handover }: { user: User; handover: Handover | null
     {t('plan.loadFailed')} <button type="button" onClick={() => profile.kind === 'error' ? window.location.reload() : setAttempt(n => n+1)}>{t('sample.retry')}</button>
   </div>
   const completed = profile.data.completed_course_ids
-  if (load === 'localOnly') return <PlannerWorkspace state={draft ?? createPlannerState()} onChange={setDraft}
+  if (load === 'localOnly') return <PlannerWorkspace state={draft ?? createPlannerState()} onChange={next => {
+    storeAccountDraft(user.id, PRIMARY, 'local', next)
+    setDraft(next)
+  }}
     completedCourseIds={completed} saveControl={<span role="alert">{m.missing}</span>} />
 
   const title = extra.some(r => r.name.toLowerCase() === m.primary.toLowerCase()) ? m.primary + ' ★' : m.primary
@@ -127,10 +159,10 @@ function StudentPlan({ user, handover }: { user: User; handover: Handover | null
   const locked = !!draft || busy || conflict
   const blocked = conflict ? 'conflict' : busy ? 'busy' : draft ? 'unsaved' : undefined
 
-  async function transaction(action: () => Promise<void>) {
+  async function transaction(action: () => Promise<void>, kind: PlanWrite = 'manage') {
     if (writing.current || conflict) return false
-    writing.current = true
-    setBusy(true)
+    writing.current = kind
+    setOperation(kind)
     setNotice('')
     setFailure('')
     try {
@@ -142,14 +174,14 @@ function StudentPlan({ user, handover }: { user: User; handover: Handover | null
       else setFailure(code === 'P0001' ? m.limit : code === '23505' ? m.duplicate : m.fail)
       return false
     } finally {
-      writing.current = false
-      setBusy(false)
+      writing.current = null
+      setOperation(null)
     }
   }
 
   function replace(row: CloudPlan) {
     setRows(list => list.map(item => item.id === row.id ? row : item))
-    switchTo(row.id)
+    switchTo(row)
   }
 
   async function importPlans(items: Candidate[]) {
@@ -159,25 +191,34 @@ function StudentPlan({ user, handover }: { user: User; handover: Handover | null
       // Read back the server-assigned names and any concurrent imports. Keep the current selection.
       const fresh = await fetchPlans(user.id)
       setSchedules(fresh)
-      switchTo(fresh.rows.some(r => r.id === selected.id) ? selected.id : PRIMARY)
+      switchTo(fresh.rows.find(row => row.id === selected.id) ?? fresh.rows[0])
       setNotice(m.imported(inserted.length) + (inserted.length ? ' ' + inserted.map(row => row.name).join(', ') : ''))
     })
   }
 
   function create(name:string, copy:boolean) {
     if (locked || !optionsAvailable) return
-    const plan = copy ? current : {...current, terms:{}, program:'custom' as const}
+    const plan = copy ? current : {...current, terms:{}, program:'custom' as const, prefilled: undefined}
     void transaction(async () => {
       const [added] = await appendOptions(user.id,[{name,plan,source_key:null}])
       if (!added) throw new PlanConflict()
       setRows(list => [...list,added])
-      switchTo(added.id)
+      switchTo(added)
     })
   }
 
   function save() {
     if (!draft && selected.revision) return
-    void transaction(async () => replace(await updatePlan(user.id,selected,{plan:current})))
+    void transaction(async () => {
+      invalidateHistory()
+      const row = await updatePlan(user.id, selected, { plan: current })
+      settleAccountSave(user.id, selected.id, selected.revision, row.revision, current)
+      if (!mounted.current) return
+      selectedTarget.current = row
+      setRows(list => list.map(item => item.id === row.id ? row : item))
+      // The in-memory edit is authoritative even when session storage is full.
+      if (latestDraft.current === current) setDraft(null)
+    }, 'save')
   }
 
   function manage(name?:string) {
@@ -187,7 +228,7 @@ function StudentPlan({ user, handover }: { user: User; handover: Handover | null
       else {
         await removeOption(user.id,selected)
         setRows(list => list.filter(item => item.id !== selected.id))
-        switchTo(PRIMARY)
+        switchTo(main)
       }
     })
   }
@@ -222,7 +263,7 @@ function StudentPlan({ user, handover }: { user: User; handover: Handover | null
       const all = completedCourseCodes(item.plan, completed)
       return {...item,plan:{...all.reduce(removeCourse,item.plan),completed:all}}
     })}
-    onEdit={id => { switchTo(id); setComparing(false); window.scrollTo(0,0) }} />
+    onEdit={id => { switchTo(rows.find(row => row.id === id) ?? main); setComparing(false); window.scrollTo(0,0) }} />
 
   return <>
     <div className="plan-save">
@@ -244,8 +285,9 @@ function StudentPlan({ user, handover }: { user: User; handover: Handover | null
         <button type="button" className="planner-button planner-primary" disabled={busy} onClick={() => {
           setConfirmation(null)
           if (confirmDiscard) {
+            clearAccountDraft(user.id, selected.id, selected.revision)
             if (conflict) setAttempt(n => n+1)
-            else switchTo(selected.id)
+            else switchTo(selected)
           } else save()
         }}>{confirmDiscard ? m.undo : m.confirm}</button>
       </div>}>
@@ -256,12 +298,25 @@ function StudentPlan({ user, handover }: { user: User; handover: Handover | null
         {confirmDiscard && conflict && <p>{m.stale}</p>}
       </div>
     </Surface>}
-    <div inert={busy}>
+    <div inert={operation === 'manage'}>
       <PlannerWorkspace planName={activeName} state={current} resetId={reset} completedCourseIds={completed}
-        onChange={next => { if (!writing.current) {setDraft(next);setNotice('');setFailure('')} }}
+        onChange={next => {
+          const target = selectedTarget.current
+          if (writing.current === 'manage' || !target || target.id !== selected.id) return
+          storeAccountDraft(user.id, target.id, target.revision, next)
+          setDraft(next)
+          setNotice('')
+          setFailure('')
+        }}
         optionsBar={optionsAvailable && <>
           <PlanOptionsBar plans={plans} activeId={selected.id} busy={locked} maxPlans={ACCOUNT_OPTION_LIMIT+1}
-            protectedId={PRIMARY} onSwitch={id => {switchTo(id);setNotice('');setFailure('')}}
+            protectedId={PRIMARY} onSwitch={id => {
+              const row = rows.find(item => item.id === id)
+              if (locked || !row) return
+              switchTo(row)
+              setNotice('')
+              setFailure('')
+            }}
             onCreate={create} onDelete={() => manage()} onRename={manage}
             onCompare={() => { setComparing(true); window.scrollTo(0,0) }} />
           <p className="planner-help planner-no-print">{m.hint}</p>

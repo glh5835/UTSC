@@ -1,9 +1,9 @@
 import { COURSE_BY_ID, type CourseMapping } from './courseMap'
-import { buildPlannerCatalog, evaluatePlan, planTerms, type PlannerTerm } from './model'
+import { BREADTH_CREDITS, breadthProgress, buildPlannerCatalog, evaluatePlan, planTerms, type PlannerTerm } from './model'
 import type { NamedPlan } from './planOptions'
-import { SAMPLE_COURSES, SAMPLE_RULES } from './sampleData'
+import { PLANNER_COURSES, PLANNER_RULES } from './sampleData'
 
-export const catalog = buildPlannerCatalog([], SAMPLE_COURSES, true)
+export const catalog = buildPlannerCatalog([], PLANNER_COURSES, false)
 const seasonOrder = { winter: 0, summer: 1, fall: 2 }
 const termKey = (term: PlannerTerm) => term.calendarYear * 3 + seasonOrder[term.season]
 const distinct = (values: string[]) => [...new Set(values)]
@@ -54,8 +54,13 @@ export function summarize({ id, name, plan }: NamedPlan) {
   const topics = [...sources.keys()]
   const tools = distinct(codes.flatMap(code => COURSE_BY_ID.get(code)?.calendar ?? []))
   const reported = distinct(codes.flatMap(code => COURSE_BY_ID.get(code)?.review ?? [])).filter(tool => !tools.includes(tool))
-  const issues = evaluatePlan(plan, catalog, SAMPLE_RULES)
-  return { id, name, plan, terms, calendar, scheduled, codes, topics, sources, tools, reported, issues }
+  const issues = evaluatePlan(plan, catalog, PLANNER_RULES)
+  const progress = breadthProgress(plan.completed, codes, catalog)
+  const breadth = {
+    done: progress.filter(row => row.completed >= BREADTH_CREDITS).length,
+    count: progress.filter(row => row.completed + row.planned >= BREADTH_CREDITS).length,
+  }
+  return { id, name, plan, terms, calendar, scheduled, codes, topics, sources, tools, reported, issues, breadth }
 }
 
 export type ComparisonColumn = ReturnType<typeof summarize>

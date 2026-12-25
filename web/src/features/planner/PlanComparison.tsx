@@ -119,6 +119,9 @@ export function PlanComparison({ plans, activeId, onEdit, preferences, remember 
             <tr><th scope="row">{m.scheduled}</th>
               {columns.map(col => <td key={col.id}><strong>{col.codes.length}</strong> <span className="pc-credit">{credit(col.codes)}</span></td>)}
             </tr>
+            <tr><th scope="row">{p.breadth}</th>
+              {columns.map(col => <td key={col.id}>{t('breadthCount', col.breadth)}</td>)}
+            </tr>
             {summary.map(({ key, label }) => <tr key={key}>
               <th scope="row">{label}</th>
               {columns.map(col => {

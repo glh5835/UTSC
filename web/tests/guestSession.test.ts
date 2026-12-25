@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createGuestSession } from '../src/features/planner/guestSession'
+import { readGuestDraft, storeGuestDraft } from '../src/features/planner/draft'
 import { guestKey, readGuest, decodeBackup, encodeBackup } from '../src/features/planner/guestPlanStorage'
 import { createPlannerState, placeCourse } from '../src/features/planner/model'
 
@@ -25,6 +26,27 @@ describe('guest autosave session', () => {
     } })
   })
   afterEach(() => vi.unstubAllGlobals())
+
+  it('recovers a tab-only plan without reviving a cleared plan or overwriting a newer browser copy', async () => {
+    const tab = new Map<string, string>()
+    vi.stubGlobal('sessionStorage', {
+      getItem: (k: string) => tab.get(k) ?? null,
+      setItem: (k: string, v: string) => tab.set(k, v),
+      removeItem: (k: string) => tab.delete(k),
+    })
+    storeGuestDraft(plan)
+    const session = open()
+    expect(session.getSnapshot().plan).toEqual(plan)
+    expect(data.size).toBe(0)
+    session.change(next)
+    await finish()
+    expect(readGuestDraft()).toBeNull()
+    storeGuestDraft(plan)
+    expect(open().getSnapshot().plan).toEqual(next)
+    session.clear()
+    await finish()
+    expect(open().getSnapshot().plan.terms).toEqual({})
+  })
 
   it('restores the last edit after a burst, without writing on open or on remount', async () => {
     const a = open()
