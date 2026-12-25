@@ -10,7 +10,7 @@ import {
   placeCourse, planTerms, removeCourse, totalCredits,
   type PlannerCourse, type PlannerIssue, type PlannerProgram, type PlannerRuleSet, type PlannerState, type PlannerTerm,
 } from './model'
-import { CALENDAR_LINK, DEGREE_EXPLORER_LINK, SAMPLE_COURSES, SAMPLE_PROGRAMS, SAMPLE_RULES, TIMETABLE_LINK } from './sampleData'
+import { CALENDAR_LINK, DEGREE_EXPLORER_LINK, SAMPLE_COURSES, SAMPLE_PROGRAMS, PLANNER_RULES, TIMETABLE_LINK } from './sampleData'
 import './planner.css'
 
 interface PlannerPageProps {
@@ -30,10 +30,11 @@ const EMPTY_COURSES: readonly Course[] = []
 const EMPTY_SKILLS: readonly Skill[] = []
 const EMPTY_CODES: readonly string[] = []
 const PAGE_SIZE = 7
+const ORDER_ISSUES = new Set<PlannerIssue['kind']>(['prerequisite', 'prerequisite-order', 'corequisite', 'exclusion', 'order'])
 
 export function PlannerPage({
   state, onChange, courses = EMPTY_COURSES, skills = EMPTY_SKILLS, catalogIsSample = true,
-  completedCourseIds = EMPTY_CODES, saveControl, rules = SAMPLE_RULES,
+  completedCourseIds = EMPTY_CODES, saveControl, rules = PLANNER_RULES,
 }: PlannerPageProps) {
   const { lang } = useLanguage()
   const messages: PlannerMessages = { en, fr, zh }[lang]
@@ -66,6 +67,16 @@ export function PlannerPage({
   const calendarYears = catalogIsSample ? [] : [...new Set(courses.map(course => course.calendar_year))].sort()
   const skillLabels = useMemo(() => new Map(skills.map(skill => [skill.skill_id, skill.label])), [skills])
   const issues = useMemo(() => evaluatePlan(state, catalog, rules, completedCourseIds), [state, catalog, rules, completedCourseIds])
+  const conflicts = issues.filter(issue => issue.kind !== 'manual')
+  // Most courses share the same GPA and program check, so courses are listed once per check.
+  const manualChecks = new Map<string, { issue: Extract<PlannerIssue, { kind: 'manual' }>; courses: string[] }>()
+  for (const issue of issues) {
+    if (issue.kind !== 'manual') continue
+    const entry = manualChecks.get(issue.checks.join()) ?? { issue, courses: [] }
+    entry.courses.push(issue.course)
+    manualChecks.set(issue.checks.join(), entry)
+  }
+  const attention = conflicts.length + manualChecks.size
   const terms = planTerms(state)
   const profileCompleted = new Set(completedCourseCodes({ ...state, completed: [] }, completedCourseIds))
   const completed = completedCourseCodes(state, completedCourseIds)
@@ -146,6 +157,23 @@ export function PlannerPage({
     checks.current?.focus({ preventScroll: true })
   }
 
+  function clearPlan() {
+    if (!window.confirm(t('clearConfirm'))) return
+    onChange({ ...state, program: 'custom', terms: {} })
+    setLastEdit(null)
+  }
+
+  function requirementText(id: string) {
+    const rule = rules.courseRules[id]
+    if (!rule) return t('noPrerequisiteData')
+    const either = new Intl.ListFormat(lang, { type: 'disjunction' })
+    const list = (groups: readonly (readonly string[])[]) => groups.map(group => either.format(group)).join(' + ')
+    return [
+      rule.prerequisites?.length ? t('requires', { related: list(rule.prerequisites) }) : t('noCoursePrerequisite'),
+      rule.corequisites?.length ? t('requiresTogether', { related: list(rule.corequisites) }) : '',
+    ].filter(Boolean).join(' ')
+  }
+
   function termLabel(term: PlannerTerm) {
     return t('termChoice', { year: term.year, term: `${t(term.season)} ${term.calendarYear}` })
   }
@@ -168,7 +196,7 @@ export function PlannerPage({
       const labels = issue.checks.map(check => t(check === 'program' ? 'programStatus' : check))
       return t(issue.kind, { course: issue.course, checks: new Intl.ListFormat(lang).format(labels) })
     }
-    return t(issue.kind, { course: issue.course, related: new Intl.ListFormat(lang, { type: issue.kind === 'prerequisite' || issue.kind === 'prerequisite-order' ? 'disjunction' : 'conjunction' }).format(issue.related) })
+    return t(issue.kind, { course: issue.course, related: new Intl.ListFormat(lang, { type: issue.kind === 'prerequisite' || issue.kind === 'prerequisite-order' || issue.kind === 'corequisite' ? 'disjunction' : 'conjunction' }).format(issue.related) })
   }
 
   return (
@@ -178,6 +206,7 @@ export function PlannerPage({
           <div><h1>{t('title')}</h1><p>{t('intro')}</p></div>
           <div className="planner-toolbar planner-no-print">
             {saveControl}
+            {scheduled.size > 0 && <button className="planner-button" type="button" onClick={clearPlan}>{t('clear')}</button>}
             <button className="planner-button" type="button" onClick={() => window.print()}>{t('print')}</button>
           </div>
         </div>
@@ -291,7 +320,7 @@ export function PlannerPage({
         <div className="planner-board">
           <div className="planner-board-heading">
             <h2>{t('plan')}</h2>
-            <button className="planner-indicator planner-no-print" type="button" onClick={showChecks}>{issues.length ? t('attention', { count: issues.length }) : t('issues')}</button>
+            <button className="planner-indicator planner-no-print" type="button" onClick={showChecks}>{attention ? t('attention', { count: attention }) : t('issues')}</button>
           </div>
           <dl className="planner-metrics">
             <div><dt>{t('plannedLabel')}</dt><dd>{credits.format(totalCredits([...scheduled.keys()], catalog))}</dd></div>
@@ -335,6 +364,8 @@ export function PlannerPage({
                             <span>{course?.title ?? t('unknownTitle')}</span>{skillText(course)}
                             {course?.sample && <span className="planner-sample">{t('sample')}</span>}
                           </button>
+                          {issues.filter(issue => ORDER_ISSUES.has(issue.kind) && 'course' in issue && issue.course === id)
+                            .map((issue, index) => <p className="planner-course-alert" key={`${issue.kind}-${index}`}>{issueText(issue)}</p>)}
                         </li>
                       })}
                     </ul> : <p>{t('emptyTerm')}</p>}
@@ -346,13 +377,16 @@ export function PlannerPage({
 
           <section className="planner-checks" ref={checks} tabIndex={-1} aria-labelledby="planner-checks-title">
             <h2 id="planner-checks-title">{t('issues')}</h2>
-            <p>{rules === SAMPLE_RULES && t('ruleScope')} {rules.calendarYear && t('ruleYear', { year: rules.calendarYear })}</p>
+            <p>{rules === PLANNER_RULES && t('ruleScope')} {rules.calendarYear && t('ruleYear', { year: rules.calendarYear })}</p>
             <p>{t('creditNote')}</p>
             <p>{t('manualNote')}</p>
             {completed.some(code => !catalog.has(code)) && <p>{t('uncatalogued')}</p>}
-            {issues.length ? <ul>
-              {issues.map((issue, index) => <li className="planner-issue" data-kind={issue.kind} key={`${issue.kind}-${issue.term}-${index}`}>
+            {attention ? <ul>
+              {conflicts.map((issue, index) => <li className="planner-issue" data-kind={issue.kind} key={`${issue.kind}-${issue.term}-${index}`}>
                 <span>{termLabel(terms.find(term => term.id === issue.term)!)}</span><p>{issueText(issue)}</p>
+              </li>)}
+              {[...manualChecks.values()].map(({ issue, courses: ids }) => <li className="planner-issue" data-kind="manual" key={issue.checks.join()}>
+                <p>{issueText({ ...issue, course: new Intl.ListFormat(lang).format(ids) })}</p>
               </li>)}
             </ul> : <p className="planner-check-state">{t('noIssues')}</p>}
           </section>
@@ -370,6 +404,7 @@ export function PlannerPage({
             {selected.officialUrl && <a href={selected.officialUrl} target="_blank" rel="noreferrer">{t('info')}</a>}
             {selected.sample && <span className="planner-sample">{t('sample')}</span>}
           </p>}
+          <p className="planner-help">{requirementText(pickedCourse)}</p>
           {selected?.prerequisiteNote && <p className="planner-help">{selected.prerequisiteNote}</p>}
           <div className="planner-picker-years">
             {Array.from({ length: state.years }, (_, index) => (

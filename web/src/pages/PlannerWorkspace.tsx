@@ -6,6 +6,7 @@ import { DatasetStatePanels } from '../features/market/useMarketBundle'
 import { useCourseCatalog } from '../features/profile/useCourseCatalog'
 import { PlannerPage } from '../features/planner/PlannerPage'
 import { createPlannerState, type PlannerState } from '../features/planner/model'
+import { readGuestDraft, storeGuestDraft } from '../features/planner/draft'
 
 export function PlannerWorkspace(props: ComponentProps<typeof PlannerPage>) {
   const { config } = useDataVersion()
@@ -24,8 +25,8 @@ export function PlannerWorkspace(props: ComponentProps<typeof PlannerPage>) {
 
 export function GuestPlanner({ onHandover }: { onHandover?: (draft: PlannerState) => void }) {
   const { t } = useLanguage()
-  const [state, setState] = useState(createPlannerState)
-  return <PlannerWorkspace state={state} onChange={setState} saveControl={
+  const [state, setState] = useState(() => readGuestDraft() ?? createPlannerState())
+  return <PlannerWorkspace state={state} onChange={next => { setState(next); storeGuestDraft(next) }} saveControl={
     <div className="plan-save">
       <span>{t('plan.guest')}</span>
       {onHandover && <Link to="/account" state={{ fromPlanner: true }}

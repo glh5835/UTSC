@@ -186,6 +186,7 @@
 .planner-term > ul { display: grid; gap: .36rem; padding: .45rem; }
 .planner-course button { display: grid; gap: .1rem; width: 100%; text-align: start; padding: .43rem .48rem; color: var(--planner-ink); border: 1px solid #c8d9ec; border-radius: .55rem; background: #fff; min-height: 2.75rem; font-size: .78rem; line-height: 1.26; }
 .planner-course button:hover { border-color: var(--planner-blue); background: #f9fbff; }
+.planner-course-alert { margin: .2rem 0 0; padding: .28rem .4rem; border-inline-start: 3px solid #b9822b; border-radius: .32rem; color: var(--planner-warn); background: var(--planner-warn-bg); font-size: .73rem; line-height: 1.35; overflow-wrap: anywhere; }
 .planner-course-code { display: flex; width: 100%; gap: .3rem; align-items: baseline; justify-content: space-between; color: var(--planner-navy); }
 .planner-course-code strong { font-size: .875rem; }
 .planner-course-code span { color: var(--planner-muted); }

@@ -4,7 +4,7 @@ import {
   applyProgram, buildPlannerCatalog, completedCourseCodes, createPlannerState, evaluatePlan, importCompletedCourses,
   parsePlannerState, placeCourse, planTerms, removeCourse, totalCredits, type PlannerRuleSet,
 } from '../src/features/planner/model'
-import { SAMPLE_COURSES, SAMPLE_PROGRAMS, SAMPLE_RULES } from '../src/features/planner/sampleData'
+import { SAMPLE_COURSES, SAMPLE_PROGRAMS, PLANNER_RULES } from '../src/features/planner/sampleData'
 
 const catalog = buildPlannerCatalog([], SAMPLE_COURSES, true)
 const plan = () => createPlannerState(new Date(2026, 11, 23))
@@ -59,10 +59,20 @@ describe('planner editing and persistence', () => {
     const edited = placeCourse(removeCourse(specialist, 'CSCA08H3'), 'MATA31H3', '1-summer')
     const math = applyProgram(edited, 'math-major', SAMPLE_PROGRAMS['math-major'], ['csca48'], SAMPLE_PROGRAMS['cs-specialist'])
     expect(math.terms['1-summer']).toContain('MATA31H3')
-    expect(math.terms['1-fall']).toBeUndefined()
+    expect(math.terms['1-fall']).toEqual(['CSCA67H3'])
     expect(math.terms['2-fall']).toContain('MATB41H3')
     const minor = applyProgram(edited, 'cs-minor', SAMPLE_PROGRAMS['cs-minor'], ['csca48'], SAMPLE_PROGRAMS['cs-specialist'])
     expect(Object.values(minor.terms).flat()).not.toContain('CSCA08H3')
+  })
+
+  it('returns to a blank plan and keeps only courses the student added or moved', () => {
+    const minor = applyProgram(plan(), 'cs-minor', SAMPLE_PROGRAMS['cs-minor'])
+    expect(applyProgram(minor, 'custom', {}, [], SAMPLE_PROGRAMS['cs-minor']).terms).toEqual({})
+    const edited = placeCourse(placeCourse(minor, 'STAB22H3', '2-winter'), 'CSCB07H3', '3-fall')
+    expect(applyProgram(edited, 'custom', {}, [], SAMPLE_PROGRAMS['cs-minor']).terms)
+      .toEqual({ '2-winter': ['STAB22H3'], '3-fall': ['CSCB07H3'] })
+    const math = applyProgram(minor, 'math-major', SAMPLE_PROGRAMS['math-major'], [], SAMPLE_PROGRAMS['cs-minor'])
+    expect(math.terms).toEqual(SAMPLE_PROGRAMS['math-major'])
   })
 
   it('pastes common separators, moves known completed courses out of the plan, and reports unknown or duplicate codes', () => {
@@ -96,7 +106,7 @@ describe('planner editing and persistence', () => {
 
 describe('planner rules', () => {
   const orderIssues = (state: ReturnType<typeof plan>, completed: string[] = []) =>
-    evaluatePlan(state, catalog, SAMPLE_RULES, completed).filter(issue => issue.kind === 'order')
+    evaluatePlan(state, catalog, PLANNER_RULES, completed).filter(issue => issue.kind === 'order')
 
   it('flags CSCB20 after or alongside any C/D-level CSC course, including completed courses outside the current catalog', () => {
     const b20 = placeCourse(plan(), 'CSCB20', '2-winter')
@@ -109,7 +119,7 @@ describe('planner rules', () => {
   })
 
   it('distinguishes missing prerequisites from later prerequisites and checks alternatives in an earlier term', () => {
-    const issueKinds = (state: ReturnType<typeof plan>, completed: string[] = []) => evaluatePlan(state, catalog, SAMPLE_RULES, completed)
+    const issueKinds = (state: ReturnType<typeof plan>, completed: string[] = []) => evaluatePlan(state, catalog, PLANNER_RULES, completed)
       .filter(issue => 'course' in issue && issue.course === 'STAC32H3').map(issue => issue.kind)
     const course = placeCourse(plan(), 'STAC32', '2-winter')
     expect(issueKinds(course)).toEqual(['prerequisite'])
@@ -122,17 +132,17 @@ describe('planner rules', () => {
   it('reports mutual exclusions once even when both courses list the same condition', () => {
     let active = placeCourse(plan(), 'CSCA08', '1-fall')
     active = placeCourse(active, 'CSCA20', '1-winter')
-    const checks = evaluatePlan(active, catalog, SAMPLE_RULES).filter(issue => issue.kind === 'exclusion')
+    const checks = evaluatePlan(active, catalog, PLANNER_RULES).filter(issue => issue.kind === 'exclusion')
     expect(checks).toMatchObject([{ course: 'CSCA08H3', related: ['CSCA20H3'] }])
     const onePlanned = placeCourse(plan(), 'CSC108H1', '1-fall')
-    expect(evaluatePlan(onePlanned, catalog, SAMPLE_RULES, ['CSCA08H3']))
+    expect(evaluatePlan(onePlanned, catalog, PLANNER_RULES, ['CSCA08H3']))
       .toMatchObject([{ kind: 'exclusion', course: 'CSC108H1', related: ['CSCA08H3'] }])
   })
 
   it('provides sample credit and manual warnings without using account requirements as pass/fail tests', () => {
     const codes = ['CSCB07', 'CSCB09', 'CSCB20', 'CSCB36', 'CSCB63', 'CSCC43']
     const active = codes.reduce((current, code) => placeCourse(current, code, '2-winter'), plan())
-    const checks = evaluatePlan(active, catalog, SAMPLE_RULES, ['CSCA48H3'])
+    const checks = evaluatePlan(active, catalog, PLANNER_RULES, ['CSCA48H3'])
     expect(checks).toEqual(expect.arrayContaining([
       expect.objectContaining({ kind: 'term-credits', credits: 3, limit: 2.5, term: '2-winter' }),
       expect.objectContaining({ kind: 'manual', course: 'CSCC43H3', checks: ['gpa', 'program'] }),
@@ -148,5 +158,36 @@ describe('planner rules', () => {
     expect(evaluatePlan(active, catalog, rules, ['CSCA08H3', 'CSCA48H3', 'MATA31H3'])).toEqual([
       expect.objectContaining({ kind: 'manual', course: 'CSCC43H3' }),
     ])
+  })
+
+  it('accepts a corequisite in the same term or earlier and flags it when missing or later', () => {
+    const kinds = (state: ReturnType<typeof plan>) => evaluatePlan(state, catalog, PLANNER_RULES, ['CSCB36H3'])
+      .filter(issue => issue.kind === 'corequisite')
+    const b63 = placeCourse(plan(), 'CSCB63', '2-winter')
+    expect(kinds(b63)).toMatchObject([{ course: 'CSCB63H3', related: ['STAB52H3'], term: '2-winter' }])
+    expect(kinds(placeCourse(b63, 'STAB52', '3-fall'))).toHaveLength(1)
+    expect(kinds(placeCourse(b63, 'STAB52', '2-winter'))).toEqual([])
+    expect(kinds(placeCourse(b63, 'STAB52', '2-fall'))).toEqual([])
+  })
+
+  it('covers the calendar courses with well-formed codes', () => {
+    const entries = Object.entries(PLANNER_RULES.courseRules)
+    expect(entries).toHaveLength(120)
+    for (const [id, rule] of entries) {
+      const related = [...rule.prerequisites ?? [], ...rule.corequisites ?? [], rule.exclusions ?? []].flat()
+      expect(id).toMatch(/^(CSC|MAT|STA)[A-D]\d{2}H3$/)
+      expect(related).not.toContain(id)
+      for (const code of related) expect(code).toMatch(/^[A-Z]{3}(?:[A-D]\d{2}[HY]3|\d{3}[HY]\d?)$/)
+    }
+    expect(entries.filter(([, rule]) => rule.corequisites).map(([id]) => id).sort()).toEqual([
+      'CSCB63H3', 'CSCC09H3', 'CSCD54H3', 'CSCD90H3', 'MATB44H3', 'MATC46H3', 'MATD02H3', 'STAC70H3', 'STAD70H3',
+    ])
+  })
+
+  it('offers templates that satisfy their own course order', () => {
+    for (const terms of Object.values(SAMPLE_PROGRAMS)) {
+      const checks = evaluatePlan({ ...plan(), terms }, catalog, PLANNER_RULES).filter(issue => issue.kind !== 'manual')
+      expect(checks).toEqual([])
+    }
   })
 })

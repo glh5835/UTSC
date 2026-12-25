@@ -1,6 +1,6 @@
 import { displayDate } from '../../i18n/displayDate'
 import { OfficialMarket } from './OfficialMarket'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { usePageTitle } from '../../usePageTitle'
@@ -20,14 +20,18 @@ function label(bundle: UtscBundle, id: string, fallback: string) {
 
 export function SkillCombinations({ bundle, filter }: { bundle: UtscBundle; filter: MarketFilter }) {
   const { t } = useLanguage()
-  const pairs = useMemo(() => skillPairs(formalJobs(bundle, filter)), [bundle, filter])
+  const [open, setOpen] = useState(false)
+  // A pair seen once says nothing about a combination.
+  const pairs = useMemo(() => skillPairs(formalJobs(bundle, filter)).filter(pair => pair.n > 1), [bundle, filter])
   return <section className="panel"><h2>{t('market.combos')}</h2>
-    {pairs.length === 0 ? <p>{t('market.noneMentioned')}</p> :
+    {pairs.length === 0 ? <p>{t('market.noneMentioned')}</p> : <>
       <div className="compare-scroll"><table className="market-table">
         <thead><tr><th>{t('market.pair')}</th><th>{t('market.col.jobsMentioning')}</th><th>{t('market.col.rate')}</th></tr></thead>
-        <tbody>{pairs.map(({ids, n, d}) => <tr key={JSON.stringify(ids)}>
+        <tbody>{pairs.slice(0, open ? pairs.length : 10).map(({ids, n, d}) => <tr key={JSON.stringify(ids)}>
           <th scope="row">{ids.map(id => label(bundle, id, t('a3.profile.unknownSkill'))).join(' + ')}</th><td>{n}/{d}</td><td>{formatPercent(n/d)}</td>
-        </tr>)}</tbody></table></div>}
+        </tr>)}</tbody></table></div>
+      {pairs.length > 10 && <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {t(open ? 'overview.less' : 'overview.more')} ({pairs.length})</button>}</>}
   </section>
 }
 

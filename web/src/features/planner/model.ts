@@ -40,6 +40,8 @@ export type ManualCheck = 'gpa' | 'program' | 'permission' | 'preparation'
 export interface PlannerCourseRule {
   /** Every group must contain at least one course completed before this course. */
   prerequisites?: readonly (readonly string[])[]
+  /** Every group must contain at least one course taken before or in the same term. */
+  corequisites?: readonly (readonly string[])[]
   exclusions?: readonly string[]
   minimumPriorCredits?: number
   manualChecks?: readonly ManualCheck[]
@@ -54,7 +56,7 @@ export interface PlannerRuleSet {
 }
 
 export type PlannerIssue =
-  | { kind: 'prerequisite' | 'prerequisite-order' | 'exclusion' | 'order'; course: string; related: string[]; term: PlannerTermId }
+  | { kind: 'prerequisite' | 'prerequisite-order' | 'corequisite' | 'exclusion' | 'order'; course: string; related: string[]; term: PlannerTermId }
   | { kind: 'manual'; course: string; checks: readonly ManualCheck[]; term: PlannerTermId }
   | { kind: 'prior-credits'; course: string; credits: number; limit: number; term: PlannerTermId }
   | { kind: 'term-credits'; credits: number; limit: number; term: PlannerTermId }
@@ -183,6 +185,8 @@ export function removeCourse(state: PlannerState, id: string): PlannerState {
   return state
 }
 
+/** Switch templates: courses the old template placed and the student left alone
+ * go away; courses the student added, moved or removed keep their choice. */
 export function applyProgram(
   state: PlannerState,
   program: PlannerProgram,
@@ -190,8 +194,15 @@ export function applyProgram(
   profileCourses: readonly string[] = [],
   previousPrefill: PlannerState['terms'] = {},
 ): PlannerState {
-  const plannedOrEdited = new Set([...Object.values(state.terms).flat(), ...Object.values(previousPrefill).flat()])
-  let next = { ...state, program }
+  let next: PlannerState = { ...state, program }
+  const planned = new Set(Object.values(state.terms).flat())
+  const removedByStudent = Object.values(previousPrefill).flat().filter(course => !planned.has(course))
+  for (const term of planTerms(state)) {
+    for (const course of previousPrefill[term.id] ?? []) {
+      if (state.terms[term.id]?.includes(course)) next = removeCourse(next, course)
+    }
+  }
+  const plannedOrEdited = new Set([...Object.values(next.terms).flat(), ...removedByStudent])
   for (const term of planTerms(state)) {
     for (const course of prefill[term.id] ?? []) {
       if (!plannedOrEdited.has(course)) next = placeCourse(next, course, term.id, profileCourses)
@@ -269,6 +280,10 @@ export function evaluatePlan(
         const matches = [...timeline].filter(([id]) => group.some(pattern => matchesCode(id, pattern)))
         if (matches.some(([, position]) => position < index)) continue
         issues.push({ kind: matches.length ? 'prerequisite-order' : 'prerequisite', course, related: [...group], term: term.id })
+      }
+      for (const group of rule?.corequisites ?? []) {
+        if ([...timeline].some(([id, position]) => position <= index && group.some(pattern => matchesCode(id, pattern)))) continue
+        issues.push({ kind: 'corequisite', course, related: [...group], term: term.id })
       }
       for (const [other] of timeline) {
         const pair = [course, other].sort().join('/')

@@ -11,6 +11,7 @@ import type { Session, User } from '@supabase/supabase-js'
 import { createDeletionClient, getSupabase, SUPABASE_CONFIGURED } from '../lib/supabase'
 import type { MailCallback } from './emailCallback'
 import { clearPreferences } from '../features/email/preferences'
+import { clearAccountDrafts } from '../features/planner/draft'
 
 /**
  * Real Supabase Auth session state.
@@ -105,6 +106,7 @@ export function AuthProvider({ children, callback = null }: { children: ReactNod
         setPhase({ kind: 'signedIn', user })
         setRecoveryUserId(current => event === 'PASSWORD_RECOVERY' ? user.id : current === user.id ? current : null)
       } else {
+        clearAccountDrafts()
         setPhase({ kind: 'signedOut' })
         setRecoveryUserId(null)
       }
