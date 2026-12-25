@@ -10,11 +10,13 @@ export function plannerLabels(messages: PlannerMessages, lang: Lang) {
   function issueText(issue: PlannerIssue) {
     if (issue.kind === 'term-credits') return t(issue.kind, { credits: credits.format(issue.credits), limit: credits.format(issue.limit) })
     if (issue.kind === 'prior-credits') return t(issue.kind, { course: issue.course, credits: credits.format(issue.credits), limit: credits.format(issue.limit) })
+    if (issue.kind === 'requirement-set') return t(issue.kind, { course: issue.course, related: issue.text })
     if (issue.kind === 'manual') {
-      const labels = issue.checks.map(check => t(check === 'program' ? 'programStatus' : check))
+      const labels = issue.checks.map(check => t(check === 'program' ? 'programStatus' : check === 'calendar' ? 'otherConditions' : check))
       return t(issue.kind, { course: issue.course, checks: new Intl.ListFormat(lang).format(labels) })
     }
-    return t(issue.kind, { course: issue.course, related: new Intl.ListFormat(lang, { type: issue.kind === 'prerequisite' || issue.kind === 'prerequisite-order' ? 'disjunction' : 'conjunction' }).format(issue.related) })
+    const alternative = issue.kind === 'prerequisite' || issue.kind === 'prerequisite-order' || issue.kind === 'corequisite'
+    return t(issue.kind, { course: issue.course, related: new Intl.ListFormat(lang, { type: alternative ? 'disjunction' : 'conjunction' }).format(issue.related) })
   }
   return { t, issueText, credits }
 }

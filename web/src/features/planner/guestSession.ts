@@ -1,4 +1,5 @@
 import { createPlannerState, type PlannerState } from './model'
+import { clearGuestDraft, readGuestDraft } from './draft'
 import { commitGuest, readGuest, type GuestRead, type GuestChange } from './guestPlanStorage'
 import { activePlan, createOption, deleteOption, initialPlans, optionSet, renameOption, switchOption, updateActive, type PlanSet } from './planOptions'
 import type { PlanVersion } from './planHistoryModel'
@@ -40,10 +41,14 @@ export function createGuestSession(key: string, io: StorageIO = { read: readGues
   const listeners = new Set<() => void>()
   let source = io.read(key)
   let view = snapshot(source)
+  // The previous planner stored a single draft in the tab. A browser record
+  // (even a deletion or an opt-out) always wins. Migrate only on an explicit edit.
+  const legacy = source.kind === 'ok' && !source.record ? readGuestDraft() : null
+  if (legacy) view = { ...view, ...initialPlans(legacy), plan: legacy, restored: true }
   let writing = false
   let pending: Write | undefined
   let attempted: Write | undefined
-  let edited = false
+  let edited = !!legacy
   let firstNotice = !view.hasStored
 
   function update(patch: Partial<View>) {
@@ -88,6 +93,7 @@ export function createGuestSession(key: string, io: StorageIO = { read: readGues
           return
         }
         source = result
+        if (legacy) clearGuestDraft()
         attempted = undefined
         if (!pending) {
           const saved = result.record

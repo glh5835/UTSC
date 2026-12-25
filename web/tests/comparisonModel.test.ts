@@ -1,11 +1,35 @@
 import { describe, expect, it } from 'vitest'
 import { compareSchedules, comparisonSlots, replaceSlot, summarize, toolEvidence } from '../src/features/planner/comparisonModel'
 import { createPlannerState, type PlannerState } from '../src/features/planner/model'
+import { plannerLabels } from '../src/features/planner/plannerLabels'
+import en from '../src/features/planner/en'
+import zh from '../src/features/planner/zh'
+import fr from '../src/features/planner/fr'
 
 const make = (name: string, startYear: number, terms: PlannerState['terms'], years: 4 | 5 = 4) =>
   summarize({ id: name, name, plan: { ...createPlannerState(), startYear, years, terms } })
 
 describe('plan comparison', () => {
+  it('uses calendar requirements and breadth for non-CS plans without adding skill evidence', () => {
+    const plan = summarize({ id: 'electives', name: 'Electives', plan: {
+      ...createPlannerState(), completed: ['SOCA05H3', 'HLTB30H3', 'FLMB77H3'],
+      terms: { '2-fall': ['BIOB12H3', 'BIOB33H3', 'ANTC22H3'] },
+    } })
+    expect(plan.breadth).toEqual({ done: 3, count: 4 })
+    expect(plan.topics).toEqual([])
+    expect(plan.tools).toEqual([])
+    expect(plan.issues.filter(i => i.kind === 'corequisite')).toHaveLength(2)
+    for (const lang of ['en', 'zh', 'fr'] as const) {
+      const messages = { en, zh, fr }[lang]
+      const { issueText } = plannerLabels(messages, lang)
+      const labels = plan.issues.map(issueText).join(' ')
+      expect(labels).toContain(messages.otherConditions)
+      expect(labels).toContain('HLTA20H3')
+      expect(labels).toContain('BIOB10H3')
+      expect(labels).not.toMatch(/undefined|\{\w+\}/)
+    }
+  })
+
   it('starts with the active plan and retains the chosen pair when swapping in the third plan', () => {
     const ids = ['A', 'B', 'C', 'D']
     const slots = comparisonSlots(ids, 'B')

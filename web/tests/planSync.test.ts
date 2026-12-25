@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createPlannerState, placeCourse } from '../src/features/planner/model'
-import { candidates, decodePlans, encodePlans, parseCloudPlan, sourceKey, visibleGuest } from '../src/features/planner/planSync'
+import { candidates, decodePlans, encodePlans, firstPlanDraft, parseCloudPlan, PRIMARY, sourceKey, visibleGuest } from '../src/features/planner/planSync'
 import { encodeBackup } from '../src/features/planner/guestPlanStorage'
 import { initialPlans } from '../src/features/planner/planOptions'
 
@@ -12,6 +12,20 @@ const set = {activeId:'winter',plans}
 const main = {...placeCourse(base,'MATA22','1-fall'),completed:['CSCA08H3']}
 
 describe('local to account options', () => {
+  it('continues a fresh single-plan login in an empty account only', () => {
+    const empty = { id: PRIMARY, name: '', sourceKey: null, revision: 0, plan: base }
+    const read = { kind: 'ok' as const, raw: null, record: null }
+    const login = { set: initialPlans(one.plan), revision: 0 }
+    expect(firstPlanDraft(read, login, [empty])).toEqual(one.plan)
+    expect(firstPlanDraft(read, login, null)).toEqual(one.plan)
+    expect(firstPlanDraft(read, null, [empty])).toBeNull()
+    expect(firstPlanDraft(read, { ...login, revision: 1 }, [empty])).toBeNull()
+    expect(firstPlanDraft(read, { ...login, set }, [empty])).toBeNull()
+    expect(firstPlanDraft(read, login, [{ ...empty, revision: 1 }])).toBeNull()
+    expect(firstPlanDraft(read, login, [empty, { ...empty, id: 'second' }])).toBeNull()
+    expect(firstPlanDraft(read, { ...login, set: initialPlans(base) }, [empty])).toBeNull()
+  })
+
   it('offers every local plan without persisting account identifiers or local history in the transfer', () => {
     const s = encodePlans({...set,plans:plans.map(p => ({...p,history:['private'],email:'unused'}))})
     expect(decodePlans(s)).toEqual(set)

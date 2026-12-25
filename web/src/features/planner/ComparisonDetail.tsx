@@ -5,7 +5,7 @@ import { CourseSkills } from './CourseSkills'
 import { COURSE_BY_ID, skillLabel } from './courseMap'
 import { catalog, summarize, toolEvidence, type ComparisonColumn } from './comparisonModel'
 import type { NamedPlan } from './planOptions'
-import type { PlannerTerm } from './model'
+import { BREADTH, type PlannerTerm } from './model'
 import { plannerLabels } from './plannerLabels'
 import messages from './planComparisonMessages'
 import en from './en'
@@ -81,7 +81,8 @@ export function ComparisonDetail({ plans, columns, detail, show, visibleTerms, j
     return filter === 'only' ? n === 1 : n === columns.length
   })
   const mapping = course && COURSE_BY_ID.get(course)
-  const url = course && catalog.get(course)?.officialUrl
+  const entry = course ? catalog.get(course) : undefined
+  const url = entry?.officialUrl
   const planSelector = plans.length <= 3 && plans.every(plan => plan.name.length <= 12)
     ? <div className="pc-toggle" role="group" aria-label={m.switchPlan}>
       {plans.map(plan => <button type="button" key={plan.id} aria-pressed={plan.id === id}
@@ -103,8 +104,11 @@ export function ComparisonDetail({ plans, columns, detail, show, visibleTerms, j
     <div ref={content} className="pc-detail">
       <span className="pc-sr" role="status">{col.name} · {title}</span>
       {course && <>
-        <h3 tabIndex={-1}>{mapping ? mapping.title : p.unknownTitle}</h3>
-        {mapping ? <CourseSkills course={mapping} /> : <p>{p.uncatalogued}</p>}
+        <h3 tabIndex={-1}>{entry?.title ?? p.unknownTitle}</h3>
+        {!!entry?.breadth?.length && <p>{p.breadth} · {entry.breadth.map(index => p[BREADTH[index]]).join(' / ')}</p>}
+        {entry?.prerequisiteNote && <p>{entry.prerequisiteNote}</p>}
+        {mapping && <CourseSkills course={mapping} />}
+        {!entry && <p>{p.uncatalogued}</p>}
         {url && <a className="pc-link" href={url} target="_blank" rel="noopener noreferrer">{p.info} ↗</a>}
         <h3>{m.compare}</h3>
         {options.map(plan => {
@@ -114,7 +118,7 @@ export function ComparisonDetail({ plans, columns, detail, show, visibleTerms, j
             <span>{term ? termName(term) : plan.plan.completed.includes(course) ? p.completed : m.notPlanned}</span>
           </div>
         })}
-        <p>{m.coverageNote}</p>
+        {mapping && <p>{m.coverageNote}</p>}
       </>}
       {/* Keep the source list mounted so Back can restore the exact button and scroll position. */}
       <div hidden={!!course}>
