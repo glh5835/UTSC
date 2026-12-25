@@ -1,3 +1,4 @@
+import { ReadMore, Surface } from '../../components/Surface'
 import { displayDate } from '../../i18n/displayDate'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -185,6 +186,7 @@ function CoursesPageContent({
                 completed={completedCourses.includes(course.course_id)}
                 candidates={selected[course.course_id] ?? []}
                 confirmedSkills={confirmedSkills}
+                error={error}
                 pendingRemoval={pendingRemoval === course.course_id}
                 busy={busyCourse === course.course_id}
                 onToggle={toggleCandidate}
@@ -211,6 +213,7 @@ function CourseCard({
   candidates,
   confirmedSkills,
   pendingRemoval,
+  error,
   busy,
   onToggle,
   onMark,
@@ -228,6 +231,7 @@ function CourseCard({
   candidates: string[]
   confirmedSkills: readonly { skill_id: string; source: string; source_id: string | null }[]
   pendingRemoval: boolean
+  error: string
   busy: boolean
   onToggle: (courseId: string, skillId: string) => void
   onMark: () => void
@@ -252,14 +256,13 @@ function CourseCard({
       <p>
         <a href={course.official_url} target="_blank" rel="noreferrer">{t('a3.course.official')}</a>
       </p>
-      <details className="catalog-details">
-        <summary>{t('catalog.courseDetails')}</summary>
+      <ReadMore title={course.title} label={t('catalog.courseDetails')}>
         <h3>{t('a3.course.prereq')}</h3>
         <p>{course.prerequisite_note ?? t('a3.course.none')}</p>
         <h3>{t('a3.course.evidence')}</h3>
         <p className="user-text">{course.evidence_text}</p>
         <p className="note">{t('a3.course.verified')} <time dateTime={course.verified_at}>{displayDate(course.verified_at, lang)}</time></p>
-      </details>
+      </ReadMore>
       <section aria-labelledby={`course-candidates-${course.course_id}`}>
         <h3 id={`course-candidates-${course.course_id}`}>{t('a3.course.candidateHeading')}</h3>
         <p className="note">{t('a3.course.candidateNote')}</p>
@@ -301,11 +304,9 @@ function CourseCard({
           {profileLoading ? <span className="state">{t('a3.course.loadingProfile')}</span> : completed ? (
             <>
               <span className="chip chip-active-all">{t('a3.course.completed')}</span>
-              {!pendingRemoval ? (
-                <button type="button" className="link-button" onClick={onRemove} disabled={busy || !profileReady}>
+              <button type="button" className="link-button" onClick={onRemove} disabled={busy || !profileReady}>
                   {t('a3.course.remove')}
                 </button>
-              ) : null}
             </>
           ) : (
             <button type="button" onClick={onMark} disabled={busy || !profileReady}>
@@ -315,13 +316,14 @@ function CourseCard({
         </div>
       ) : null}
       {pendingRemoval ? (
-        <section className="banner banner-warn" aria-live="assertive">
+        <Surface kind="confirm" title={t('a3.course.remove')} subtitle={course.title} dismissible={!busy}
+          onDismiss={onCancelRemoval} footer={<div className="account-actions">
+            <button type="button" onClick={onCancelRemoval} disabled={busy}>{t('a3.common.cancel')}</button>
+            <button type="button" className="danger" onClick={onConfirmRemoval} disabled={busy}>{t('a3.course.confirmRemove')}</button>
+          </div>}>
           <p>{t('a3.course.removeWarning', { count: sourcedCount })}</p>
-          <div className="account-actions">
-            <button type="button" onClick={onConfirmRemoval} disabled={busy}>{t('a3.course.confirmRemove')}</button>
-            <button type="button" className="link-button" onClick={onCancelRemoval}>{t('a3.common.cancel')}</button>
-          </div>
-        </section>
+          {error && <p role="alert" className="banner banner-error">{error}</p>}
+        </Surface>
       ) : null}
     </article>
   )

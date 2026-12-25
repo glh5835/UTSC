@@ -55,7 +55,9 @@ export function OpportunitiesPage() {
         <>
           <p className="note">{text('Updated', '更新时间', 'Mise à jour')} · {displayDate(bundle.manifest.generated_at, lang)}</p>
           {records.length > 0 && (
-            <OpportunityFilters filter={filter} facets={opportunityFacets(records, filter, now, organizerNames)} isPackaged={isPackaged} update={update} />
+            <OpportunityFilters filter={filter} isPackaged={isPackaged} update={update}
+              facetsFor={draft => opportunityFacets(records, draft, now, organizerNames)}
+              count={draft => groupSessions(filterOpportunities(records, draft, now, organizerNames)).length} />
           )}
           {missingFromPartialPackage ? (
             <p className="empty-state" role="status">{text(

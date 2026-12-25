@@ -1,4 +1,5 @@
 import { displayDate } from '../../i18n/displayDate'
+import { Surface } from '../../components/Surface'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
@@ -251,6 +252,7 @@ export function ProfileSkillsPage() {
                 catalogReady={Boolean(bundle)}
                 confirmedSkills={data.skills}
                 editing={editingId === experience.id}
+                error={error}
                 editText={editText}
                 pendingDelete={pendingDelete === experience.id}
                 busy={busy === experience.id}
@@ -433,6 +435,7 @@ function ExperienceItem({
   catalogReady,
   confirmedSkills,
   editing,
+  error,
   editText,
   pendingDelete,
   busy,
@@ -451,6 +454,7 @@ function ExperienceItem({
   catalogReady: boolean
   confirmedSkills: readonly UserSkillRecord[]
   editing: boolean
+  error: string
   editText: string
   pendingDelete: boolean
   busy: boolean
@@ -469,26 +473,35 @@ function ExperienceItem({
     (skill) => skill.source === 'experience' && skill.source_id === experience.id,
   ).length
   const extraction = extractExperienceSkills(editing ? editText : experience.text, skills)
+  const [discard, askDiscard] = useState(false)
+  const dirty = editText !== experience.text
+  const cancel = () => dirty ? askDiscard(!discard) : onCancelEdit()
+  const discardText = { zh: '放弃未保存的修改？', en: 'Discard unsaved changes?', fr: 'Abandonner les modifications ?' }[lang]
+  const discardLabel = { zh: '放弃修改', en: 'Discard changes', fr: 'Abandonner' }[lang]
   return (
     <article className="a3-experience">
-      {editing ? (
-        <>
+      {editing && <Surface kind={discard ? 'confirm' : 'task'} title={discard ? discardText : t('a3.profile.edit')}
+        subtitle={t('a3.profile.experienceHeading')} dismissible={!busy}
+        onDismiss={cancel} onBack={dirty ? cancel : undefined}
+        footer={<div className="account-actions">
+          <button type="button" onClick={cancel} disabled={busy}>{t('a3.common.cancel')}</button>
+          {discard ? <button type="button" className="danger" onClick={() => { askDiscard(false); onCancelEdit() }}>{discardLabel}</button>
+            : <button type="button" onClick={onSave} disabled={!dirty || busy}>{t('a3.profile.save')}</button>}
+        </div>}>
+        {discard ? <p className="user-text">{summarize(editText)}</p> : <>
           <label className="field">
             <span>{t('a3.profile.experienceLabel')}</span>
             <textarea rows={5} maxLength={MAX_EXPERIENCE_LENGTH} value={editText} onChange={(event) => onEditText(event.target.value)} />
           </label>
           <p className="note">{t('a3.profile.charCount', { count: editText.length, max: MAX_EXPERIENCE_LENGTH })}</p>
           {sourced > 0 ? <p className="banner banner-warn">{t('a3.profile.editWarning', { count: sourced })}</p> : null}
-          <div className="account-actions">
-            <button type="button" onClick={onSave} disabled={busy}>{t('a3.profile.save')}</button>
-            <button type="button" className="link-button" onClick={onCancelEdit}>{t('a3.common.cancel')}</button>
-          </div>
+          {error && <p role="alert" className="banner banner-error">{error}</p>}
           {catalogReady ? (
             <CandidateList extraction={extraction} skills={skills} allowConfirm={false} />
           ) : <p className="note">{t('a3.profile.catalogUnavailable')}</p>}
-        </>
-      ) : (
-        <>
+        </>}
+      </Surface>}
+      <div>
           <p className="user-text a3-experience-text">{experience.text}</p>
           <dl className="def-list">
             <div className="def-row"><dt>{t('a3.profile.created')}</dt><dd>{displayDate(experience.created_at, lang, 'local')}</dd></div>
@@ -510,16 +523,17 @@ function ExperienceItem({
             <button type="button" className="link-button" onClick={onAskDelete} disabled={busy}>{t('a3.profile.delete')}</button>
           </div>
           {pendingDelete ? (
-            <div className="banner banner-warn" role="alert">
-              <p>{t('a3.profile.deleteWarning', { count: sourced })}</p>
-              <div className="account-actions">
-                <button type="button" onClick={onDelete} disabled={busy}>{t('a3.profile.confirmDelete')}</button>
-                <button type="button" className="link-button" onClick={onCancelDelete}>{t('a3.common.cancel')}</button>
-              </div>
-            </div>
+            <Surface title={t('a3.profile.confirmDelete')} kind="confirm" onDismiss={onCancelDelete} dismissible={!busy}
+              footer={<div className="account-actions">
+                <button type="button" onClick={onCancelDelete} disabled={busy}>{t('a3.common.cancel')}</button>
+                <button type="button" className="danger" onClick={onDelete} disabled={busy}>{t('a3.profile.confirmDelete')}</button>
+              </div>}>
+              <p className="user-text">{summarize(experience.text)}</p>
+              <p className="banner banner-warn">{t('a3.profile.deleteWarning', { count: sourced })}</p>
+              {error && <p role="alert" className="banner banner-error">{error}</p>}
+            </Surface>
           ) : null}
-        </>
-      )}
+      </div>
     </article>
   )
 }

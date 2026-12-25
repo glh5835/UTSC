@@ -1,7 +1,9 @@
+import { Appearance } from './Appearance'
+import { PagePosition } from './PagePosition'
 import { PocketNav, PocketNotice, useCompact } from './Pocket'
 import { MyMenu } from '../pages/MySpace'
 import { type ReactNode } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useLanguage } from '../i18n/LanguageContext'
 import { UPSTREAM_DATA_REPO_URL } from '../data/sources'
 import { labelFor, RUN_STATUS_LABELS } from '../data/labels'
@@ -22,6 +24,8 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/compare', key: 'nav.compare' },
   { to: '/resources', key: 'nav.resources' },
   { to: '/opportunities', key: 'nav.opportunities' },
+  { to: '/courses', key: 'nav.courses' },
+  { to: '/planner', key: 'plan.title' },
   { to: '/me', key: 'nav.me' },
 ]
 
@@ -29,9 +33,23 @@ export function PublicLayout({ children }: { children: ReactNode }) {
   const { t, lang } = useLanguage()
   const compact = useCompact()
   const { config } = useDataVersion()
+  const { pathname, search } = useLocation()
+  const example = pathname === '/planner' && new URLSearchParams(search).get('example') === 'compare'
+  const coursePreview = config.mode === 'demo' && /^\/(courses|planner)\/?$/.test(pathname)
+  const courseNotice = {
+    zh: '课程技能根据 UTSC 校历和课程反馈整理。访客计划仅保存在此浏览器，使用公共电脑时请关闭自动保存。',
+    en: 'Skills are based on the UTSC calendar and course feedback. Guest plans stay in this browser. Turn off autosave on shared computers.',
+    fr: 'Compétences issues de l’annuaire de l’UTSC et des retours de cours. Les plans restent dans ce navigateur. Désactivez la sauvegarde automatique sur un ordinateur partagé.',
+  }[lang]
   const integration = config.mode === 'integration'
+  const demoNote = {
+    zh: '岗位、活动和学习资源为模拟样例。课程技能参考 UTSC 校历与课程反馈。访客课表可在本机保存，临时收藏刷新后清除。',
+    en: 'Jobs, events and learning resources are examples. Course topics draw on the UTSC calendar and course feedback. Guest plans can be saved locally. Temporary stars clear on refresh.',
+    fr: 'Les offres, activités et ressources sont simulées. Les thèmes proviennent de l’annuaire de l’UTSC et de retours de cours. Les plans peuvent rester sur cet appareil. Les favoris disparaissent à l’actualisation.',
+  }[lang]
   return (
     <div className="site public-site">
+      <PagePosition />
       <a className="skip-link" href="#main-content" onClick={(event) => {
         event.preventDefault()
         const main = document.getElementById('main-content')
@@ -47,6 +65,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
           <Link to="/" className="site-title">
             {t('app.title')}
           </Link>
+          <Appearance />
         </div>
         <nav aria-label={t('app.primaryNav')} className="site-nav">
           <ul>
@@ -59,7 +78,8 @@ export function PublicLayout({ children }: { children: ReactNode }) {
             ))}
           </ul>
         </nav></>}
-        {compact && config.mode === 'demo' ? <PocketNotice /> : <>
+        {coursePreview ? !example && <p className="course-preview-note" role="note">{courseNotice}</p>
+          : compact && config.mode === 'demo' ? <PocketNotice note={demoNote} /> : <>
         <p className="synthetic-banner" role="note">
           {integration ? (
             <>
@@ -68,7 +88,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
               {config.datasetVersion ? <> · <code>{config.datasetVersion}</code></> : null}
               {config.runStatus ? <> · {labelFor(RUN_STATUS_LABELS, config.runStatus, lang)}</> : null}
             </>
-          ) : t(config.mode === 'published' ? 'market.dataset.published.note' : 'app.syntheticBanner')}
+          ) : config.mode === 'demo' ? 'SYNTHETIC · ' + demoNote : t('market.dataset.published.note')}
         </p>
         </>}
       </header>

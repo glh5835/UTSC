@@ -1,54 +1,16 @@
+import { COURSE_MAP } from './courseMap'
 import { courseCredits, type PlannerCourse, type PlannerProgram, type PlannerRuleSet, type PlannerState } from './model'
 
 export const CALENDAR_LINK = 'https://utsc.calendar.utoronto.ca/'
 export const DEGREE_EXPLORER_LINK = 'https://degreeexplorer.utoronto.ca/'
 export const TIMETABLE_LINK = 'https://ttb.utoronto.ca/'
 
-const sampleTitles = {
-  CSCA08H3: 'Introduction to Computer Science I',
-  CSCA20H3: 'Introduction to Programming',
-  CSCA48H3: 'Introduction to Computer Science II',
-  CSCB07H3: 'Software Design',
-  CSCB09H3: 'Software Tools and Systems Programming',
-  CSCB20H3: 'Introduction to Databases and Web Applications',
-  CSCB36H3: 'Introduction to the Theory of Computation',
-  CSCB63H3: 'Design and Analysis of Data Structures',
-  CSCC01H3: 'Introduction to Software Engineering',
-  CSCC11H3: 'Introduction to Machine Learning and Data Mining',
-  CSCC43H3: 'Introduction to Databases',
-  CSCC69H3: 'Operating Systems',
-  CSCC73H3: 'Algorithm Design and Analysis',
-  CSCD43H3: 'Database System Technology',
-  CSCD84H3: 'Artificial Intelligence',
-  MATA22H3: 'Linear Algebra I',
-  MATA31H3: 'Calculus I for Mathematical Sciences',
-  MATA37H3: 'Calculus II for Mathematical Sciences',
-  MATB24H3: 'Linear Algebra II',
-  MATB41H3: 'Techniques of the Calculus of Several Variables I',
-  MATB42H3: 'Techniques of the Calculus of Several Variables II',
-  STAB22H3: 'Statistics I',
-  STAB27H3: 'Statistics II',
-  STAB52H3: 'An Introduction to Probability',
-  STAB57H3: 'An Introduction to Statistics',
-  STAC32H3: 'Applications of Statistical Methods',
-  STAC33H3: 'Introduction to Applied Statistics',
-  STAC62H3: 'Stochastic Processes',
-  STAC67H3: 'Regression Analysis',
-  STAD78H3: 'Machine Learning Theory',
-}
-
-const sampleSkills: Record<string, readonly string[]> = {
-  CSCA08H3: ['python'],
-  CSCB20H3: ['sql'],
-  CSCC43H3: ['sql'],
-}
-
-export const SAMPLE_COURSES: readonly PlannerCourse[] = Object.entries(sampleTitles).map(([id, title]) => ({
+export const SAMPLE_COURSES: readonly PlannerCourse[] = COURSE_MAP.map(({ id, title, skillId }) => ({
   id,
   title,
   credits: courseCredits(id),
   sample: true,
-  skillIds: sampleSkills[id],
+  skillIds: skillId ? [skillId] : undefined,
   officialUrl: `${CALENDAR_LINK}course/${id.toLowerCase()}`,
 }))
 

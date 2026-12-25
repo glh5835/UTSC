@@ -31,7 +31,7 @@ function Content({ bundle, demo }: { bundle: UtscBundle; demo: boolean }) {
   </>
 }
 
-export function Overview() {
+export function Overview({ examples = false }: { examples?: boolean }) {
   const { t } = useLanguage()
   const { config } = useDataVersion()
   const { phase, reload, stale } = useMarketBundle()
@@ -42,8 +42,10 @@ export function Overview() {
 
   const demo = config.mode === 'demo' || !!config.synthetic
   return <div className="overview">
-    <PocketHome />
-    <DigestEntry bundle={phase.phase === 'ok' ? phase.bundle : null}/>
+    <PocketHome examples={examples} />
+    <div className="digest-frame" aria-busy={phase.phase === 'loading'}>
+      <DigestEntry bundle={phase.phase === 'ok' ? phase.bundle : null}/>
+    </div>
     {stale?.stale && <p className="ov-caution">{t('overview.older')} · {stale.ageDays} d</p>}
     <div className={phase.phase === 'loading' ? 'ov-wait' : undefined}>
       <DatasetStatePanels phase={phase} onRetry={reload}/>

@@ -1,3 +1,4 @@
+import { ReadMore } from '../components/Surface'
 import { displayDate } from '../i18n/displayDate'
 import { Link } from 'react-router-dom'
 import { useLanguage } from '../i18n/LanguageContext'
@@ -6,13 +7,18 @@ import { useCourseCatalog } from '../features/profile/useCourseCatalog'
 import { CourseSearch, useCourseSearch } from '../features/profile/CourseSearch'
 import { DatasetStatePanels } from '../features/market/useMarketBundle'
 import { useDataVersion } from '../data/DataVersionContext'
+import { DemoCourses } from './DemoCourses'
 
 /** Public browsing does not load identity, course completion or confirmations. */
 export function PublicCoursesPage() {
-  const { t, lang } = useLanguage()
+  const { t } = useLanguage()
   usePageTitle(t('nav.courses'))
   const { config } = useDataVersion()
-  const synthetic = config.mode === 'demo' || config.synthetic === true
+  return config.mode === 'demo' ? <DemoCourses /> : <BundleCourses synthetic={config.synthetic === true} />
+}
+
+function BundleCourses({ synthetic }: { synthetic: boolean }) {
+  const { t, lang } = useLanguage()
   const catalog = useCourseCatalog()
   const failed = catalog.phase.phase === 'ok' && catalog.phase.bundle.manifest.run_status === 'failed'
   const bundle = catalog.phase.phase === 'ok' && !failed ? catalog.phase.bundle : null
@@ -35,8 +41,7 @@ export function PublicCoursesPage() {
             {synthetic && <span className="chip chip-synthetic">SYNTHETIC</span>}
           </div>
           <h2 id={`course-${course.course_id}`}>{course.title}</h2>
-          <details className="catalog-details">
-            <summary>{t('catalog.courseDetails')}</summary>
+          <ReadMore title={course.title} label={t('catalog.courseDetails')}>
             <h3>{t('a3.course.prereq')}</h3>
             <p>{course.prerequisite_note ?? t('a3.course.none')}</p>
             <h3>{t('a3.course.evidence')}</h3>
@@ -51,7 +56,7 @@ export function PublicCoursesPage() {
               </ul>
             )}
             <p className="note">{t('a3.course.verified')} <time dateTime={course.verified_at}>{displayDate(course.verified_at, lang)}</time></p>
-          </details>
+          </ReadMore>
           <div className="account-actions"><a href={course.official_url} target="_blank" rel="noreferrer">{t('a3.course.official')}</a></div>
         </article>
       ))}</div>}

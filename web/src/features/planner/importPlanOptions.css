@@ -1,0 +1,54 @@
+.ip-options { min-width: 0; width: 100%; overflow-wrap: anywhere; }
+.ip-options .ip-row, .ip-actions {
+  display: flex;
+  gap: .5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.ip-options p { margin: .3rem 0 0; color: #405976; font-size: .9rem; }
+.ip-options ul { padding: 0; margin: .9rem 0; list-style: none; display: grid; gap: .55rem; }
+.ip-options li { margin: 0; padding: .55rem .85rem; background: #f6f8fb; border: 1px solid #e2e9f1; border-radius: .65rem; }
+.ip-options li[data-checked="true"] { border-color: #aec9ec; background: #f2f7ff; }
+.ip-options .ip-row > label {
+  display: flex;
+  gap: .65rem;
+  align-items: center;
+  flex: 1 1 14rem;
+  min-height: 44px;
+  min-width: 0;
+  cursor: default;
+}
+.ip-options label:has(input:enabled) { cursor: pointer; }
+.ip-options input[type="checkbox"] { margin: 0; flex: none; width: 1.15rem; height: 1.15rem; accent-color: #1f57b4; }
+.ip-options small { display: block; color: #475c77; font-size: .83rem; font-weight: 400; }
+.ip-options .ip-duplicate { color: #47647c; font-weight: 600; font-size: .86rem; }
+.ip-options details { margin: .15rem 0 0 1.8rem; }
+.ip-options summary { min-height: 44px; padding: .52rem 0; cursor: pointer; font-size: .85rem; color: #1e519a; font-weight: 600; }
+.ip-options dl { margin: .2rem 0 0; }
+.ip-options dl > div {
+  display: grid;
+  grid-template-columns: minmax(6rem, 22%) minmax(0, 1fr);
+  gap: .35rem;
+  padding: .38rem 0;
+  font-size: .86rem;
+  border-top: 1px solid #d7e4f4;
+}
+.ip-options dt { font-weight: 600; }
+.ip-options dd { margin: 0; }
+.ip-options [role="alert"] { color: #904412; font-weight: 600; }
+.ip-actions { justify-content: flex-end; gap: .6rem; margin-top: .65rem; }
+.ip-footer p { margin-top: 0; font-size: .82rem; }
+/* Keep the confirmation away from the previous Next button. */
+.ip-actions[data-review="true"] { flex-direction: row-reverse; justify-content: space-between; }
+.ip-options button { min-height: 44px; padding: .45rem .9rem; font: inherit; font-weight: 600; font-size: .9rem; border: 1px solid #b6cbe6; color: #1e519a; border-radius: .65rem; background: white; }
+.ip-options .ip-primary { background: #1f57b4; color: white; border-color: #1f57b4; }
+.ip-options .ip-all { background: transparent; border: 0; padding: .3rem; }
+.ip-options :disabled { opacity: .6; cursor: default; }
+.ip-options :is(button, input, summary):focus-visible { outline: 3px solid #3166c3; outline-offset: 2px; }
+@media (max-width: 520px) {
+  .ip-actions button { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+  .ip-options details { margin-left: 0; }
+  .ip-options details summary { padding-block: .5rem; }
+}
+@media print { .ip-options { display: none; } }

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState, type DragEvent, type FormEvent, type ReactNode } from 'react'
+import { Surface } from '../../components/Surface'
 import type { Course, Skill } from '../../data/types'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { usePageTitle } from '../../usePageTitle'
@@ -8,23 +9,31 @@ import zh from './zh'
 import {
   PROGRAMS, applyProgram, buildPlannerCatalog, completedCourseCodes, courseCredits, evaluatePlan, importCompletedCourses,
   placeCourse, planTerms, removeCourse, totalCredits,
-  type PlannerCourse, type PlannerIssue, type PlannerProgram, type PlannerRuleSet, type PlannerState, type PlannerTerm,
+  type PlannerCourse, type PlannerProgram, type PlannerRuleSet, type PlannerState, type PlannerTerm,
 } from './model'
 import { CALENDAR_LINK, DEGREE_EXPLORER_LINK, SAMPLE_COURSES, SAMPLE_PROGRAMS, SAMPLE_RULES, TIMETABLE_LINK } from './sampleData'
+import { COURSE_BY_ID, matchesCourse } from './courseMap'
+import { CourseSkills } from './CourseSkills'
+import { plannerLabels } from './plannerLabels'
 import './planner.css'
 
 interface PlannerPageProps {
   state: PlannerState
+  planName?: string
+  resetId?: number
   onChange: (state: PlannerState) => void
   courses?: readonly Course[]
   skills?: readonly Skill[]
   catalogIsSample?: boolean
   completedCourseIds?: readonly string[]
   saveControl?: ReactNode
+  optionsBar?: ReactNode
   rules?: PlannerRuleSet
+  demoMap?: boolean
+  requestedCourse?: string | null
+  onRequestHandled?: () => void
 }
 
-type Translate = (key: keyof PlannerMessages, values?: Record<string, string | number>) => string
 type ImportResult = Omit<ReturnType<typeof importCompletedCourses>, 'state'>
 const EMPTY_COURSES: readonly Course[] = []
 const EMPTY_SKILLS: readonly Skill[] = []
@@ -33,13 +42,12 @@ const PAGE_SIZE = 7
 
 export function PlannerPage({
   state, onChange, courses = EMPTY_COURSES, skills = EMPTY_SKILLS, catalogIsSample = true,
-  completedCourseIds = EMPTY_CODES, saveControl, rules = SAMPLE_RULES,
+  completedCourseIds = EMPTY_CODES, saveControl, optionsBar, rules = SAMPLE_RULES,
+  demoMap = false, requestedCourse = null, onRequestHandled, resetId, planName,
 }: PlannerPageProps) {
   const { lang } = useLanguage()
   const messages: PlannerMessages = { en, fr, zh }[lang]
-  const t: Translate = (key, values) => Object.entries(values ?? {}).reduce(
-    (text, [name, value]) => text.replaceAll(`{${name}}`, String(value)), messages[key],
-  )
+  const { t, issueText, credits } = plannerLabels(messages, lang)
   usePageTitle(t('title'))
 
   const [query, setQuery] = useState('')
@@ -47,43 +55,61 @@ export function PlannerPage({
   const [level, setLevel] = useState('')
   const [limit, setLimit] = useState(PAGE_SIZE)
   const [catalogExpanded, setCatalogExpanded] = useState(false)
-  const [paste, setPaste] = useState('')
-  const [importResult, setImportResult] = useState<ImportResult | null>(null)
   const [lengthBlocked, setLengthBlocked] = useState(false)
-  const [pickedCourse, setPickedCourse] = useState<string | null>(null)
+  const [manualPick, setPickedCourse] = useState<string | null>(null)
   const [dragCode, setDragCode] = useState<string | null>(null)
   const [dropTarget, setDropTarget] = useState<PlannerTerm['id'] | null>(null)
   const [lastEdit, setLastEdit] = useState<{ course: string; term?: PlannerTerm } | null>(null)
   const page = useRef<HTMLElement>(null)
-  const picker = useRef<HTMLDialogElement>(null)
   const checks = useRef<HTMLElement>(null)
 
-  useLayoutEffect(() => {
-    if (pickedCourse && !picker.current?.open) picker.current?.showModal()
-  }, [pickedCourse])
-
   const catalog = useMemo(() => buildPlannerCatalog(courses, SAMPLE_COURSES, catalogIsSample), [courses, catalogIsSample])
-  const calendarYears = catalogIsSample ? [] : [...new Set(courses.map(course => course.calendar_year))].sort()
+  const calendarYears = demoMap ? ['2026–27'] : catalogIsSample ? [] : [...new Set(courses.map(course => course.calendar_year))].sort()
   const skillLabels = useMemo(() => new Map(skills.map(skill => [skill.skill_id, skill.label])), [skills])
   const issues = useMemo(() => evaluatePlan(state, catalog, rules, completedCourseIds), [state, catalog, rules, completedCourseIds])
   const terms = planTerms(state)
   const profileCompleted = new Set(completedCourseCodes({ ...state, completed: [] }, completedCourseIds))
   const completed = completedCourseCodes(state, completedCourseIds)
   const completedSet = new Set(completed)
+  const alreadyCompleted = requestedCourse && completedSet.has(requestedCourse) ? requestedCourse : null
+  const pickedCourse = manualPick ?? (alreadyCompleted ? null : requestedCourse)
+  const targetPlan = planName || t(state.program)
+  function closePicker() {
+    setPickedCourse(null)
+    if (requestedCourse) onRequestHandled?.()
+  }
   const scheduled = new Map(terms.flatMap(term => (state.terms[term.id] ?? [])
     .filter(code => !completedSet.has(code)).map(code => [code, term] as const)))
+  // Clear transient text as well as the stored courses on a full draft replacement.
+  useLayoutEffect(() => {
+    if (!resetId) return
+    setLastEdit(null)
+    setPickedCourse(null)
+    setLengthBlocked(false)
+    setQuery('')
+    setLevel('')
+    setSubject('')
+    setLimit(PAGE_SIZE)
+  }, [resetId])
+  const missing = [...completed, ...scheduled.keys()].filter(code => !catalog.has(code))
+  const groups = [
+    { title: t('scheduleChecks'), items: issues.filter(issue => issue.kind !== 'manual') },
+    { title: t('personalChecks'), items: issues.filter(issue => issue.kind === 'manual') },
+  ]
   const fifthYearOccupied = [...scheduled.values()].some(term => term.year === 5)
   const codeQuery = query.toUpperCase().replace(/\s/g, '')
   const hasCatalogFilter = Boolean(codeQuery || subject || level)
   const subjects = [...new Set([...catalog.keys()].map(id => id.slice(0, 3)))].sort()
   const levels = [...new Set([...catalog.keys()].map(id => id[3]))].sort()
-  const filtered = [...catalog.values()].filter(course =>
-    (!subject || course.id.startsWith(subject)) && (!level || course.id[3] === level) &&
-    (course.id.includes(codeQuery) || course.title.toLowerCase().includes(query.trim().toLowerCase())),
-  ).sort((a, b) => a.id.localeCompare(b.id))
+  const filtered = [...catalog.values()].filter(course => {
+    if ((subject && !course.id.startsWith(subject)) || (level && course.id[3] !== level)) return false
+    const entry = demoMap && COURSE_BY_ID.get(course.id)
+    if (entry) return matchesCourse(entry, query)
+    return course.id.includes(codeQuery) || course.title.toLowerCase().includes(query.trim().toLowerCase())
+  }).sort((a, b) => a.id.localeCompare(b.id))
   const selected = pickedCourse ? catalog.get(pickedCourse) : undefined
+  const selectedEntry = demoMap && selected && COURSE_BY_ID.get(selected.id)
   const selectedTerm = pickedCourse ? scheduled.get(pickedCourse) : undefined
-  const credits = new Intl.NumberFormat(lang, { maximumFractionDigits: 2 })
   const plurals = new Intl.PluralRules(lang)
   const currentYear = new Date().getFullYear()
   const yearOptions = [...new Set([state.startYear, ...Array.from({ length: 11 }, (_, index) => currentYear - 6 + index)])].sort((a, b) => a - b)
@@ -99,14 +125,6 @@ export function PlannerPage({
     onChange({ ...state, years, terms: nextTerms })
   }
 
-  function importCourses(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const result = importCompletedCourses(paste, state, catalog, completedCourseIds)
-    setImportResult({ added: result.added, duplicates: result.duplicates, unknown: result.unknown })
-    if (result.state !== state) onChange(result.state)
-    if (result.added.length || result.duplicates.length) setPaste(result.unknown.join(' '))
-  }
-
   function focusCourse(term: PlannerTerm, id: string) {
     requestAnimationFrame(() => page.current?.querySelector<HTMLElement>(`[data-term="${term.id}"] [data-course="${id}"] button`)?.focus())
   }
@@ -117,7 +135,7 @@ export function PlannerPage({
     onChange(next)
     setLastEdit({ course: id, term })
     if (fromPicker) {
-      picker.current?.close()
+      closePicker()
       focusCourse(term, id)
     }
   }
@@ -126,7 +144,7 @@ export function PlannerPage({
     const term = scheduled.get(id)
     onChange(removeCourse(state, id))
     setLastEdit({ course: id })
-    picker.current?.close()
+    closePicker()
     requestAnimationFrame(() => page.current?.querySelector<HTMLElement>(`[data-term="${term?.id}"]`)?.focus({ preventScroll: true }))
   }
 
@@ -155,21 +173,15 @@ export function PlannerPage({
   }
 
   function skillText(course: PlannerCourse | undefined) {
-    if (!state.showSkills || !course?.skillIds?.length) return null
+    if (!state.showSkills || !course) return null
+    const entry = demoMap && COURSE_BY_ID.get(course.id)
+    if (entry) return <CourseSkills course={entry} compact />
+    if (!course.skillIds?.length) return null
     const labels = course.skillIds.map(id => skillLabels.get(id)).filter(Boolean)
     if (!labels.length) return null
     return <span className="planner-course-skills" aria-label={t('mappedSkills')}>{labels.join(' · ')}</span>
   }
 
-  function issueText(issue: PlannerIssue) {
-    if (issue.kind === 'term-credits') return t(issue.kind, { credits: credits.format(issue.credits), limit: credits.format(issue.limit) })
-    if (issue.kind === 'prior-credits') return t(issue.kind, { course: issue.course, credits: credits.format(issue.credits), limit: credits.format(issue.limit) })
-    if (issue.kind === 'manual') {
-      const labels = issue.checks.map(check => t(check === 'program' ? 'programStatus' : check))
-      return t(issue.kind, { course: issue.course, checks: new Intl.ListFormat(lang).format(labels) })
-    }
-    return t(issue.kind, { course: issue.course, related: new Intl.ListFormat(lang, { type: issue.kind === 'prerequisite' || issue.kind === 'prerequisite-order' ? 'disjunction' : 'conjunction' }).format(issue.related) })
-  }
 
   return (
     <section className="planner-page" ref={page}>
@@ -181,6 +193,7 @@ export function PlannerPage({
             <button className="planner-button" type="button" onClick={() => window.print()}>{t('print')}</button>
           </div>
         </div>
+        {optionsBar}
         <div className="planner-setup planner-no-print">
           <label>{t('program')}
             <select value={state.program} onChange={(event) => {
@@ -214,6 +227,10 @@ export function PlannerPage({
         <a href={TIMETABLE_LINK} target="_blank" rel="noreferrer">{t('timetable')}</a>
       </nav>
 
+      {alreadyCompleted && <p className="planner-request-note" role="status">
+        {t('alreadyCompleted', { course: alreadyCompleted })}
+        <button type="button" className="planner-button" onClick={onRequestHandled}>{t('close')}</button>
+      </p>}
       <div className="planner-workspace">
         <aside className="planner-sidebar planner-no-print" aria-label={t('catalog')}>
           <section className="planner-catalog" aria-labelledby="planner-catalog-title">
@@ -221,7 +238,7 @@ export function PlannerPage({
             <p className="planner-help"><span className="planner-mouse-help">{t('dragAssist')}</span><span className="planner-touch-help">{t('catalogAssist')}</span></p>
             <div className="planner-filters">
               <label className="planner-search">{t('search')}
-                <input type="search" value={query} placeholder={t('searchPlaceholder')} onChange={event => { setQuery(event.target.value); setLimit(PAGE_SIZE) }} />
+                <input type="search" value={query} placeholder={t(demoMap ? 'skillSearchPlaceholder' : 'searchPlaceholder')} onChange={event => { setQuery(event.target.value); setLimit(PAGE_SIZE) }} />
               </label>
               <label>{t('subject')}
                 <select value={subject} onChange={event => { setSubject(event.target.value); setLimit(PAGE_SIZE) }}>
@@ -234,6 +251,7 @@ export function PlannerPage({
                 </select>
               </label>
             </div>
+            <label className="planner-skills"><input type="checkbox" checked={state.showSkills} onChange={event => onChange({ ...state, showSkills: event.target.checked })} />{t('showSkills')}</label>
             {!hasCatalogFilter && <button className="planner-browse" type="button" aria-expanded={catalogExpanded}
               aria-controls="planner-catalog-results" onClick={() => setCatalogExpanded(!catalogExpanded)}>
               {t(catalogExpanded ? 'hideCourses' : 'browseCourses')}
@@ -259,39 +277,16 @@ export function PlannerPage({
               ) : <p className="planner-help">{t('noResults')}</p>}
               {filtered.length > limit && <button className="planner-more" type="button" onClick={() => setLimit(limit + PAGE_SIZE)}>{t('moreCourses')}</button>}
             </div>
-            <label className="planner-skills"><input type="checkbox" checked={state.showSkills} onChange={event => onChange({ ...state, showSkills: event.target.checked })} />{t('showSkills')}</label>
           </section>
 
-          <details className="planner-completed">
-            <summary>{t('completed')} <span>{completed.length}</span></summary>
-            <div className="planner-completed-content">
-              <form onSubmit={importCourses}>
-                <label htmlFor="planner-paste">{t('pasteCourses')}</label>
-                <textarea id="planner-paste" rows={3} maxLength={4000} value={paste} onChange={event => setPaste(event.target.value)} placeholder="CSCA08, MATA31H3" aria-describedby="planner-paste-hint" />
-                <p className="planner-help" id="planner-paste-hint">{t('pasteHint')}</p>
-                <button className="planner-button" type="submit" disabled={!paste.trim()}>{t('addCompleted')}</button>
-              </form>
-              {importResult && <div className="planner-import-result" role="status">
-                {!!importResult.added.length && <p>{t('added', { count: importResult.added.length })}</p>}
-                {!!importResult.duplicates.length && <p>{t('duplicates', { courses: importResult.duplicates.join(', ') })}</p>}
-                {!!importResult.unknown.length && <p>{t('unknown', { courses: importResult.unknown.join(', ') })}</p>}
-              </div>}
-              {completed.length ? <ul className="planner-completed-list">
-                {completed.map(id => <li key={id}>
-                  <strong>{id}</strong>
-                  {profileCompleted.has(id) && <span>{t('completedAccount')}</span>}
-                  {state.completed.includes(id) && <button type="button" aria-label={t('remove', { course: id })}
-                    onClick={() => onChange({ ...state, completed: state.completed.filter(code => code !== id) })}>×</button>}
-                </li>)}
-              </ul> : <p className="planner-help">{t('noneCompleted')}</p>}
-            </div>
-          </details>
+          <CompletedCourses key={resetId} planName={targetPlan} state={state} catalog={catalog}
+            completed={completed} completedCourseIds={completedCourseIds} profileCompleted={profileCompleted} onChange={onChange} />
         </aside>
 
         <div className="planner-board">
           <div className="planner-board-heading">
             <h2>{t('plan')}</h2>
-            <button className="planner-indicator planner-no-print" type="button" onClick={showChecks}>{issues.length ? t('attention', { count: issues.length }) : t('issues')}</button>
+            <button className="planner-indicator planner-no-print" type="button" onClick={showChecks}>{issues.length || missing.length ? t('attention', { count: issues.length + missing.length }) : t('issues')}</button>
           </div>
           <dl className="planner-metrics">
             <div><dt>{t('plannedLabel')}</dt><dd>{credits.format(totalCredits([...scheduled.keys()], catalog))}</dd></div>
@@ -349,22 +344,39 @@ export function PlannerPage({
             <p>{rules === SAMPLE_RULES && t('ruleScope')} {rules.calendarYear && t('ruleYear', { year: rules.calendarYear })}</p>
             <p>{t('creditNote')}</p>
             <p>{t('manualNote')}</p>
-            {completed.some(code => !catalog.has(code)) && <p>{t('uncatalogued')}</p>}
-            {issues.length ? <ul>
-              {issues.map((issue, index) => <li className="planner-issue" data-kind={issue.kind} key={`${issue.kind}-${issue.term}-${index}`}>
-                <span>{termLabel(terms.find(term => term.id === issue.term)!)}</span><p>{issueText(issue)}</p>
-              </li>)}
-            </ul> : <p className="planner-check-state">{t('noIssues')}</p>}
+            {groups.map(({ title, items }) => items.length > 0 && <div key={title} className="planner-group">
+              <h3>{title} <small>{items.length}</small></h3>
+              <ul>{items.map((issue, index) => {
+                const term = terms.find(term => term.id === issue.term)!
+                return <li className="planner-issue" data-kind={issue.kind} key={`${issue.kind}-${issue.term}-${index}`}>
+                  <button type="button" onClick={() => {
+                    const target = page.current?.querySelector<HTMLElement>(`[data-term="${term.id}"]`)
+                    target?.scrollIntoView({ block: 'center' })
+                    target?.focus({ preventScroll: true })
+                  }}>
+                    <span>{termLabel(term)} <b aria-hidden="true">↗</b></span>
+                    {issueText(issue)}
+                  </button>
+                </li>
+              })}</ul>
+            </div>)}
+            {!!missing.length && <div className="planner-group">
+              <h3>{t('missingChecks')} <small>{missing.length}</small></h3>
+              <p>{t('uncatalogued')} {missing.join(', ')}</p>
+            </div>}
+            {!issues.length && !missing.length && <p className="planner-check-state">{t('noIssues')}</p>}
           </section>
         </div>
       </div>
 
-      <dialog className="planner-picker planner-no-print" ref={picker} aria-labelledby="planner-picker-title" onClose={() => setPickedCourse(null)}>
-        {pickedCourse && <>
-          <header>
-            <div><h2 id="planner-picker-title">{t('chooseTerm', { course: pickedCourse })}</h2><p>{selected?.title ?? t('unknownTitle')}</p></div>
-            <button className="planner-picker-close" type="button" aria-label={t('close')} onClick={() => picker.current?.close()}>×</button>
-          </header>
+      {pickedCourse && <Surface kind="detail" className="planner-picker planner-no-print"
+        title={t('chooseTerm', { course: pickedCourse })} historyEntry={!requestedCourse} onDismiss={closePicker}
+        subtitle={<>{t('planName')} · <strong>{targetPlan}</strong> · {state.startYear}–{state.startYear + state.years}</>}
+        footer={selectedTerm && <div className="planner-move-actions">
+          <span>{t('currentTerm')} · {termLabel(selectedTerm)}</span>
+          <button className="planner-button planner-remove" type="button" onClick={() => removePlanned(pickedCourse)}>{t('remove', { course: pickedCourse })}</button>
+        </div>}>
+          <p className="planner-picker-course">{selected?.title ?? t('unknownTitle')}</p>
           {(selected?.officialUrl || selected?.calendarYear) && <p className="planner-picker-source">
             {selected.calendarYear && <span>{selected.calendarYear}</span>}
             {selected.officialUrl && <a href={selected.officialUrl} target="_blank" rel="noreferrer">{t('info')}</a>}
@@ -380,9 +392,94 @@ export function PlannerPage({
               </fieldset>
             ))}
           </div>
-          {selectedTerm && <button className="planner-button planner-remove" type="button" onClick={() => removePlanned(pickedCourse)}>{t('remove', { course: pickedCourse })}</button>}
-        </>}
-      </dialog>
+          {selectedEntry && <div className="planner-picker-skills"><CourseSkills course={selectedEntry} /></div>}
+      </Surface>}
     </section>
   )
+}
+
+interface CompletedProps {
+  state: PlannerState
+  planName: string
+  catalog: ReadonlyMap<string, PlannerCourse>
+  completed: string[]
+  profileCompleted: Set<string>
+  completedCourseIds: readonly string[]
+  onChange: PlannerPageProps['onChange']
+}
+
+function CompletedCourses({ state, planName, catalog, completed, profileCompleted, completedCourseIds, onChange }: CompletedProps) {
+  const { lang } = useLanguage()
+  const { t } = plannerLabels({ en, fr, zh }[lang], lang)
+  const [open, setOpen] = useState(false)
+  const [paste, setPaste] = useState('')
+  const [review, setReview] = useState<ReturnType<typeof importCompletedCourses> | null>(null)
+  const [result, setResult] = useState<ImportResult | null>(null)
+
+  function preview(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const next = importCompletedCourses(paste, state, catalog, completedCourseIds)
+    if (next.added.length) setReview(next)
+    else setResult(next)
+  }
+
+  function confirm() {
+    if (!review) return
+    // Recheck the preview if account completions or the catalog changed in the meantime.
+    const next = importCompletedCourses(paste, state, catalog, completedCourseIds)
+    if (JSON.stringify(next) !== JSON.stringify(review)) {
+      setReview(null)
+      setResult(null)
+      return
+    }
+    setResult(next)
+    onChange(next.state)
+    setPaste(next.unknown.join(' '))
+    setReview(null)
+  }
+
+  const feedback = review ?? result
+  const affected = review?.added.filter(id => Object.values(state.terms).some(codes => codes?.includes(id))) ?? []
+  return <>
+    <button type="button" className="planner-completed" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      {t('completed')} <span>{completed.length} <b aria-hidden="true">›</b></span>
+    </button>
+    {open && <Surface kind="task" title={t(review ? 'review' : 'completed')} subtitle={planName}
+      onDismiss={() => { setOpen(false); setReview(null) }} onBack={review ? () => setReview(null) : undefined}
+      footer={<div className="planner-step-actions" data-confirm={!!review}>
+        <button type="button" className="planner-button" onClick={() => review ? setReview(null) : setOpen(false)}>
+          {t(review ? 'back' : 'close')}
+        </button>
+        {review
+          ? <button type="button" className="planner-button planner-primary" onClick={confirm}>{t('confirm')}</button>
+          : <button type="submit" form="planner-import-completed" className="planner-button planner-primary" disabled={!paste.trim()}>{t('addCompleted')}</button>}
+      </div>}>
+      <div className="planner-completed-content">
+        {review ? <>
+          <p><strong>{t('addCompleted')} ({review.added.length})</strong></p>
+          <p>{review.added.join(', ')}</p>
+          {affected.length > 0 && <p className="planner-impact">{t('impacted')} · {affected.join(', ')}</p>}
+        </> : <form id="planner-import-completed" onSubmit={preview}>
+          <label htmlFor="planner-paste">{t('pasteCourses')}</label>
+          <textarea id="planner-paste" rows={3} maxLength={4000} value={paste}
+            onChange={event => { setPaste(event.target.value); setResult(null) }}
+            placeholder="CSCA08, MATA31H3" aria-describedby="planner-paste-hint" />
+          <p className="planner-help" id="planner-paste-hint">{t('pasteHint')}</p>
+        </form>}
+        {feedback && <div className="planner-import-result" role="status">
+          {!review && !!feedback.added.length && <p>{t('added', { count: feedback.added.length })}</p>}
+          {!!feedback.duplicates.length && <p>{t('duplicates', { courses: feedback.duplicates.join(', ') })}</p>}
+          {!!feedback.unknown.length && <p>{t('unknown', { courses: feedback.unknown.join(', ') })}</p>}
+        </div>}
+        {!review && (completed.length ? <ul className="planner-completed-list">
+          {completed.map(id => <li key={id}>
+            <strong>{id}</strong>
+            {profileCompleted.has(id) && <span>{t('completedAccount')}</span>}
+            {state.completed.includes(id) && <button type="button" aria-label={t('remove', { course: id })}
+              onClick={() => onChange({ ...state, completed: state.completed.filter(code => code !== id) })}>×</button>}
+          </li>)}
+        </ul> : <p className="planner-help">{t('noneCompleted')}</p>)}
+      </div>
+    </Surface>}
+  </>
 }

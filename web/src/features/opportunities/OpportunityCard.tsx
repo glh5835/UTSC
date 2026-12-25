@@ -8,6 +8,7 @@ import { useLanguage } from '../../i18n/LanguageContext'
 import type { Lang } from '../../i18n/lang'
 import { calendarIssue, downloadCalendar, safeExternalUrl } from '../../lib/calendar'
 import { FavoriteButton } from '../favorites/FavoritesContext'
+import { ReadMore } from '../../components/Surface'
 import { opportunityState, type OpportunityState } from './criteria'
 import { OpportunityDetails } from './OpportunityDetails'
 import './opportunityCard.css'
@@ -79,7 +80,7 @@ function OrganizerInfo({ organizer, lang }: { organizer: Organizer | undefined; 
   </p>
 }
 
-function SessionDates({ item, deadline, lang }: { item: Opportunity; deadline: string | null; lang: Lang }) {
+function SessionDates({ item, deadline, lang, zone = true }: { item: Opportunity; deadline: string | null; lang: Lang; zone?: boolean }) {
   const text = (en: string, zh: string, fr: string) => ({ en, zh, fr })[lang]
   const start = opportunityDate(item, 'start', lang)
   const end = opportunityDate(item, 'end', lang)
@@ -87,6 +88,7 @@ function SessionDates({ item, deadline, lang }: { item: Opportunity; deadline: s
     {start && <p>{start === end ? text('Date', '活动日期', 'Date') : text('Start', '开始', 'Début')}{separators[lang]}{start}</p>}
     {end && end !== start && <p>{text('End', '结束', 'Fin')}{separators[lang]}{end}</p>}
     {deadline && <RegistrationDeadline deadline={deadline} lang={lang} />}
+    {zone && (start || end || deadline) && item.timezone && <p className="note">{text('Time zone', '时区', 'Fuseau horaire')}{separators[lang]}{item.timezone}</p>}
   </>
 }
 
@@ -166,8 +168,7 @@ export function OpportunityCard({ sessions, now, organizers, skillNames }: CardP
     const reviewLabel = config.mode === 'integration'
       ? reviewLabels[config.opportunityReviews?.[item.opportunity_id] ?? 'unknown'][lang]
       : undefined
-    const details = JSON.stringify([item.activity_type_ids, item.topic_ids, item.skill_ids, item.timezone, item.verified_at, reviewLabel])
-    return { item, state, issue, deadline, source, registration, reviewLabel, details }
+    return { item, state, issue, deadline, source, registration, reviewLabel }
   })
 
   const firstEntry = entries[0]
@@ -185,32 +186,54 @@ export function OpportunityCard({ sessions, now, organizers, skillNames }: CardP
   const sharedLocation = sessions.every(item => item.location === first.location && item.format === first.format)
   const sharedEligibility = sessions.every(item =>
     item.beginner_level === first.beginner_level && item.eligibility_note === first.eligibility_note)
-  const sharedDetails = entries.every(entry => entry.details === firstEntry.details)
-  const sharedDeadline = !standalone && entries.every(entry => entry.deadline === firstEntry.deadline)
+  const sharedDeadline = !standalone && entries.every(entry =>
+    entry.deadline === firstEntry.deadline && entry.item.timezone === first.timezone)
   const sharedSource = !standalone && entries.every(entry => entry.source === firstEntry.source) ? firstEntry.source : null
   const sharedRegistration = !standalone && entries.every(entry => entry.registration === firstEntry.registration)
     ? firstEntry.registration : null
+  const heading = sharedTitle ?? commonTitle ?? text('Activity sessions', '活动场次', 'Séances de l’activité')
+  const detailsLabel = text('Activity details and source', '活动详情与来源', 'Détails de l’activité et source')
 
   return <article className="panel catalog-card opportunity-card">
     {(sharedKind || sharedState) && <div className="chip-list">
       {sharedKind && <span className="chip">{labelFor(OPPORTUNITY_KIND_LABELS, first.kind, lang)}</span>}
       {sharedState && <span className="chip chip-muted">{statusLabels[firstEntry.state][lang]}</span>}
     </div>}
-    <h2>{sharedTitle ?? commonTitle ?? text('Activity sessions', '活动场次', 'Séances de l’activité')}</h2>
-    {sharedDescription && first.description && <p>{first.description}</p>}
+    <h2>{heading}</h2>
+    {sharedDescription && first.description && <p className="op-summary">{first.description}</p>}
     {sharedOrganizer && <OrganizerInfo organizer={organizers.get(first.organizer_id)} lang={lang} />}
     {standalone && <SessionDates item={first} deadline={firstEntry.deadline} lang={lang} />}
-    {sharedDeadline && firstEntry.deadline && <RegistrationDeadline deadline={firstEntry.deadline} lang={lang} />}
+    {sharedDeadline && firstEntry.deadline && <RegistrationDeadline deadline={[firstEntry.deadline, first.timezone].filter(Boolean).join(' · ')} lang={lang} />}
     {sharedLocation && <LocationAndFormat item={first} lang={lang} />}
     {sharedEligibility && <Eligibility item={first} lang={lang} />}
-    {sharedDetails && <OpportunityDetails item={first} lang={lang} skillNames={skillNames} reviewLabel={firstEntry.reviewLabel} />}
+    <ReadMore label={detailsLabel} title={heading}>
+      <div className="cf-content">
+      {sharedDescription && first.description && <p className="op-full-text">{first.description}</p>}
+      {sharedOrganizer && <OrganizerInfo organizer={organizers.get(first.organizer_id)} lang={lang} />}
+      {entries.map(({ item, state, deadline, source, registration, reviewLabel }, index) =>
+        <section className="op-session-info" key={item.opportunity_id}>
+          {!standalone && <h3>{sharedTitle
+            ? text(`Session ${index + 1}`, `第 ${index + 1} 场`, `Séance ${index + 1}`) : item.title}</h3>}
+          <p><span className="chip chip-muted">{statusLabels[state][lang]}</span></p>
+          {!sharedDescription && item.description && <p className="op-full-text">{item.description}</p>}
+          {!sharedOrganizer && <OrganizerInfo organizer={organizers.get(item.organizer_id)} lang={lang} />}
+          <SessionDates item={item} deadline={deadline} lang={lang} zone={false} />
+          <LocationAndFormat item={item} lang={lang} />
+          <Eligibility item={item} lang={lang} />
+          <OpportunityDetails item={item} lang={lang} skillNames={skillNames} reviewLabel={reviewLabel} showHeading={false} />
+          {(source || registration) && <div className="cf-links">
+            <SourceLinks source={source} registration={registration} lang={lang} />
+          </div>}
+        </section>)}
+      </div>
+    </ReadMore>
     {(sharedSource || sharedRegistration) && <div className="op-actions">
       <SourceLinks source={sharedSource} registration={sharedRegistration} lang={lang} />
     </div>}
     {standalone ? <SessionActions item={first} lang={lang} source={firstEntry.source} registration={firstEntry.registration}
       issue={firstEntry.issue} calendarNoticeId={firstEntry.issue ? unavailableCalendarId : calendarId} />
       : <ul className="opportunity-sessions">
-        {entries.map(({ item, state, issue, deadline, source, registration, reviewLabel }, index) =>
+        {entries.map(({ item, state, issue, deadline, source, registration }, index) =>
           <li className="opportunity-session" key={item.opportunity_id}>
             <h3>{sharedTitle
               ? text(`Session ${index + 1}`, `第 ${index + 1} 场`, `Séance ${index + 1}`)
@@ -219,12 +242,11 @@ export function OpportunityCard({ sessions, now, organizers, skillNames }: CardP
               {!sharedKind && <span className="chip">{labelFor(OPPORTUNITY_KIND_LABELS, item.kind, lang)}</span>}
               {!sharedState && <span className="chip chip-muted">{statusLabels[state][lang]}</span>}
             </div>}
-            {!sharedDescription && item.description && <p>{item.description}</p>}
+            {!sharedDescription && item.description && <p className="op-summary">{item.description}</p>}
             {!sharedOrganizer && <OrganizerInfo organizer={organizers.get(item.organizer_id)} lang={lang} />}
             <SessionDates item={item} deadline={sharedDeadline ? null : deadline} lang={lang} />
             {!sharedLocation && <LocationAndFormat item={item} lang={lang} />}
             {!sharedEligibility && <Eligibility item={item} lang={lang} />}
-            {!sharedDetails && <OpportunityDetails item={item} lang={lang} skillNames={skillNames} reviewLabel={reviewLabel} />}
             <SessionActions item={item} lang={lang} source={sharedSource ? null : source} registration={sharedRegistration ? null : registration}
               issue={issue} calendarNoticeId={issue ? unavailableCalendarId : calendarId} />
           </li>,

@@ -32,11 +32,13 @@ export type AuthPhase =
 
 export interface SignUpResult {
   outcome: 'confirmation-required' | 'signed-in' | 'error'
+  signedInUserId?: string
   message?: string
 }
 
 export interface SignInResult {
   outcome: 'signed-in' | 'error'
+  signedInUserId?: string
   message?: string
 }
 
@@ -123,7 +125,7 @@ export function AuthProvider({ children, callback = null }: { children: ReactNod
     const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: redirectToSite() } })
     if (error) return { outcome: 'error', message: error.message }
     if (data.session && data.user) {
-      return { outcome: 'signed-in' }
+      return { outcome: 'signed-in', signedInUserId: data.session.user.id }
     }
     // Registration accepted but no session: the project requires email
     // confirmation. This MUST NOT be presented as a signed-in state.
@@ -139,7 +141,7 @@ export function AuthProvider({ children, callback = null }: { children: ReactNod
     if (!data.session?.user) {
       return { outcome: 'error', message: 'Sign-in returned no session' }
     }
-    return { outcome: 'signed-in' }
+    return { outcome: 'signed-in', signedInUserId: data.session.user.id }
   }, [])
 
   const signOut = useCallback(async () => {

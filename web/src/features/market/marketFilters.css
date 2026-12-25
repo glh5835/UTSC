@@ -1,0 +1,115 @@
+.market-filter-summary .cf-trigger { gap: .8rem 1rem; }
+.market-filter-summary .cf-summary { font-variant-numeric: tabular-nums; }
+.mc-dataset .read-more { width: 100%; text-align: start; }
+.mc-dataset .fixture-picker { min-width: 0; padding: 0; border: 0; }
+.mc-dataset .fixture-option {
+  min-height: 44px;
+  padding: .75rem .5rem;
+  margin-top: .55rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.mc-dataset .fixture-option:has(:checked) { border-color: var(--accent); }
+.mc-dataset .fixture-option .chip { white-space: normal; }
+.mc-dataset .cf-actions button.button { flex: 1; background: var(--accent); color: var(--accent-ink); }
+.cf-fields .market-filter > p:first-child { margin-top: 0; }
+.cf-fields .market-filter fieldset.market-dimension { border-color: var(--line); }
+.cf-fields .market-choice-panel .market-option-row,
+.market-choice-panel.mc-roles .market-option-row {
+  gap: .4rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+.cf-fields .market-choice-panel .market-option,
+.market-choice-panel.mc-roles .market-option {
+  min-height: 44px;
+  padding: .5rem .6rem;
+  align-items: center;
+  line-height: 1.4;
+  background: var(--panel);
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  font-size: .92rem;
+}
+.cf-fields .market-choice-panel .market-option:has(:checked),
+.market-choice-panel.mc-roles .market-option:has(:checked) {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, var(--panel));
+}
+.cf-fields .market-choice-panel .market-option input,
+.market-choice-panel.mc-roles .market-option input {
+  margin: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+.cf-fields .market-date-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
+.cf-fields .market-dimension .chip { white-space: normal; }
+.mc-scroll .market-table th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--panel);
+  box-shadow: 1px 0 0 var(--line);
+}
+.mc-scroll .market-table thead th:first-child { background: var(--paper); }
+.mc-scroll .market-table th { min-width: 8rem; line-height: 1.4; }
+.mc-scroll .market-table td.num { white-space: normal; min-width: 7rem; }
+.mc-scroll .market-table th:first-child {
+  width: clamp(5.5rem, 28vw, 12rem);
+  min-width: clamp(5.5rem, 28vw, 12rem);
+  max-width: clamp(5.5rem, 28vw, 12rem);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 560px) {
+  .mc-stat-table .market-table { min-width: 100%; table-layout: fixed; }
+  .mc-stat-table .market-table :is(th, td) {
+    padding: .5rem .35rem;
+    font-size: .875rem;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .mc-stat-table .market-table th:first-child { width: 40%; }
+  .mc-stat-table .market-table :is(.bar-cell, .sr-only-sm) { display: none; }
+  .mc-pairs .market-table :is(td, th) { padding-inline: .35rem; font-size: .875rem; }
+  .mc-scroll .market-table { min-width: 100%; font-size: .875rem; }
+  .mc-scroll .market-table :is(th:not(:first-child), td.num) {
+    min-width: 5.25rem;
+    overflow-wrap: anywhere;
+  }
+  .mc-scroll .market-table :is(th, td) { padding: .5rem .35rem; }
+}
+.mc-pairs .market-table {
+  min-width: 100%;
+  table-layout: fixed;
+  overflow-wrap: anywhere;
+}
+.mc-pairs .market-table th:first-child { width: 48%; }
+.mc-pairs .market-table :is(th, td) { vertical-align: middle; border-color: var(--line); }
+.mc-pairs .market-table tbody { font-variant-numeric: tabular-nums; }
+.mc-pair-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.mc-pair-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+  border-bottom: 1px solid var(--line);
+  padding-block: .85rem;
+}
+.mc-pair-list span { text-align: end; font-variant-numeric: tabular-nums; font-size: .92rem; flex-shrink: 0; }
+.mc-pair-list small { display: block; color: var(--ink-muted); }
+.mc-pair-search { display: grid; gap: .3rem; }
+.mc-pair-search input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: .55rem .7rem;
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+}

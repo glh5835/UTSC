@@ -1,5 +1,6 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
+import { nightPalette } from './scripts/nightPalette'
 import { loadEnv, type UserConfig } from 'vite'
 import { publicBuildConfig } from './src/lib/publicConfig.ts'
 import type { DataVersionConfig } from './src/data/sources'
@@ -25,6 +26,7 @@ export function websiteConfig(mode: string, command: 'serve' | 'build', producti
   return {
     // Disable automatic prefix-based exposure; explicitly inject only reviewed values.
     envPrefix: [],
+    css: { postcss: { plugins: [nightPalette] } },
     define: {
       'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(connection.url),
       'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': JSON.stringify(connection.key),

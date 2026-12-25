@@ -9,6 +9,33 @@ import { SAMPLE_COURSES, SAMPLE_PROGRAMS, SAMPLE_RULES } from '../src/features/p
 const catalog = buildPlannerCatalog([], SAMPLE_COURSES, true)
 const plan = () => createPlannerState(new Date(2026, 11, 23))
 
+describe('2026–27 course directory', () => {
+  it('resolves every sample by short code and keeps tentative software out of the skill list', () => {
+    expect(SAMPLE_COURSES).toHaveLength(120)
+    expect(catalog.size).toBe(SAMPLE_COURSES.length)
+    const codes = SAMPLE_COURSES.map(course => course.id.slice(0, 6)).join(' ')
+    const imported = importCompletedCourses(codes, plan(), catalog)
+    expect(imported.unknown).toEqual([])
+    expect(imported.added).toEqual(SAMPLE_COURSES.map(course => course.id))
+    expect(catalog.get('MATC58H3')?.skillIds).toEqual(['python'])
+    expect(catalog.get('STAD29H3')?.skillIds).toEqual(['r'])
+    expect(catalog.get('CSCB20H3')?.skillIds).toEqual(['sql'])
+    for (const id of ['STAB52H3', 'CSCD60H3', 'CSCB07H3', 'MATC32H3', 'STAD68H3']) {
+      expect(catalog.get(id)?.skillIds ?? []).toEqual([])
+    }
+  })
+
+  it('honours an explicitly empty release mapping even when a sample has a skill', () => {
+    const published: Course = {
+      course_id: 'CSCB20H3', title: 'Introduction to Databases and Web Applications',
+      official_url: 'https://utsc.calendar.utoronto.ca/course/cscb20h3', calendar_year: '2026-2027',
+      candidate_skill_ids: [], evidence_text: '', verified_at: '2026-12-01', prerequisite_note: null,
+    }
+    const mixed = buildPlannerCatalog([published], SAMPLE_COURSES, false)
+    expect(mixed.get(published.course_id)).toMatchObject({ sample: false, skillIds: [] })
+  })
+})
+
 describe('planner editing and persistence', () => {
   it('starts with a custom four-year plan, optional skills off and term dates crossing calendar years', () => {
     const blank = plan()

@@ -182,7 +182,7 @@ const fr: Dictionary = {
   "public.home.scopeTitle": "À propos de cet aperçu",
   "public.home.scope": "Cet aperçu utilise des exemples synthétiques. Consultez les sources originales pour vérifier la disponibilité et les conditions d’admission.",
   "public.home.accounts": "La consultation est libre. Certains événements permettent le téléchargement d’un calendrier.",
-  "public.home.localPreferences": "La langue est mémorisée dans ce navigateur. Les choix de recommandation restent limités à la visite en cours.",
+  "public.home.localPreferences": "La langue et le thème sont mémorisés dans ce navigateur. Les choix de recommandation restent limités à la visite en cours.",
   "public.courses.intro": "Explorez les cours, leurs sources et les compétences proposées.",
   "public.resources.intro": "Choisissez un métier et les compétences à explorer pour trouver des ressources adaptées.",
   "public.resources.targetNote": "Une cible exprime un intérêt. Elle ne confirme ni une compétence ni une lacune. Les sélections de cet aperçu restent temporaires.",

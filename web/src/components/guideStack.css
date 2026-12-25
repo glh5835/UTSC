@@ -1,0 +1,61 @@
+.guide-stack { position: relative; isolation: isolate; margin-bottom: 16px; }
+.guide-deck {
+  display: grid; touch-action: pan-y pinch-zoom;
+  overflow: clip; padding-bottom: 44px; margin: 0 -5px; padding-inline: 5px;
+  user-select: none; cursor: grab;
+}
+.guide-deck:active { cursor: grabbing; }
+.guide-deck article[inert] > * { visibility: hidden; }
+.guide-deck article > * { transition: visibility 0s linear .52s; }
+.guide-deck article:not([inert]) > * { transition-delay: 0s; }
+.guide-deck article {
+  position: relative; grid-area: 1 / 1; min-width: 0; overflow: hidden;
+  padding: 64px clamp(22px,4vw,42px) 28px; border-radius: 24px;
+  background: radial-gradient(ellipse at 89% 0%, #558ffe, transparent 54%), linear-gradient(120deg,#123e9e,#1a59c7);
+  color: white; box-shadow: 0 7px 18px #071e5133;
+}
+.guide-deck article:nth-child(2) { background: radial-gradient(ellipse at 86% 0%, #9672f3, transparent 55%), linear-gradient(120deg,#492f91,#6243ba); }
+.guide-deck article:nth-child(3) { background: radial-gradient(ellipse at 86% 0%, #2099a5, transparent 54%), linear-gradient(120deg,#064c55,#087970); }
+.overview .guide-brand {
+  position: absolute; top: 21px; left: clamp(22px,4vw,42px); z-index: 4;
+  font-size: .95rem; font-weight: 750; margin: 0; color: white; pointer-events: none;
+}
+.overview .guide-brand span { font-size: .86rem; font-weight: 520; letter-spacing: .03em; margin-left: .4rem; opacity: .93; }
+.overview .guide-deck h2 {
+  color: white; font-size: clamp(1.65rem, 3vw, 2.25rem); line-height: 1.2;
+  letter-spacing: -.025em; margin: 0; max-width: 59%; text-wrap: balance;
+}
+.overview .guide-deck p { margin: .55rem 0 1.05rem; color: white; font-size: 1rem; max-width: 55%; text-wrap: pretty; }
+.overview .guide-deck a {
+  display: inline-flex; align-items: center; gap: .9rem; min-height: 44px; border-radius: 12px;
+  padding: .5rem 1rem; color: #143468; background: white; font-weight: 670; line-height: 1.25;
+}
+.overview .guide-deck a:focus-visible, .site .guide-controls button:focus-visible { outline-color: white; }
+.guide-deck a span { font-size: 1.2rem; line-height: 1; }
+.guide-art { position: absolute; width: 32%; height: 81%; top: 6%; right: 11%; pointer-events: none; }
+.guide-controls {
+  position: absolute; display: flex; gap: 10px; z-index: 5; color: white; align-items: center;
+  bottom: 72px; right: 22px; font-size: .8rem; font-weight: 700; font-variant-numeric: tabular-nums;
+  border-radius: 14px; background: #071e5480;
+}
+.guide-controls button {
+  border-radius: 14px; width: 44px; height: 44px; background: transparent;
+  color: white; font: 26px/1 system-ui; padding: 0 0 4px; border: 0;
+}
+.guide-controls button:hover { background: #ffffff25; }
+@media(max-width: 680px) {
+  .guide-deck article { display: flex; flex-direction: column; align-items: start; padding: 54px 17px 22px; border-radius: 20px; }
+  .overview .guide-brand { top: 17px; left: 17px; font-size: .85rem; max-width: 90%; line-height: 1.2; }
+  .overview .guide-brand span { font-size: .76rem; }
+  .overview .guide-deck h2 { font-size: clamp(1.2rem, 5.6vw, 1.55rem); max-width: 68%; }
+  .overview .guide-deck p { max-width: 68%; font-size: .87rem; line-height: 1.45; }
+  .overview .guide-deck a { position: relative; margin-top: auto; font-size: .84rem; padding: .5rem .75rem; gap: .45rem; max-width: calc(100% - 135px); word-break: normal; }
+  .guide-art { right: -2%; top: 20%; width: 36%; height: 49%; }
+  .guide-controls { bottom: 66px; right: 17px; gap: 5px; }
+}
+@media(max-width: 360px) {
+  .guide-deck article { padding-inline: 12px; }
+  .overview .guide-brand { left: 12px; }
+  .overview .guide-deck a { max-width: calc(100% - 124px); padding-inline: 9px; }
+  .guide-controls { right: 12px; gap: 2px; }
+}

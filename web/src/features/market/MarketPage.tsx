@@ -41,9 +41,8 @@ export function MarketPage() {
   const filter = useMemo(() => viewFilter(searchParams, end), [searchParams, end])
   function changeFilter(next: MarketFilter) {
     const params = explicitRange(serializeFilter(next), next)
-    // replace:false → each filter change is a history entry; back/forward
-    // restores the previous filter set exactly.
-    setSearchParams(params, { replace: false })
+    // Replace the sheet history entry, preserving the previous committed view.
+    setSearchParams(params, { replace: true })
   }
 
   const overview = useMemo(
@@ -73,7 +72,7 @@ export function MarketPage() {
             )}
             <DatasetPanel bundle={phase.bundle} stale={stale} />
             <SubtypeLegend bundle={phase.bundle} />
-            <FilterPanel filter={filter} onChange={changeFilter} />
+            <FilterPanel filter={filter} onChange={changeFilter} bundle={phase.bundle} />
             {phase.bundle.market_jobs.length === 0 ? (
               <p className="empty-state" role="status">{t('market.emptyPackage')}</p>
             ) : overview.stats.f === 0 ? (

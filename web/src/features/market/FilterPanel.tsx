@@ -1,176 +1,99 @@
-import { useEffect, useState } from 'react'
+import { useCompact } from '../../components/Pocket'
 import { useLanguage } from '../../i18n/LanguageContext'
-import { labelFor, CAREER_LEVEL_LABELS, MARKET_AREA_LABELS, ROLE_LABELS } from '../../data/labels'
+import { labelFor, CAREER_LEVEL_LABELS, MARKET_AREA_LABELS, ROLE_LABELS, type BilingualLabel } from '../../data/labels'
+import type { UtscBundle } from '../../data/types'
+import { FilterSheet } from '../catalog/FilterSheet'
 import {
   CANONICAL_ROLE_IDS,
   EMPTY_FILTER,
   FORMAL_CAREER_LEVELS,
   MARKET_AREAS,
+  formalJobs,
   type MarketFilter,
 } from './criteria'
-import { toggleInDimension, validateDateRange, type DateRangeIssue } from './filterParams'
-import type { TxKey } from '../../i18n/en'
+import { toggleInDimension, validateDateRange } from './filterParams'
+import './marketFilters.css'
 
-/**
- * Filter panel. Semantics shown to the user match the computation exactly:
- * an empty (unticked) dimension is 全部 (no restriction); ticks within one
- * dimension are OR; dimensions combine with AND. The active state lives in
- * the URL (see filterParams.ts), so every control is a controlled component
- * driven by the parsed filter.
- */
-export function FilterPanel({
-  filter,
-  onChange,
-  compareMode,
-}: {
+type Props = {
   filter: MarketFilter
   onChange: (next: MarketFilter) => void
-  /** Compare page: role ticks are owned by the role picker, so the role
-   * dimension renders read-only information only. */
+  bundle: UtscBundle
   compareMode?: boolean
-}) {
+  timeline?: boolean
+}
+
+export function FilterPanel({ filter, onChange, bundle, compareMode, timeline }: Props) {
   const { t, lang } = useLanguage()
-  const [dateFromDraft, setDateFromDraft] = useState(filter.postedFrom ?? '')
-  const [dateToDraft, setDateToDraft] = useState(filter.postedTo ?? '')
-  const [dateIssue, setDateIssue] = useState<DateRangeIssue>(null)
+  const compact = useCompact()
+  const chooseRoles = !compareMode || compact
+  const summary = [
+    ...(chooseRoles ? filter.roles.map(id => labelFor(ROLE_LABELS, id, lang)) : []),
+    ...filter.areas.map(id => labelFor(MARKET_AREA_LABELS, id, lang)),
+    ...filter.levels.map(id => labelFor(CAREER_LEVEL_LABELS, id, lang)),
+    ...(filter.postedFrom || filter.postedTo ? [[filter.postedFrom || '…', filter.postedTo || '…'].join(' – ')] : []),
+  ]
+  const title = compareMode && compact
+    ? { en: 'Roles and filters', zh: '方向与筛选', fr: 'Métiers et filtres' }[lang]
+    : t('market.filterHeading')
 
-  // URL changes (back/forward, clear, first load) are authoritative. Draft
-  // edits do not touch the URL, so an intermediate reversed range cannot be
-  // parsed away while the user is still editing it.
-  useEffect(() => {
-    setDateFromDraft(filter.postedFrom ?? '')
-    setDateToDraft(filter.postedTo ?? '')
-    setDateIssue(null)
-  }, [filter.postedFrom, filter.postedTo])
-
-  function applyDates() {
-    const issue = validateDateRange(dateFromDraft, dateToDraft)
-    setDateIssue(issue)
-    if (issue !== null) return
-    onChange({
-      ...filter,
-      postedFrom: dateFromDraft.trim() || null,
-      postedTo: dateToDraft.trim() || null,
-    })
+  function dimension<T extends string>(
+    legend: string, empty: string, options: readonly T[], labels: Record<string, BilingualLabel>,
+    selected: T[], onToggle: (value: T) => void, comparing = false,
+  ) {
+    return <fieldset className="market-dimension">
+      <legend>{legend} <span className="chip chip-muted">
+        {comparing ? selected.length : selected.length ? t('market.orSemantics') : empty}
+      </span></legend>
+      {comparing && <p className="note">{t('compare.pickNote')}</p>}
+      <div className="market-option-row">
+        {options.map(id => <label key={id} className="market-option">
+          <input type="checkbox" checked={selected.includes(id)} onChange={() => onToggle(id)} />
+          <span className="market-option-copy">{labelFor(labels, id, lang)}</span>
+        </label>)}
+      </div>
+    </fieldset>
   }
-
-  function dimension<T extends string>(props: {
-    legendKey: TxKey
-    allKey: TxKey
-    options: readonly T[]
-    labels: Record<string, { en: string; zh: string }>
-    selected: T[]
-    disabled?: boolean
-    onToggle?: (id: T) => void
-  }) {
-    const activeAll = props.selected.length === 0
-    return (
-      <fieldset className="market-dimension" disabled={props.disabled}>
-        <legend>
-          {t(props.legendKey)}{' '}
-          <span className={`chip ${activeAll ? 'chip-active-all' : 'chip-muted'}`}>
-            {activeAll ? t(props.allKey) : t('market.orSemantics')}
-          </span>
-        </legend>
-        <div className="market-option-row">
-          {props.options.map((id) => (
-            <label key={id} className="market-option">
-              <input
-                type="checkbox"
-                checked={props.selected.includes(id)}
-                onChange={() => props.onToggle?.(id)}
-              />
-              <span className="market-option-copy">
-                <span className="market-option-name">{labelFor(props.labels, id, lang)}</span>
-              </span>
+  return <div className="panel market-filter-summary">
+    <FilterSheet title={title} value={filter} summary={summary} onApply={onChange}
+      reset={chooseRoles ? EMPTY_FILTER : { ...EMPTY_FILTER, roles: filter.roles }}
+      validate={draft => {
+        const issue = validateDateRange(draft.postedFrom ?? '', draft.postedTo ?? '')
+        return issue === 'invalid_date' ? t('market.dateRangeInvalid') : issue ? t('market.dateRangeReversed') : null
+      }}
+      count={draft => {
+        const jobs = formalJobs(bundle, draft)
+        return timeline ? jobs.filter(job => job.posted_date && job.posted_precision !== 'unknown').length : jobs.length
+      }}
+      action={(draft, n) => compareMode && draft.roles.length < 2
+        ? { en: 'Apply', zh: '应用筛选', fr: 'Appliquer' }[lang]
+        : { en: `Show ${n} posting${n === 1 ? '' : 's'}`, zh: `查看 ${n} 个岗位`, fr: `Voir ${n} offre${n > 1 ? 's' : ''}` }[lang]}>
+      {(draft, change, errorId) => <div className="market-filter market-choice-panel">
+        <p className="note">{t('market.filterSemanticsNote')}</p>
+        {chooseRoles && dimension(t(compareMode ? 'compare.pickHeading' : 'market.dimension.role'), t('market.allRoles'),
+          CANONICAL_ROLE_IDS, ROLE_LABELS, draft.roles, id => change({ roles: toggleInDimension(draft.roles, id) }), compareMode)}
+        {dimension(t('market.dimension.area'), t('market.allAreas'), MARKET_AREAS, MARKET_AREA_LABELS,
+          draft.areas, id => change({ areas: toggleInDimension(draft.areas, id) }))}
+        {dimension(t('market.dimension.level'), t('market.allLevels'), FORMAL_CAREER_LEVELS, CAREER_LEVEL_LABELS,
+          draft.levels, id => change({ levels: toggleInDimension(draft.levels, id) }))}
+        <fieldset className="market-dimension">
+          <legend>{t('market.dimension.date')} <span className="chip chip-muted">
+            {t(draft.postedFrom || draft.postedTo ? 'market.inclusiveBounds' : 'market.allDates')}
+          </span></legend>
+          <div className="market-date-row">
+            <label className="cf-select">
+              <span>{t('market.dateFrom')}</span>
+              <input type="date" value={draft.postedFrom ?? ''} aria-invalid={!!errorId} aria-describedby={errorId}
+                onChange={event => change({ postedFrom: event.target.value || null })} />
             </label>
-          ))}
-        </div>
-      </fieldset>
-    )
-  }
-
-  return (
-    <details className="panel market-filter market-choice-panel filter-panel">
-      <summary>{t('market.filterHeading')}</summary>
-      <p className="note">{t('market.filterSemanticsNote')}</p>
-      {/* On the compare page the role dimension belongs to the role picker,
-          so the shared filter panel does not render it at all. */}
-      {compareMode
-        ? null
-        : dimension({
-            legendKey: 'market.dimension.role',
-            allKey: 'market.allRoles',
-            options: CANONICAL_ROLE_IDS,
-            labels: ROLE_LABELS,
-            selected: filter.roles,
-            onToggle: (id) => onChange({ ...filter, roles: toggleInDimension(filter.roles, id) }),
-          })}
-      {dimension({
-        legendKey: 'market.dimension.area',
-        allKey: 'market.allAreas',
-        options: MARKET_AREAS,
-        labels: MARKET_AREA_LABELS,
-        selected: filter.areas,
-        onToggle: (id) => onChange({ ...filter, areas: toggleInDimension(filter.areas, id) }),
-      })}
-      {dimension({
-        legendKey: 'market.dimension.level',
-        allKey: 'market.allLevels',
-        options: FORMAL_CAREER_LEVELS,
-        labels: CAREER_LEVEL_LABELS,
-        selected: filter.levels,
-        onToggle: (id) => onChange({ ...filter, levels: toggleInDimension(filter.levels, id) }),
-      })}
-      <fieldset className="market-dimension">
-        <legend>
-          {t('market.dimension.date')}{' '}
-          <span className={`chip ${filter.postedFrom === null && filter.postedTo === null ? 'chip-active-all' : 'chip-muted'}`}>
-            {filter.postedFrom === null && filter.postedTo === null ? t('market.allDates') : t('market.inclusiveBounds')}
-          </span>
-        </legend>
-        <div className="market-date-row">
-          <label className="field">
-            <span>{t('market.dateFrom')}</span>
-            <input
-              type="date"
-              value={dateFromDraft}
-              aria-invalid={dateIssue !== null}
-              aria-describedby={dateIssue ? 'market-date-error' : undefined}
-              onChange={(event) => {
-                setDateFromDraft(event.target.value)
-                setDateIssue(null)
-              }}
-            />
-          </label>
-          <label className="field">
-            <span>{t('market.dateTo')}</span>
-            <input
-              type="date"
-              value={dateToDraft}
-              aria-invalid={dateIssue !== null}
-              aria-describedby={dateIssue ? 'market-date-error' : undefined}
-              onChange={(event) => {
-                setDateToDraft(event.target.value)
-                setDateIssue(null)
-              }}
-            />
-          </label>
-        </div>
-        <button type="button" onClick={applyDates}>
-          {t('market.dateApply')}
-        </button>
-        {dateIssue ? (
-          <p className="banner banner-error" id="market-date-error" role="alert">
-            {dateIssue === 'reversed_range' ? t('market.dateRangeReversed') : t('market.dateRangeInvalid')}
-          </p>
-        ) : null}
-        <p className="note">{t('market.dateDraftNote')}</p>
-        <p className="note">{t('market.dateNote')}</p>
-      </fieldset>
-      <button type="button" className="link-button" onClick={() => onChange({ ...EMPTY_FILTER })}>
-        {t('market.clearFilters')}
-      </button>
-    </details>
-  )
+            <label className="cf-select">
+              <span>{t('market.dateTo')}</span>
+              <input type="date" value={draft.postedTo ?? ''} aria-invalid={!!errorId} aria-describedby={errorId}
+                onChange={event => change({ postedTo: event.target.value || null })} />
+            </label>
+          </div>
+          <p className="note">{t('market.dateNote')}</p>
+        </fieldset>
+      </div>}
+    </FilterSheet>
+  </div>
 }
