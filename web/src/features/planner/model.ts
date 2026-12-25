@@ -35,9 +35,15 @@ export interface PlannerCourse {
   calendarYear?: string
   officialUrl?: string
   prerequisiteNote?: string | null
+  /** Positions in BREADTH; a few courses may count for either of two categories. */
+  breadth?: readonly number[]
 }
 
-export type ManualCheck = 'gpa' | 'program' | 'permission' | 'preparation'
+/** In calendar order. Graduation needs 0.5 credit in each. */
+export const BREADTH = ['arts', 'history', 'social', 'natural', 'quantitative'] as const
+export const BREADTH_CREDITS = 0.5
+
+export type ManualCheck = 'gpa' | 'program' | 'permission' | 'preparation' | 'calendar'
 
 export interface PlannerCourseRule {
   /** Every group must contain at least one course completed before this course. */
@@ -45,6 +51,9 @@ export interface PlannerCourseRule {
   /** Every group must contain at least one course taken before or in the same term. */
   corequisites?: readonly (readonly string[])[]
   exclusions?: readonly string[]
+  /** Set when the groups come from "A and B, or C and D", which reads better as written. */
+  prerequisiteText?: string
+  corequisiteText?: string
   minimumPriorCredits?: number
   manualChecks?: readonly ManualCheck[]
 }
@@ -59,6 +68,7 @@ export interface PlannerRuleSet {
 
 export type PlannerIssue =
   | { kind: 'prerequisite' | 'prerequisite-order' | 'corequisite' | 'exclusion' | 'order'; course: string; related: string[]; term: PlannerTermId }
+  | { kind: 'requirement-set'; course: string; text: string; term: PlannerTermId }
   | { kind: 'manual'; course: string; checks: readonly ManualCheck[]; term: PlannerTermId }
   | { kind: 'prior-credits'; course: string; credits: number; limit: number; term: PlannerTermId }
   | { kind: 'term-credits'; credits: number; limit: number; term: PlannerTermId }
@@ -138,12 +148,13 @@ export function parsePlannerState(value: unknown): PlannerState | null {
   return plan
 }
 
-export function buildPlannerCatalog(courses: readonly Course[], samples: readonly PlannerCourse[], catalogueIsSample: boolean): Map<string, PlannerCourse> {
-  const catalog = new Map(samples.map(course => [course.id, course]))
+export function buildPlannerCatalog(courses: readonly Course[], calendar: readonly PlannerCourse[], catalogueIsSample: boolean): Map<string, PlannerCourse> {
+  const catalog = new Map(calendar.map(course => [course.id, course]))
   for (const course of courses) {
     const id = canonicalCourseCode(course.course_id)
     if (!id) continue
     catalog.set(id, {
+      ...catalog.get(id),
       id,
       title: course.title,
       credits: courseCredits(id),
@@ -261,6 +272,28 @@ export function totalCredits(codes: readonly string[], catalog: ReadonlyMap<stri
   return codes.reduce((sum, id) => sum + (catalog.get(id)?.credits ?? courseCredits(id)), 0)
 }
 
+export interface BreadthProgress { completed: number; planned: number }
+
+/** Credits per breadth category. A course listed in two categories counts once,
+ * where it is still needed. */
+export function breadthProgress(
+  completed: readonly string[], planned: readonly string[], catalog: ReadonlyMap<string, PlannerCourse>,
+): BreadthProgress[] {
+  const progress = BREADTH.map((): BreadthProgress => ({ completed: 0, planned: 0 }))
+  const entries = [
+    ...completed.map(id => ({ course: catalog.get(id), kind: 'completed' as const })),
+    ...planned.map(id => ({ course: catalog.get(id), kind: 'planned' as const })),
+  ].filter(entry => entry.course?.breadth?.length)
+  // Courses with one category first, so the flexible ones can fill what is left.
+  entries.sort((a, b) => a.course!.breadth!.length - b.course!.breadth!.length)
+  for (const { course, kind } of entries) {
+    const total = (index: number) => progress[index].completed + progress[index].planned
+    const target = course!.breadth!.find(index => total(index) < BREADTH_CREDITS) ?? course!.breadth![0]
+    progress[target][kind] += course!.credits
+  }
+  return progress
+}
+
 function matchesCode(id: string, pattern: string): boolean {
   return pattern.endsWith('*') ? id.startsWith(pattern.slice(0, -1)) : id === pattern || (pattern.length === 7 && id.startsWith(pattern))
 }
@@ -288,12 +321,20 @@ export function evaluatePlan(
     if (limit !== undefined && credits > limit) issues.push({ kind: 'term-credits', credits, limit, term: term.id })
     for (const course of courses) {
       const rule = rules.courseRules[course]
-      for (const group of rule?.prerequisites ?? []) {
+      const unmet = (groups: readonly (readonly string[])[] = [], latest: number) => groups.some(group =>
+        ![...timeline].some(([id, position]) => position <= latest && group.some(pattern => matchesCode(id, pattern))))
+      if (rule?.prerequisiteText && unmet(rule.prerequisites, index - 1)) {
+        issues.push({ kind: 'requirement-set', course, text: rule.prerequisiteText, term: term.id })
+      }
+      if (rule?.corequisiteText && unmet(rule.corequisites, index)) {
+        issues.push({ kind: 'requirement-set', course, text: rule.corequisiteText, term: term.id })
+      }
+      for (const group of rule?.prerequisiteText ? [] : rule?.prerequisites ?? []) {
         const matches = [...timeline].filter(([id]) => group.some(pattern => matchesCode(id, pattern)))
         if (matches.some(([, position]) => position < index)) continue
         issues.push({ kind: matches.length ? 'prerequisite-order' : 'prerequisite', course, related: [...group], term: term.id })
       }
-      for (const group of rule?.corequisites ?? []) {
+      for (const group of rule?.corequisiteText ? [] : rule?.corequisites ?? []) {
         if ([...timeline].some(([id, position]) => position <= index && group.some(pattern => matchesCode(id, pattern)))) continue
         issues.push({ kind: 'corequisite', course, related: [...group], term: term.id })
       }

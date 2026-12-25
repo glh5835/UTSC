@@ -7,10 +7,11 @@ import fr from './fr'
 import zh from './zh'
 import {
   PROGRAMS, applyProgram, buildPlannerCatalog, completedCourseCodes, courseCredits, evaluatePlan, importCompletedCourses,
-  placeCourse, planTerms, removeCourse, totalCredits,
+  BREADTH, BREADTH_CREDITS, breadthProgress, placeCourse, planTerms, removeCourse, totalCredits,
   type PlannerCourse, type PlannerIssue, type PlannerProgram, type PlannerRuleSet, type PlannerState, type PlannerTerm,
 } from './model'
-import { CALENDAR_LINK, DEGREE_EXPLORER_LINK, SAMPLE_COURSES, SAMPLE_PROGRAMS, PLANNER_RULES, TIMETABLE_LINK } from './sampleData'
+import { CALENDAR_COURSES } from './calendarCourses'
+import { CALENDAR_LINK, DEGREE_EXPLORER_LINK, SAMPLE_PROGRAMS, PLANNER_RULES, TIMETABLE_LINK } from './sampleData'
 import './planner.css'
 
 interface PlannerPageProps {
@@ -30,7 +31,7 @@ const EMPTY_COURSES: readonly Course[] = []
 const EMPTY_SKILLS: readonly Skill[] = []
 const EMPTY_CODES: readonly string[] = []
 const PAGE_SIZE = 7
-const ORDER_ISSUES = new Set<PlannerIssue['kind']>(['prerequisite', 'prerequisite-order', 'corequisite', 'exclusion', 'order'])
+const ORDER_ISSUES = new Set<PlannerIssue['kind']>(['prerequisite', 'prerequisite-order', 'corequisite', 'requirement-set', 'exclusion', 'order'])
 
 export function PlannerPage({
   state, onChange, courses = EMPTY_COURSES, skills = EMPTY_SKILLS, catalogIsSample = true,
@@ -46,6 +47,7 @@ export function PlannerPage({
   const [query, setQuery] = useState('')
   const [subject, setSubject] = useState('')
   const [level, setLevel] = useState('')
+  const [breadth, setBreadth] = useState('')
   const [limit, setLimit] = useState(PAGE_SIZE)
   const [catalogExpanded, setCatalogExpanded] = useState(false)
   const [paste, setPaste] = useState('')
@@ -63,7 +65,7 @@ export function PlannerPage({
     if (pickedCourse && !picker.current?.open) picker.current?.showModal()
   }, [pickedCourse])
 
-  const catalog = useMemo(() => buildPlannerCatalog(courses, SAMPLE_COURSES, catalogIsSample), [courses, catalogIsSample])
+  const catalog = useMemo(() => buildPlannerCatalog(courses, CALENDAR_COURSES, catalogIsSample), [courses, catalogIsSample])
   const calendarYears = catalogIsSample ? [] : [...new Set(courses.map(course => course.calendar_year))].sort()
   const skillLabels = useMemo(() => new Map(skills.map(skill => [skill.skill_id, skill.label])), [skills])
   const issues = useMemo(() => evaluatePlan(state, catalog, rules, completedCourseIds), [state, catalog, rules, completedCourseIds])
@@ -85,15 +87,18 @@ export function PlannerPage({
     .filter(code => !completedSet.has(code)).map(code => [code, term] as const)))
   const fifthYearOccupied = [...scheduled.values()].some(term => term.year === 5)
   const codeQuery = query.toUpperCase().replace(/\s/g, '')
-  const hasCatalogFilter = Boolean(codeQuery || subject || level)
+  const hasCatalogFilter = Boolean(codeQuery || subject || level || breadth)
   const subjects = [...new Set([...catalog.keys()].map(id => id.slice(0, 3)))].sort()
   const levels = [...new Set([...catalog.keys()].map(id => id[3]))].sort()
   const filtered = [...catalog.values()].filter(course =>
     (!subject || course.id.startsWith(subject)) && (!level || course.id[3] === level) &&
+    (!breadth || course.breadth?.includes(Number(breadth))) &&
     (course.id.includes(codeQuery) || course.title.toLowerCase().includes(query.trim().toLowerCase())),
-  ).sort((a, b) => a.id.localeCompare(b.id))
+    // Electives for a breadth category usually start with A-level courses.
+  ).sort((a, b) => (breadth ? a.id[3].localeCompare(b.id[3]) : 0) || a.id.localeCompare(b.id))
   const selected = pickedCourse ? catalog.get(pickedCourse) : undefined
   const selectedTerm = pickedCourse ? scheduled.get(pickedCourse) : undefined
+  const breadthCredits = breadthProgress(completed, [...scheduled.keys()], catalog)
   const credits = new Intl.NumberFormat(lang, { maximumFractionDigits: 2 })
   const plurals = new Intl.PluralRules(lang)
   const currentYear = new Date().getFullYear()
@@ -116,6 +121,17 @@ export function PlannerPage({
     setImportResult({ added: result.added, duplicates: result.duplicates, unknown: result.unknown })
     if (result.state !== state) onChange(result.state)
     if (result.added.length || result.duplicates.length) setPaste(result.unknown.join(' '))
+  }
+
+  function browseBreadth(index: number) {
+    setBreadth(String(index))
+    setQuery('')
+    setSubject('')
+    setLevel('')
+    setLimit(PAGE_SIZE)
+    const catalogue = page.current?.querySelector<HTMLElement>('.planner-catalog')
+    catalogue?.scrollIntoView({ block: 'start' })
+    catalogue?.querySelector<HTMLElement>('[data-filter="breadth"]')?.focus({ preventScroll: true })
   }
 
   function focusCourse(term: PlannerTerm, id: string) {
@@ -169,8 +185,11 @@ export function PlannerPage({
     const either = new Intl.ListFormat(lang, { type: 'disjunction' })
     const list = (groups: readonly (readonly string[])[]) => groups.map(group => either.format(group)).join(' + ')
     return [
-      rule.prerequisites?.length ? t('requires', { related: list(rule.prerequisites) }) : t('noCoursePrerequisite'),
-      rule.corequisites?.length ? t('requiresTogether', { related: list(rule.corequisites) }) : '',
+      rule.prerequisites?.length ? !rule.prerequisiteText && t('requires', { related: list(rule.prerequisites) })
+        : !rule.minimumPriorCredits && !rule.manualChecks?.includes('calendar') && t('noCoursePrerequisite'),
+      rule.minimumPriorCredits && t('requiresCredits', { credits: credits.format(rule.minimumPriorCredits) }),
+      rule.corequisites?.length && !rule.corequisiteText ? t('requiresTogether', { related: list(rule.corequisites) }) : '',
+      (rule.prerequisiteText || rule.corequisiteText || rule.manualChecks?.includes('calendar')) && t('readCalendar'),
     ].filter(Boolean).join(' ')
   }
 
@@ -192,8 +211,9 @@ export function PlannerPage({
   function issueText(issue: PlannerIssue) {
     if (issue.kind === 'term-credits') return t(issue.kind, { credits: credits.format(issue.credits), limit: credits.format(issue.limit) })
     if (issue.kind === 'prior-credits') return t(issue.kind, { course: issue.course, credits: credits.format(issue.credits), limit: credits.format(issue.limit) })
+    if (issue.kind === 'requirement-set') return t(issue.kind, { course: issue.course, related: issue.text })
     if (issue.kind === 'manual') {
-      const labels = issue.checks.map(check => t(check === 'program' ? 'programStatus' : check))
+      const labels = issue.checks.map(check => t(check === 'program' ? 'programStatus' : check === 'calendar' ? 'otherConditions' : check))
       return t(issue.kind, { course: issue.course, checks: new Intl.ListFormat(lang).format(labels) })
     }
     return t(issue.kind, { course: issue.course, related: new Intl.ListFormat(lang, { type: issue.kind === 'prerequisite' || issue.kind === 'prerequisite-order' || issue.kind === 'corequisite' ? 'disjunction' : 'conjunction' }).format(issue.related) })
@@ -262,6 +282,11 @@ export function PlannerPage({
                   <option value="">{t('allLevels')}</option>{levels.map(option => <option key={option}>{option}</option>)}
                 </select>
               </label>
+              <label className="planner-search">{t('breadth')}
+                <select data-filter="breadth" value={breadth} onChange={event => { setBreadth(event.target.value); setLimit(PAGE_SIZE) }}>
+                  <option value="">{t('allBreadth')}</option>{BREADTH.map((key, index) => <option key={key} value={index}>{t(key)}</option>)}
+                </select>
+              </label>
             </div>
             {!hasCatalogFilter && <button className="planner-browse" type="button" aria-expanded={catalogExpanded}
               aria-controls="planner-catalog-results" onClick={() => setCatalogExpanded(!catalogExpanded)}>
@@ -327,6 +352,19 @@ export function PlannerPage({
             <div><dt>{t('completedLabel')}</dt><dd>{credits.format(totalCredits(completed, catalog))}</dd></div>
             {rules.creditTarget !== undefined && <div><dt>{t('creditTarget')}</dt><dd>{credits.format(rules.creditTarget)}</dd></div>}
           </dl>
+          <section className="planner-breadth" aria-labelledby="planner-breadth-title">
+            <h3 id="planner-breadth-title">{t('breadth')} <span>{t('breadthCount', { count: breadthCredits.filter(({ completed: done, planned }) => done + planned >= BREADTH_CREDITS).length })}</span></h3>
+            <ul>{BREADTH.map((key, index) => {
+              const { completed: done, planned } = breadthCredits[index]
+              const status = done >= BREADTH_CREDITS ? 'completed' : done + planned >= BREADTH_CREDITS ? 'breadthPlanned' : 'breadthMissing'
+              return <li key={key} data-status={status}>
+                <strong>{t(key)}</strong><span>{t(status)} · {creditLabel(done + planned)}</span>
+                {status === 'breadthMissing' && <button className="planner-no-print" type="button" aria-label={t('breadthFind', { category: t(key) })}
+                  onClick={() => browseBreadth(index)}>{t('findCourses')}</button>}
+              </li>
+            })}</ul>
+            <p className="planner-help">{t('breadthNote')}</p>
+          </section>
           {completed.length > 0 && <p className="planner-print-only"><strong>{t('completed')} </strong>{completed.join(', ')}</p>}
           <p className="planner-status" role="status">{lastEdit && (lastEdit.term ? t('placement', {
             course: lastEdit.course, year: lastEdit.term.year, term: t(lastEdit.term.season),
@@ -401,6 +439,7 @@ export function PlannerPage({
           </header>
           {(selected?.officialUrl || selected?.calendarYear) && <p className="planner-picker-source">
             {selected.calendarYear && <span>{selected.calendarYear}</span>}
+            {!!selected.breadth?.length && <span>{selected.breadth.map(index => t(BREADTH[index])).join(' / ')}</span>}
             {selected.officialUrl && <a href={selected.officialUrl} target="_blank" rel="noreferrer">{t('info')}</a>}
             {selected.sample && <span className="planner-sample">{t('sample')}</span>}
           </p>}

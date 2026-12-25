@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { Course } from '../src/data/types'
 import {
-  applyProgram, buildPlannerCatalog, completedCourseCodes, createPlannerState, evaluatePlan, importCompletedCourses,
+  applyProgram, breadthProgress, buildPlannerCatalog, completedCourseCodes, createPlannerState, evaluatePlan, importCompletedCourses,
   parsePlannerState, placeCourse, planTerms, removeCourse, totalCredits, type PlannerRuleSet,
 } from '../src/features/planner/model'
-import { SAMPLE_COURSES, SAMPLE_PROGRAMS, PLANNER_RULES } from '../src/features/planner/sampleData'
+import { CALENDAR_COURSES } from '../src/features/planner/calendarCourses'
+import { SAMPLE_PROGRAMS, PLANNER_RULES } from '../src/features/planner/sampleData'
 
-const catalog = buildPlannerCatalog([], SAMPLE_COURSES, true)
+const catalog = buildPlannerCatalog([], CALENDAR_COURSES, true)
 const plan = () => createPlannerState(new Date(2026, 11, 23))
 
 describe('planner editing and persistence', () => {
@@ -104,15 +105,16 @@ describe('planner editing and persistence', () => {
       candidate_skill_ids: ['python'], evidence_text: '', verified_at: '2026-12-01', prerequisite_note: null,
     })
     const mixed = buildPlannerCatalog([
-      source('CSCA08H3', 'Catalog title'), source('BIOA01Y3', 'Biology'),
+      source('CSCA08H3', 'Catalog title'), source('BIOZ01Y3', 'Biology'),
       source('PHYB99H1', 'Physics 1'), source('PHYB99Y5', 'Physics 2'),
-    ], SAMPLE_COURSES, false)
+    ], CALENDAR_COURSES, false)
     expect(mixed.get('CSCA08H3')).toMatchObject({ title: 'Catalog title', sample: false, skillIds: ['python'] })
-    expect(mixed.get('CSCB20H3')?.sample).toBe(true)
-    const imported = importCompletedCourses('bioa01 PHYB99', plan(), mixed)
-    expect(imported.added).toEqual(['BIOA01Y3'])
+    expect(mixed.get('CSCA08H3')?.breadth).toEqual([4])
+    expect(mixed.get('CSCB20H3')).toMatchObject({ sample: false, credits: 0.5 })
+    const imported = importCompletedCourses('bioz01 PHYB99', plan(), mixed)
+    expect(imported.added).toEqual(['BIOZ01Y3'])
     expect(imported.unknown).toEqual(['PHYB99'])
-    expect(totalCredits(['BIOA01Y3', 'PHYB99H1', 'CSCA08H3'], mixed)).toBe(2)
+    expect(totalCredits(['BIOZ01Y3', 'PHYB99H1', 'CSCA08H3'], mixed)).toBe(2)
   })
 })
 
@@ -182,18 +184,45 @@ describe('planner rules', () => {
     expect(kinds(placeCourse(b63, 'STAB52', '2-fall'))).toEqual([])
   })
 
-  it('covers the calendar courses with well-formed codes', () => {
-    const entries = Object.entries(PLANNER_RULES.courseRules)
-    expect(entries).toHaveLength(120)
-    for (const [id, rule] of entries) {
-      const related = [...rule.prerequisites ?? [], ...rule.corequisites ?? [], rule.exclusions ?? []].flat()
-      expect(id).toMatch(/^(CSC|MAT|STA)[A-D]\d{2}H3$/)
-      expect(related).not.toContain(id)
-      for (const code of related) expect(code).toMatch(/^[A-Z]{3}(?:[A-D]\d{2}[HY]3|\d{3}[HY]\d?)$/)
+  it('covers the whole calendar with well-formed codes, breadth categories and no impossible requirement', () => {
+    const rules = Object.entries(PLANNER_RULES.courseRules)
+    expect(rules).toHaveLength(2146)
+    expect(CALENDAR_COURSES.filter(course => /^(CSC|MAT|STA)/.test(course.id))).toHaveLength(120)
+    for (const [id, rule] of rules) {
+      const needed = [...rule.prerequisites ?? [], ...rule.corequisites ?? []]
+      expect(id).toMatch(/^[A-Z]{3}[A-D]\d{2}[HY]3$/)
+      expect([...needed.flat(), ...rule.exclusions ?? []]).not.toContain(id)
+      for (const code of [...needed.flat(), ...rule.exclusions ?? []]) expect(code).toMatch(/^[A-Z]{3}(?:[A-D]\d{2}[HY]3|\d{3}[HY]\d?)$/)
+      for (const group of needed) expect(group.length).toBeGreaterThan(0)
+      // The student must be able to read every condition the site cannot check.
+      if (rule.manualChecks?.includes('calendar') || rule.prerequisiteText) expect(catalog.get(id)?.prerequisiteNote).toBeTruthy()
     }
-    expect(entries.filter(([, rule]) => rule.corequisites).map(([id]) => id).sort()).toEqual([
-      'CSCB63H3', 'CSCC09H3', 'CSCD54H3', 'CSCD90H3', 'MATB44H3', 'MATC46H3', 'MATD02H3', 'STAC70H3', 'STAD70H3',
+    for (const course of CALENDAR_COURSES) for (const index of course.breadth ?? []) expect([0, 1, 2, 3, 4]).toContain(index)
+  })
+
+  it('reads conditions the way the calendar states them', () => {
+    const kinds = (code: string, completed: string[] = []) => evaluatePlan(placeCourse(plan(), code, '3-fall'), catalog, PLANNER_RULES, completed)
+      .map(issue => issue.kind)
+    // Any 4.0 credits
+    expect(kinds('GGRB28')).toEqual(['prior-credits'])
+    expect(kinds('GGRB28', ['HISA04H3', 'HISA05H3', 'GGRA02H3', 'GGRA03H3', 'ANTA01H3', 'ANTA02H3', 'SOCA05H3', 'PSYA01H3'])).toEqual([])
+    // [BIOA01H3 and BIOA02H3] or [HLTA03H3 and HLTA20H3]
+    expect(kinds('BIOB33')).toEqual(['requirement-set'])
+    expect(kinds('BIOB33', ['BIOA01H3', 'HLTA20H3'])).toEqual(['requirement-set'])
+    expect(kinds('BIOB33', ['HLTA03H3', 'HLTA20H3'])).toEqual([])
+    // [ANTB19H3 and ANTB20H3] or [any 4.0 credits] cannot be decided from course codes alone
+    expect(kinds('ANTC22')).toEqual(['manual'])
+    // An exclusion that holds only for one past session is not reported
+    expect(PLANNER_RULES.courseRules.PSYD62H3.exclusions).toBeUndefined()
+  })
+
+  it('adds up breadth credits and uses a two-category course where it is needed', () => {
+    const progress = breadthProgress(['CSCA08H3', 'ENGA01H3'], ['FLMB77H3', 'BIOA01H3'], catalog)
+    expect(progress).toEqual([
+      { completed: 0.5, planned: 0 }, { completed: 0, planned: 0.5 }, { completed: 0, planned: 0 },
+      { completed: 0, planned: 0.5 }, { completed: 0.5, planned: 0 },
     ])
+    expect(breadthProgress(['CSC108H1'], [], catalog).every(item => !item.completed)).toBe(true)
   })
 
   it('offers templates that satisfy their own course order', () => {
