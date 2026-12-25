@@ -13,6 +13,8 @@ export interface PlannerState {
   years: 4 | 5
   startYear: number
   terms: Partial<Record<PlannerTermId, string[]>>
+  /** Courses inserted by the current template and never edited. Older plans omit this. */
+  prefilled?: string[]
   completed: string[]
   showSkills: boolean
 }
@@ -127,7 +129,13 @@ export function parsePlannerState(value: unknown): PlannerState | null {
     unique.forEach(code => seen.add(code))
     if (unique.length) normalizedTerms[id] = unique
   }
-  return { version, program: program as PlannerProgram, years, startYear, showSkills, terms: normalizedTerms, completed: codes }
+  const plan: PlannerState = { version, program: program as PlannerProgram, years, startYear, showSkills, terms: normalizedTerms, completed: codes }
+  const prefilled = readCodes(value.prefilled)
+  if (prefilled && program !== 'custom') {
+    const planned = new Set(Object.values(normalizedTerms).flat())
+    plan.prefilled = prefilled.filter(id => planned.has(id))
+  }
+  return plan
 }
 
 export function buildPlannerCatalog(courses: readonly Course[], samples: readonly PlannerCourse[], catalogueIsSample: boolean): Map<string, PlannerCourse> {
@@ -180,7 +188,7 @@ export function removeCourse(state: PlannerState, id: string): PlannerState {
     const remaining = courses.filter(code => code !== id)
     if (remaining.length) terms[term.id] = remaining
     else delete terms[term.id]
-    return { ...state, terms }
+    return { ...state, terms, prefilled: state.prefilled?.filter(code => code !== id) }
   }
   return state
 }
@@ -194,21 +202,25 @@ export function applyProgram(
   profileCourses: readonly string[] = [],
   previousPrefill: PlannerState['terms'] = {},
 ): PlannerState {
-  let next: PlannerState = { ...state, program }
+  let next: PlannerState = { ...state, program, prefilled: undefined }
   const planned = new Set(Object.values(state.terms).flat())
   const removedByStudent = Object.values(previousPrefill).flat().filter(course => !planned.has(course))
   for (const term of planTerms(state)) {
     for (const course of previousPrefill[term.id] ?? []) {
-      if (state.terms[term.id]?.includes(course)) next = removeCourse(next, course)
+      if (state.prefilled?.includes(course) && state.terms[term.id]?.includes(course)) next = removeCourse(next, course)
     }
   }
   const plannedOrEdited = new Set([...Object.values(next.terms).flat(), ...removedByStudent])
+  const prefilled: string[] = []
   for (const term of planTerms(state)) {
     for (const course of prefill[term.id] ?? []) {
-      if (!plannedOrEdited.has(course)) next = placeCourse(next, course, term.id, profileCourses)
+      if (plannedOrEdited.has(course)) continue
+      const placed = placeCourse(next, course, term.id, profileCourses)
+      if (placed !== next) prefilled.push(course)
+      next = placed
     }
   }
-  return next
+  return prefilled.length ? { ...next, prefilled } : next
 }
 
 export function importCompletedCourses(

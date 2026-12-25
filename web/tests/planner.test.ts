@@ -75,6 +75,18 @@ describe('planner editing and persistence', () => {
     expect(math.terms).toEqual(SAMPLE_PROGRAMS['math-major'])
   })
 
+  it('keeps manual placements even when they match a template, including after a reload', () => {
+    const manual = placeCourse(plan(), 'CSCA08', '1-fall')
+    const template = SAMPLE_PROGRAMS['cs-minor']
+    const minor = applyProgram(manual, 'cs-minor', template)
+    const moved = placeCourse(placeCourse(minor, 'CSCA48', '2-winter'), 'CSCA48', '1-winter')
+    const restored = parsePlannerState(JSON.parse(JSON.stringify(moved)))!
+    expect(applyProgram(restored, 'custom', {}, [], template).terms)
+      .toEqual({ '1-fall': ['CSCA08H3'], '1-winter': ['CSCA48H3'] })
+    const legacy = parsePlannerState({ ...manual, program: 'cs-minor' })!
+    expect(applyProgram(legacy, 'custom', {}, [], template).terms).toEqual(manual.terms)
+  })
+
   it('pastes common separators, moves known completed courses out of the plan, and reports unknown or duplicate codes', () => {
     const active = placeCourse(plan(), 'CSCA08', '1-fall')
     const result = importCompletedCourses('csca08, (CSCA08H3)；\nMATA31 / nope99', active, catalog, ['MATA31H3'])

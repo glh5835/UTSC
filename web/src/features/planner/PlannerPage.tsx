@@ -159,7 +159,7 @@ export function PlannerPage({
 
   function clearPlan() {
     if (!window.confirm(t('clearConfirm'))) return
-    onChange({ ...state, program: 'custom', terms: {} })
+    onChange({ ...state, program: 'custom', terms: {}, prefilled: undefined })
     setLastEdit(null)
   }
 

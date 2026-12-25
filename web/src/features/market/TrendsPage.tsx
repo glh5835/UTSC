@@ -24,7 +24,7 @@ export function SkillCombinations({ bundle, filter }: { bundle: UtscBundle; filt
   // A pair seen once says nothing about a combination.
   const pairs = useMemo(() => skillPairs(formalJobs(bundle, filter)).filter(pair => pair.n > 1), [bundle, filter])
   return <section className="panel"><h2>{t('market.combos')}</h2>
-    {pairs.length === 0 ? <p>{t('market.noneMentioned')}</p> : <>
+    {pairs.length === 0 ? <p>{t('market.noRepeatedPairs')}</p> : <>
       <div className="compare-scroll"><table className="market-table">
         <thead><tr><th>{t('market.pair')}</th><th>{t('market.col.jobsMentioning')}</th><th>{t('market.col.rate')}</th></tr></thead>
         <tbody>{pairs.slice(0, open ? pairs.length : 10).map(({ids, n, d}) => <tr key={JSON.stringify(ids)}>

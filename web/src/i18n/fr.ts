@@ -137,6 +137,7 @@ const fr: Dictionary = {
   "resources.anyLevel": "Tous les niveaux",
   "resources.noMatches": "Aucune ressource ne correspond aux filtres.",
   "market.combos": "Combinaisons de compétences",
+  "market.noRepeatedPairs": "Aucune combinaison de compétences ne figure dans au moins deux descriptions de poste.",
   "market.pair": "Compétences citées ensemble",
   "market.noneMentioned": "Aucune mention dans les descriptions.",
   "market.distributionKey": "Offres analysables / total des offres",
