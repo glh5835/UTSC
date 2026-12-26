@@ -71,27 +71,12 @@ export function GuideStack({ examples }: { examples: boolean }) {
   const { config } = useDataVersion()
   const m = copy[lang]
   const [current, setCurrent] = useState(0)
-  const deck = useRef<HTMLDivElement>(null)
   const start = useRef<{ id: number; x: number; y: number } | null>(null)
   const sample = examples && config.mode === 'demo'
   const links = [sample ? '/planner?example=compare' : '/planner', '/courses', '/opportunities']
   function turn(step: 1 | -1) {
     const next = (current + step + 3) % 3
     setCurrent(next)
-    if (!deck.current || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    for (const [index, card] of Array.from(deck.current.children).entries()) {
-      if (!card.animate) continue
-      for (const anim of card.getAnimations()) anim.cancel()
-      const before = (index - current + 3) % 3
-      const after = (index - next + 3) % 3
-      const first = { transform: placement(before), zIndex: 3 - before }
-      const last = { transform: placement(after), zIndex: 3 - after }
-      const middle = Math.abs(before - after) === 2
-        ? [{ offset: .37, transform: 'translateX(-106%) rotate(-9deg)', zIndex: first.zIndex },
-          { offset: .39, transform: 'translateX(-106%) rotate(-9deg)', zIndex: last.zIndex }]
-        : [{ offset: .54, transform: placement(after) + (after === 0 ? ' translateY(-4px) scaleX(1.012)' : ''), zIndex: last.zIndex }]
-      card.animate([first, ...middle, last], { duration: 1420, easing: 'cubic-bezier(.28,.68,.31,1)' })
-    }
   }
   function end(e: PointerEvent) {
     const from = start.current
@@ -102,7 +87,7 @@ export function GuideStack({ examples }: { examples: boolean }) {
   }
   return <section className="guide-stack" aria-label={t('pocket.brand')}>
     <h1 className="guide-brand">UTSC <span>{t('pocket.brand')}</span></h1>
-    <div className="guide-deck" ref={deck} onPointerDown={e => {
+    <div className="guide-deck" onPointerDown={e => {
       if (!e.isPrimary || e.button !== 0 || (e.target as Element).closest('a,button')) return
       start.current = { id: e.pointerId, x: e.clientX, y: e.clientY }
       e.currentTarget.setPointerCapture(e.pointerId)
