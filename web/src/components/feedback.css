@@ -13,7 +13,8 @@
 @property --beam-angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
 .digest-frame { position: relative; border-radius: 17px; }
 @media (prefers-reduced-motion: no-preference) {
-  .digest-frame::after {
+  .catalog-loading { position: relative; }
+  .digest-frame::after, .catalog-loading::after {
     content: ''; position: absolute; inset: 0; padding: 2px; border-radius: inherit;
     pointer-events: none; opacity: 0; transition: opacity .32s ease-out;
     background: conic-gradient(from var(--beam-angle), transparent, transparent 100deg,
@@ -23,6 +24,8 @@
     mask-composite: exclude;
     animation: beam-orbit 2.37s linear infinite paused;
   }
-  .digest-frame[aria-busy=true]::after { opacity: 1; animation-play-state: running; transition: none; }
+  .digest-frame[aria-busy=true]::after, .catalog-loading::after {
+    opacity: 1; animation-play-state: running; transition: none;
+  }
 }
 @keyframes beam-orbit { to { --beam-angle: 360deg; } }

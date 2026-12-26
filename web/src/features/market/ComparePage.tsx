@@ -167,7 +167,7 @@ export function ComparePage() {
       <p className="lead">{t('compare.intro')}</p>
 
       <DatasetPicker datasets={datasets} selected={selectedId} onSelect={setSelectedId} />
-      <DatasetStatePanels phase={phase} onRetry={reload} />
+      <DatasetStatePanels phase={phase} onRetry={reload} loadingMotion />
 
       {phase.phase === 'ok' ? (
         phase.bundle.manifest.run_status === 'failed' ? (

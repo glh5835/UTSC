@@ -69,12 +69,16 @@ export function useMarketBundle(url?: string): DatasetResult {
 }
 
 /** Loading / fetch-error / rejected panel shared by both market pages. */
-export function DatasetStatePanels({ phase, onRetry }: { phase: LoadPhase; onRetry: () => void }) {
+export function DatasetStatePanels({ phase, onRetry, loadingMotion = false }: {
+  phase: LoadPhase
+  onRetry: () => void
+  loadingMotion?: boolean
+}) {
   const { t } = useLanguage()
   switch (phase.phase) {
     case 'loading':
       return (
-        <p className="state state-loading" role="status" aria-live="polite">
+        <p className={loadingMotion ? 'state state-loading catalog-loading' : 'state state-loading'} role="status" aria-live="polite">
           {t('market.loading')}
         </p>
       )

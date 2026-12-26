@@ -82,7 +82,7 @@ export function ResourcesPage() {
   return (
     <>
       <h1>{t('nav.resources')}</h1>
-      <DatasetStatePanels phase={phase} onRetry={reload} />
+      <DatasetStatePanels phase={phase} onRetry={reload} loadingMotion />
       {phase.phase === 'ok' && phase.bundle.manifest.run_status === 'failed' && <p role="alert">{t('market.failedRefusal')}</p>}
       {bundle && bundle.resources.length > 0 && <section className="panel catalog-filters" aria-label={t('nav.resources')}>
         <div className="catalog-filter-row resource-toolbar">
