@@ -1,3 +1,4 @@
+import { useResultMotion } from '../../components/useResultMotion'
 import { displayDate } from '../../i18n/displayDate'
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -50,6 +51,7 @@ export function FiveDayDigest({ bundle }: { bundle: UtscBundle }) {
   const requested = params.get('issue')
   const selected = issues.find(issue => issue.period.postedFrom === requested)
   const active = selected ?? issues[0]
+  const results = useResultMotion<HTMLDivElement>(active)
   const manifest = bundle.manifest
   const format = new Intl.NumberFormat(lang)
   const demo = config.mode === 'demo' || config.synthetic === true
@@ -73,7 +75,7 @@ export function FiveDayDigest({ bundle }: { bundle: UtscBundle }) {
           </select>
         </label>
         {requested && !selected && <p className="note" role="status">{t('digest.unavailableIssue')}</p>}
-        <div className="digest-period" aria-live="polite">
+        <div ref={results} className="digest-period" aria-live="polite">
           <dl className="digest-counts">
             <div><dt>{t('digest.formalJobs')}</dt><dd>{format.format(active.count)}</dd></div>
             <div><dt>{t('market.analyzableDescriptions')}</dt><dd>{format.format(active.analyzable)}</dd></div>

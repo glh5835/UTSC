@@ -1,3 +1,4 @@
+import { useResultMotion } from '../../components/useResultMotion'
 import { marketDay, viewFilter, explicitRange } from './marketHistory'
 import { useCompact } from '../../components/Pocket'
 import type { Skill } from '../../data/types'
@@ -39,6 +40,7 @@ const TABLE_SPECS: ComparisonTableSpec[] = [
 function ComparisonTable({ spec, rows, skills }: { skills: Skill[]; spec: ComparisonTableSpec; rows: RoleComparisonRow[] }) {
   const { t, lang } = useLanguage()
   const dZero = rows.every((row) => row.stats.d === 0)
+  const results = useResultMotion<HTMLDivElement>(rows)
   if (dZero) {
     return (
       <section className="panel" aria-labelledby={`compare-${spec.titleKey}`}>
@@ -69,7 +71,7 @@ function ComparisonTable({ spec, rows, skills }: { skills: Skill[]; spec: Compar
           {t('compare.smallSampleNote', { threshold: SMALL_SAMPLE_THRESHOLD })}
         </p>
       ) : null}
-      <div className="compare-scroll mc-scroll" tabIndex={0} role="region" aria-label={t(spec.titleKey)}>
+      <div ref={results} className="compare-scroll mc-scroll" tabIndex={0} role="region" aria-label={t(spec.titleKey)}>
         <table className="market-table compare-table">
           <thead>
             <tr>
