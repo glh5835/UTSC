@@ -93,6 +93,8 @@ const zh: Dictionary = {
   "my.theme.system": "跟随系统",
   "my.email": "邮件偏好",
   "plan.title": "课程规划",
+  "course.map": "课程关系图",
+  "course.sections": "课程板块",
   "plan.detail": "安排四到五年的课程，检查先修与选课顺序。",
   "plan.guest": "访客草稿，尚未保存",
   "plan.signIn": "登录后保存",

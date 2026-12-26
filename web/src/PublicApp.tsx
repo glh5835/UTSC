@@ -14,6 +14,7 @@ import { PublicHomePage } from './public/PublicHomePage'
 import { NotFoundPage } from './pages/NotFound'
 
 const PublicPlanner = lazy(() => import('./pages/PlannerWorkspace').then(m => ({ default: m.PublicPlanner })))
+const CourseGuide = lazy(() => import('./features/planner/CourseGuide').then(m => ({ default: m.CourseGuide })))
 const OpportunitiesPage = lazy(() => import('./features/opportunities/OpportunitiesPage').then(m => ({ default: m.OpportunitiesPage })))
 const MarketPage = lazy(() => import('./features/market/MarketPage').then(m => ({ default: m.MarketPage })))
 const ComparePage = lazy(() => import('./features/market/ComparePage').then(m => ({ default: m.ComparePage })))
@@ -42,6 +43,7 @@ export default function App() {
           <Route path="/planner" element={<GuestSessionContext.Provider value={guestSession}>
             <PublicPlanner />
           </GuestSessionContext.Provider>} />
+          <Route path="/course-map" element={<CourseGuide />} />
           <Route path="/resources" element={<ResourceCatalog />} />
           <Route path="/market" element={<MarketPage />} />
           <Route path="/compare" element={<ComparePage />} />
