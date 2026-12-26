@@ -4,6 +4,7 @@ import { useDataVersion } from '../data/DataVersionContext'
 import { useLanguage } from '../i18n/LanguageContext'
 import { DatasetStatePanels } from '../features/market/useMarketBundle'
 import { useCourseCatalog } from '../features/profile/useCourseCatalog'
+import { CourseTabs } from '../features/planner/CourseTabs'
 import { PlannerPage } from '../features/planner/PlannerPage'
 import { resolveCourseCode } from '../features/planner/model'
 import type { Handover } from '../features/planner/planSync'
@@ -28,7 +29,6 @@ export function PublicPlanner() {
 
 export function PlannerWorkspace(props: ComponentProps<typeof PlannerPage>) {
   const { config } = useDataVersion()
-  const { t } = useLanguage()
   const [params, setParams] = useSearchParams()
   const requested = resolveCourseCode(params.get('course') ?? '', catalog)
   function clearRequest() {
@@ -39,7 +39,7 @@ export function PlannerWorkspace(props: ComponentProps<typeof PlannerPage>) {
   }
   const request = { requestedCourse: requested, onRequestHandled: clearRequest }
   if (config.mode === 'demo') return <>
-    <Link className="planner-back" to="/courses">‹ {t('nav.courses')}</Link>
+    <CourseTabs />
     <PlannerPage {...props} {...request} demoMap />
   </>
   return <BundlePlanner {...props} {...request} />
@@ -52,7 +52,7 @@ function BundlePlanner(props: ComponentProps<typeof PlannerPage>) {
   const failed = phase.phase === 'ok' && phase.bundle.manifest.run_status === 'failed'
   const bundle = phase.phase === 'ok' && !failed ? phase.bundle : null
   return <>
-    <Link className="planner-back" to="/courses">‹ {t('nav.courses')}</Link>
+    <CourseTabs />
     <DatasetStatePanels phase={phase} onRetry={reload} />
     {failed && <p role="alert">{t('market.failedRefusal')}</p>}
     <PlannerPage {...props} courses={bundle?.courses} skills={bundle?.skills}

@@ -25,6 +25,7 @@ import { FavoritesPage } from './features/favorites/FavoritesPage'
 import { NotFoundPage } from './pages/NotFound'
 import { ResourcesPage } from './features/pathways/ResourcesPage'
 
+const AccountCourseGuide = lazy(() => import('./pages/AccountCourseGuide').then(m => ({ default: m.AccountCourseGuide })))
 const AccountPlanner = lazy(() => import('./pages/AccountPlanner').then(m => ({ default: m.AccountPlanner })))
 
 export default function App() {
@@ -73,6 +74,7 @@ export default function App() {
                 location.state?.planOwner === phase.user.id ? guestPlan : null} />
           </GuestSessionContext.Provider>
         </Suspense>} />
+        <Route path="/course-map" element={<Suspense fallback={<p role="status">…</p>}><AccountCourseGuide /></Suspense>} />
         <Route path="/market" element={<MarketPage />} />
         <Route path="/compare" element={<ComparePage />} />
         <Route path="/resources" element={<ResourcesPage />} />

@@ -2,6 +2,7 @@ import { useResultMotion } from '../components/useResultMotion'
 import { Link } from 'react-router-dom'
 import { useCatalogParams } from '../features/catalog/useCatalogParams'
 import { COURSE_MAP, matchesCourse } from '../features/planner/courseMap'
+import { CourseTabs } from '../features/planner/CourseTabs'
 import { CourseSkills } from '../features/planner/CourseSkills'
 import { useLanguage } from '../i18n/LanguageContext'
 import './demoCourses.css'
@@ -53,9 +54,9 @@ export function DemoCourses() {
   }
 
   return <div className="demo-courses">
+    <CourseTabs />
     <div className="dc-heading">
       <h1>{t('nav.courses')}</h1>
-      <Link to="/planner">{t('plan.title')} <span aria-hidden="true">→</span></Link>
     </div>
     <p className="dc-note"><strong>UTSC 2026–27</strong> {m.note}</p>
     <div className="dc-filters" role="search" aria-label={t('nav.courses')}>

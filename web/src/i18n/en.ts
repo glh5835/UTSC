@@ -92,6 +92,8 @@ const en = {
   "my.theme.system": "Use system setting",
   "my.email": "Email preferences",
   "plan.title": "Course planner",
+  "course.map": "Course map",
+  "course.sections": "Course sections",
   "plan.detail": "Plan four or five years of study and review prerequisites.",
   "plan.guest": "Guest draft · Not saved",
   "plan.signIn": "Sign in to save",
