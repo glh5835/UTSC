@@ -60,7 +60,8 @@ export function marketDatasets(config: DataVersionConfig): MarketDatasetOption[]
   }]
 }
 
-export function DatasetPicker({ datasets, selected, onSelect }: {
+export function DatasetPicker({ datasets, selected, onSelect, asPanel }: {
+  asPanel?: boolean
   datasets: MarketDatasetOption[]
   selected: string
   onSelect: (id: string) => void
@@ -80,14 +81,13 @@ export function DatasetPicker({ datasets, selected, onSelect }: {
             {dataset.synthetic ? <span className="chip chip-synthetic">SYNTHETIC</span> : null}
             {dataset.mode === 'integration' ? <span className="chip chip-warning">{t('market.dataset.integrationBadge')}</span> : null}
             {' '}{dataset.websiteSide ? <span className="chip chip-warning">{t('market.dataset.websiteSide')}</span> : null}
-            <br />
-            <span className="muted">{t(dataset.noteKey)}</span>
+            <span className="muted" hidden>{t(dataset.noteKey)}</span>
           </span>
         </label>
       ))}
     </fieldset>
   )
-  if (!compact && draft === null) return picker(selected, onSelect)
+  if (!asPanel && !compact && draft === null) return picker(selected, onSelect)
   const active = datasets.find(item => item.id === selected)
   return <div className="mc-dataset">
     <button type="button" className="read-more" aria-haspopup="dialog" onClick={() => setDraft(selected)}>

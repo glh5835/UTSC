@@ -1,6 +1,6 @@
 import type { MarketJob, UtscBundle } from '../../data/types'
 import { ROLE_LABELS, CAREER_LEVEL_LABELS } from '../../data/labels'
-import { formalJobs } from '../market/criteria'
+import { EMPTY_FILTER, formalJobs } from '../market/criteria'
 import { history, marketDay, skillPairs, viewFilter } from '../market/marketHistory'
 import { computeMarketOverview } from '../market/stats'
 
@@ -93,7 +93,9 @@ export function overview(bundle: UtscBundle, demo: boolean, now = new Date()) {
     const words = normalize(term).split(' ')
     return listings.filter(j => words.every(w => search.get(j.job_key)!.includes(w)))
   }
+  // A lagging weekly card can refer to a week older than the default market window.
+  const weekJobs = formalJobs(bundle,{...EMPTY_FILTER,postedTo:day})
   return { ...stats, filter, pairs, months, listings, featured: featured.length >= 3 ? featured : listings.slice(0,4),
-    skillName, find, week: summarizeWeek(bundle,jobs,day) }
+    skillName, find, week: summarizeWeek(bundle,weekJobs,day) }
 }
 export type OverviewData = NonNullable<ReturnType<typeof overview>>
