@@ -1,3 +1,4 @@
+import { useResultMotion } from '../components/useResultMotion'
 import { displayDate } from '../i18n/displayDate'
 import { marketDay, quarterEnding } from '../features/market/marketHistory'
 import { FavoriteButton } from '../features/favorites/FavoritesContext'
@@ -27,6 +28,7 @@ export function PublicResourcesPage() {
   const catalog = useMarketBundle(config.pathwaysBundlePath)
   const [roleId, setRoleId] = useState<CanonicalRoleId | null>(null)
   const [targets, setTargets] = useState<string[]>([])
+  const results = useResultMotion<HTMLOListElement>(targets)
   const bundle = catalog.phase.phase === 'ok' ? catalog.phase.bundle : null
   const overview = useMemo(() => bundle && roleId ? roleSkillOverview(bundle, roleId, quarterEnding(marketDay(bundle, config.mode !== 'published'))) : null, [bundle, roleId, config.mode])
   const recommendations = useMemo(() => bundle ? recommendResources(bundle, targets) : null, [bundle, targets])
@@ -69,7 +71,7 @@ export function PublicResourcesPage() {
         {targets.length === 0 ? <p role="status">{t('a4.pathways.noTargets')}</p> : (
           <>
             {recommendations?.recommendations.length === 0 ? <p className="empty-state" role="status">{t('a4.pathways.noMatches')}</p> : null}
-            <ol className="reason-list">
+            <ol ref={results} className="reason-list">
               {recommendations?.recommendations.map(entry => (
                 <li key={entry.resource.resource_id} className="a4-recommendation">
                   <ResourceCard resource={entry.resource} matchedSkillLabels={entry.matchedTargetSkillIds.map(nameOf)} fit={entry.beginnerFit} />

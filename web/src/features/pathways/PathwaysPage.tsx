@@ -1,3 +1,4 @@
+import { useResultMotion } from '../../components/useResultMotion'
 import { displayDate } from '../../i18n/displayDate'
 import { Surface } from '../../components/Surface'
 import { marketDay, quarterEnding } from '../market/marketHistory'
@@ -70,6 +71,7 @@ export function PathwaysPage() {
   // only when the account identity changes, never on a language switch.
   const [roleId, setRoleId] = useState<CanonicalRoleId | null>(null)
   const [targets, setTargets] = useState<string[]>([])
+  const results = useResultMotion<HTMLOListElement>(targets)
   const [checkedResources, setCheckedResources] = useState<string[]>([])
   const [activePathId, setActivePathId] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
@@ -401,7 +403,7 @@ export function PathwaysPage() {
                   {t('a4.pathways.noMatches')}
                 </p>
               ) : (
-                <ol className="reason-list">
+                <ol ref={results} className="reason-list">
                   {recommendations.recommendations.map((entry) => (
                     <li key={entry.resource.resource_id} className="a4-recommendation">
                       <ResourceCard

@@ -1,3 +1,4 @@
+import { useResultMotion } from '../../components/useResultMotion'
 import { ReadMore, Surface } from '../../components/Surface'
 import { displayDate } from '../../i18n/displayDate'
 import { useState } from 'react'
@@ -69,6 +70,7 @@ function CoursesPageContent({
   const failed = catalog.phase.phase === 'ok' && catalog.phase.bundle.manifest.run_status === 'failed'
   const bundle = catalog.phase.phase === 'ok' && !failed ? catalog.phase.bundle : null
   const { courses, query, update } = useCourseSearch(bundle)
+  const results = useResultMotion<HTMLDivElement>(courses.length ? query : null)
   const completedCourses = profile.phase.kind === 'ready' ? profile.phase.data.completed_course_ids : []
   const confirmedSkills = personal.phase.kind === 'ready' ? personal.phase.data.skills : []
 
@@ -175,7 +177,7 @@ function CoursesPageContent({
 
       {bundle && <CourseSearch query={query} update={update} count={courses.length} total={bundle.courses.length} />}
       {bundle && courses.length > 0 ? (
-          <div className="catalog-list">
+          <div ref={results} className="catalog-list">
             {courses.map((course) => (
               <CourseCard
                 key={course.course_id}

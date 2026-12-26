@@ -26,7 +26,6 @@ export function OpportunitiesPage() {
   const { config } = useDataVersion()
   const catalog = useMarketBundle(config.opportunitiesBundlePath ?? config.pathwaysBundlePath)
   const { params, update: updateParams } = useCatalogParams()
-  const results = useResultMotion<HTMLDivElement>(params.toString())
   const filter = readOpportunityFilter(params)
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
@@ -41,6 +40,7 @@ export function OpportunitiesPage() {
   const isPackaged = config.mode === 'integration'
   const records = bundle?.opportunities ?? []
   const groups = groupSessions(filterOpportunities(records, filter, now, organizerNames))
+  const results = useResultMotion<HTMLDivElement>(groups.length ? params.toString() : null)
   const missingFromPartialPackage = isPackaged && bundle?.manifest.run_status === 'partial' && records.length === 0
 
   function update(next: Partial<OpportunityFilter>, replace = false) {
