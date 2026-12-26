@@ -1,3 +1,4 @@
+import { useResultMotion } from '../../components/useResultMotion'
 import { useEffect, useState } from 'react'
 import { useDataVersion } from '../../data/DataVersionContext'
 import { displayDate } from '../../i18n/displayDate'
@@ -25,6 +26,7 @@ export function OpportunitiesPage() {
   const { config } = useDataVersion()
   const catalog = useMarketBundle(config.opportunitiesBundlePath ?? config.pathwaysBundlePath)
   const { params, update: updateParams } = useCatalogParams()
+  const results = useResultMotion<HTMLDivElement>(params.toString())
   const filter = readOpportunityFilter(params)
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
@@ -80,7 +82,7 @@ export function OpportunitiesPage() {
           ) : (
             <>
               <p className="catalog-count" role="status">{text('Results', '搜索结果', 'Résultats')} ({groups.length})</p>
-              <div className="catalog-list">
+              <div ref={results} className="catalog-list">
                 {groups.map(sessions => (
                   <OpportunityCard key={sessions[0].opportunity_id} sessions={sessions} now={now} organizers={organizers} skillNames={skillNames} />
                 ))}
