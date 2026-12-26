@@ -1,5 +1,6 @@
 import { GuideStack } from './GuideStack'
 import { Surface } from './Surface'
+import { closeOverlayLink } from './overlayNavigation'
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useLanguage } from '../i18n/LanguageContext'
@@ -53,8 +54,9 @@ const url = (id: Page) => id === 'home' ? '/' : '/' + id
 
 function Tiles({ pages, close }: { pages: readonly Page[]; close?: () => void }) {
   const { t } = useLanguage()
+  const { pathname, search, hash } = useLocation()
   return <div className="pocket-tiles">{pages.map(id =>
-    <Link key={id} to={url(id)} replace={!!close} onClick={close} aria-label={t(`nav.${id}`)}>
+    <Link key={id} to={url(id)} replace={!!close} onClick={close ? event => closeOverlayLink(event, pathname + search + hash, url(id), close) : undefined} aria-label={t(`nav.${id}`)}>
       <span><Icon name={id} /></span>{t(`pocket.${id}`)}
     </Link>)}</div>
 }
@@ -62,7 +64,7 @@ function Tiles({ pages, close }: { pages: readonly Page[]; close?: () => void })
 export function PocketNav({ publicOnly = false, myMenu }: { publicOnly?: boolean; myMenu: ReactNode }) {
   const { t, lang } = useLanguage()
   const { config } = useDataVersion()
-  const { pathname } = useLocation()
+  const { pathname, search, hash } = useLocation()
   const [open, setOpen] = useState(false)
   const pages: Page[] = [...tabs, ...quick, 'me']
   if (!publicOnly) {
@@ -92,9 +94,9 @@ export function PocketNav({ publicOnly = false, myMenu }: { publicOnly?: boolean
     </nav>
     {open && <Surface className="mobile-menu" title={t('app.primaryNav')} onDismiss={close}>
       <div className="pocket-body">
-        {!publicOnly && <Link className="pocket-account" to="/account" replace onClick={close}>
+        {!publicOnly && <Link className="pocket-account" to="/account" replace onClick={event => closeOverlayLink(event, pathname + search + hash, "/account", close)}>
           <Icon name="me" />{t('nav.account')}<Icon name="next" /></Link>}
-        <Link className="pocket-account" to="/planner" replace onClick={close}>
+        <Link className="pocket-account" to="/planner" replace onClick={event => closeOverlayLink(event, pathname + search + hash, "/planner", close)}>
           <Icon name="courses" />{t('plan.title')}<Icon name="next" /></Link>
         <Tiles pages={pages} close={close} />
       </div>
