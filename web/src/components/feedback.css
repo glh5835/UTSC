@@ -8,7 +8,7 @@
 .save-star { position: relative; z-index: 1; flex-shrink: 0; transform-origin: 50% 100%; overflow: visible; pointer-events: none; }
 .save-star[data-saved=true] { color: #945600; }
 @media (prefers-reduced-motion: no-preference) {
-  button:active:not([disabled]) .save-star[data-saved=false] { transform: scale(1.26,.69); }
+  button:active:not([disabled]) .save-star[data-saved=false] { transform: scale(.94); }
 }
 @property --beam-angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
 .digest-frame { position: relative; border-radius: 17px; }
