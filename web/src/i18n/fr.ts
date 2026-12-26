@@ -88,6 +88,8 @@ const fr: Dictionary = {
   "my.theme.system": "Suivre le système",
   "my.email": "Préférences de courriel",
   "plan.title": "Planification des cours",
+  "course.map": "Carte des cours",
+  "course.sections": "Rubriques des cours",
   "plan.detail": "Planifiez quatre ou cinq ans d’études et vérifiez les préalables.",
   "plan.guest": "Brouillon non enregistré",
   "plan.signIn": "Se connecter pour enregistrer",

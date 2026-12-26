@@ -34,7 +34,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
   const { config } = useDataVersion()
   const { pathname, search } = useLocation()
   const example = pathname === '/planner' && new URLSearchParams(search).get('example') === 'compare'
-  const coursePreview = config.mode === 'demo' && /^\/(courses|planner)\/?$/.test(pathname)
+  const coursePreview = config.mode === 'demo' && /^\/(courses|course-map|planner)\/?$/.test(pathname)
   const courseNotice = {
     zh: '课程技能根据 UTSC 校历和课程反馈整理。访客计划仅保存在此浏览器，使用公共电脑时请关闭自动保存。',
     en: 'Skills are based on the UTSC calendar and course feedback. Guest plans stay in this browser. Turn off autosave on shared computers.',
