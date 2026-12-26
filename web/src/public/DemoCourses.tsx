@@ -1,3 +1,4 @@
+import { useResultMotion } from '../components/useResultMotion'
 import { Link } from 'react-router-dom'
 import { useCatalogParams } from '../features/catalog/useCatalogParams'
 import { COURSE_MAP, matchesCourse } from '../features/planner/courseMap'
@@ -36,6 +37,7 @@ export function DemoCourses() {
   const { t, lang } = useLanguage()
   const m = messages[lang]
   const { params, update } = useCatalogParams()
+  const resultCount = useResultMotion<HTMLParagraphElement>(params.toString())
   const query = params.get('q') ?? ''
   const subject = SUBJECTS.find(value => value === params.get('subject')) ?? ''
   const limit = Math.max(PAGE_SIZE, Math.floor(Number(params.get('limit')) || 0))
@@ -80,7 +82,7 @@ export function DemoCourses() {
         {(query || subject) && <button className="dc-clear" type="button" onClick={() => filter('', '')}>{m.clear}</button>}
       </div>
     </div>
-    <p className="dc-count" role="status">{results.length ? m.count(results.length) : t('catalog.noCourses')}</p>
+    <p ref={resultCount} className="dc-count" role="status">{results.length ? m.count(results.length) : t('catalog.noCourses')}</p>
     {results.slice(0, limit).map(course => (
       <article key={course.id} className="dc-course" aria-labelledby={`title-${course.id}`}>
         <div>

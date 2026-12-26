@@ -1,0 +1,20 @@
+/* Restore the accepted page-section entrance only; never animate the route wrapper or scroll container. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .guide-deck article:not([inert]) > :is(h2,p,a), .dc-course, .planner-year,
+  .planner-catalog-list, .ph-list, .my-space-grid, .ov-week,
+  .site-main > :is(.mc-dataset, .mc-roles, .market-filter-summary, .fixture-picker:has([name="market-dataset"])),
+  .site-main > .official-market > :is(h2, .official-controls),
+  .market-filter-summary .cf-summary,
+  :is(.opportunity-filters, .catalog-filters:has(.resource-toolbar)),
+  :is(.opportunity-filters, .catalog-filters:has(.resource-toolbar)) + .catalog-count,
+  .site details[open] > :not(summary) {
+    animation: result-enter 190ms ease-out;
+  }
+  .site :is(.empty-state, .planner-issue, .planner-import-result, .ph-success,
+            .gp-status[data-status=saved], .gp-status[role=alert], .state-ok, .banner-error) {
+    animation: result-enter 200ms ease-out;
+  }
+}
+@keyframes result-enter {
+  from { opacity: .55; translate: 0 5px; }
+}
