@@ -20,9 +20,10 @@ type Props = {
   bundle: UtscBundle
   compareMode?: boolean
   timeline?: boolean
+  implicitRange?: boolean
 }
 
-export function FilterPanel({ filter, onChange, bundle, compareMode, timeline }: Props) {
+export function FilterPanel({ filter, onChange, bundle, compareMode, timeline, implicitRange }: Props) {
   const { t, lang } = useLanguage()
   const compact = useCompact()
   const chooseRoles = !compareMode || compact
@@ -30,7 +31,8 @@ export function FilterPanel({ filter, onChange, bundle, compareMode, timeline }:
     ...(chooseRoles ? filter.roles.map(id => labelFor(ROLE_LABELS, id, lang)) : []),
     ...filter.areas.map(id => labelFor(MARKET_AREA_LABELS, id, lang)),
     ...filter.levels.map(id => labelFor(CAREER_LEVEL_LABELS, id, lang)),
-    ...(filter.postedFrom || filter.postedTo ? [[filter.postedFrom || '…', filter.postedTo || '…'].join(' – ')] : []),
+    ...(!implicitRange && (filter.postedFrom || filter.postedTo) ? [[filter.postedFrom || '…', filter.postedTo || '…'].join(' – ')] : []),
+    ...(implicitRange === false && !filter.postedFrom && !filter.postedTo ? [t('market.allDates')] : []),
   ]
   const title = compareMode && compact
     ? { en: 'Roles and filters', zh: '方向与筛选', fr: 'Métiers et filtres' }[lang]
@@ -44,7 +46,7 @@ export function FilterPanel({ filter, onChange, bundle, compareMode, timeline }:
       <legend>{legend} <span className="chip chip-muted">
         {comparing ? selected.length : selected.length ? t('market.orSemantics') : empty}
       </span></legend>
-      {comparing && <p className="note">{t('compare.pickNote')}</p>}
+      {comparing && <p className="note" hidden>{t('compare.pickNote')}</p>}
       <div className="market-option-row">
         {options.map(id => <label key={id} className="market-option">
           <input type="checkbox" checked={selected.includes(id)} onChange={() => onToggle(id)} />
@@ -68,7 +70,7 @@ export function FilterPanel({ filter, onChange, bundle, compareMode, timeline }:
         ? { en: 'Apply', zh: '应用筛选', fr: 'Appliquer' }[lang]
         : { en: `Show ${n} posting${n === 1 ? '' : 's'}`, zh: `查看 ${n} 个岗位`, fr: `Voir ${n} offre${n > 1 ? 's' : ''}` }[lang]}>
       {(draft, change, errorId) => <div className="market-filter market-choice-panel">
-        <p className="note">{t('market.filterSemanticsNote')}</p>
+        <p className="note" hidden>{t('market.filterSemanticsNote')}</p>
         {chooseRoles && dimension(t(compareMode ? 'compare.pickHeading' : 'market.dimension.role'), t('market.allRoles'),
           CANONICAL_ROLE_IDS, ROLE_LABELS, draft.roles, id => change({ roles: toggleInDimension(draft.roles, id) }), compareMode)}
         {dimension(t('market.dimension.area'), t('market.allAreas'), MARKET_AREAS, MARKET_AREA_LABELS,
@@ -91,7 +93,7 @@ export function FilterPanel({ filter, onChange, bundle, compareMode, timeline }:
                 onChange={event => change({ postedTo: event.target.value || null })} />
             </label>
           </div>
-          <p className="note">{t('market.dateNote')}</p>
+          <p className="note" hidden>{t('market.dateNote')}</p>
         </fieldset>
       </div>}
     </FilterSheet>

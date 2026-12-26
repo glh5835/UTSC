@@ -1,5 +1,7 @@
 import { displayDate } from '../../i18n/displayDate'
-import { useState } from 'react'
+import { useId, useState } from 'react'
+import { useResultMotion } from '../../components/useResultMotion'
+import { Surface } from '../../components/Surface'
 import data from '../../data/official_market.json'
 import { useLanguage } from '../../i18n/LanguageContext'
 import './officialMarket.css'
@@ -10,14 +12,27 @@ const majors: Record<string, string[]> = {
   computer_science: ['计算机科学', 'Computer science', 'Informatique'],
 }
 
-export function OfficialMarket({ trends = false }: { trends?: boolean }) {
+export function OfficialMarket({ trends = false, asPanel = false }: { trends?: boolean; asPanel?: boolean }) {
+  const { lang } = useLanguage()
   const [noc, setNoc] = useState(data.occupations[0].noc_2021)
   const [region, setRegion] = useState('Canada')
-  return <OfficialView {...{ trends, noc, region, setNoc, setRegion }} />
+  const [open, setOpen] = useState(false)
+  const content = <OfficialView {...{ trends, noc, region, setNoc, setRegion, asPanel }} />
+  if (!asPanel) return content
+  const title = { zh: '官方就业数据', en: 'Official labour data', fr: 'Données officielles' }[lang]
+  return <>
+    <button type="button" className="market-official" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+        <path d="M2 9 12 3 22 9H2ZM5 11v7m5-7v7m4-7v7m5-7v7M2 21h20" />
+      </svg>{title}
+    </button>
+    {open && <Surface title={title} className="market-official-panel" onDismiss={() => setOpen(false)}>{content}</Surface>}
+  </>
 }
 
-export function OfficialView({ trends, noc, region, setNoc, setRegion }: {
+export function OfficialView({ trends, noc, region, setNoc, setRegion, asPanel }: {
   trends: boolean
+  asPanel?: boolean
   noc: string
   region: string
   setNoc: (value: string) => void
@@ -28,6 +43,9 @@ export function OfficialView({ trends, noc, region, setNoc, setRegion }: {
   const label = (zh: string, en: string, fr: string) => [zh, en, fr][index]
   const occupation = data.occupations.find(o => o.noc_2021 === noc)!
   const row = data.vacancies.find(v => v.noc_2021 === noc && v.region === region)
+  const quarterResults = useResultMotion<HTMLUListElement>(row)
+  const scopeId = useId()
+  const seriesId = useId()
   const city = data.toronto.find(t => t.noc_2021 === noc)
   const quarters = row?.quarters.filter(q => q.quarter >= data.trend_display_from) ?? []
   const peak = Math.max(1, ...quarters.flatMap(q => q.vacancies == null ? [] : [q.vacancies]))
@@ -44,17 +62,20 @@ export function OfficialView({ trends, noc, region, setNoc, setRegion }: {
   const period = (id: string) => data.sources.find(s => s.source_id === id)!.reference_period.replace(' to ', '–')
   function source(id: string, title: string) {
     const s = data.sources.find(item => item.source_id === id)!
-    return <small className="note"><a href={s.url}>{title}</a> · {s.released_on ? displayDate(s.released_on, lang) :
-      label('采集于 ', 'Retrieved ', 'Consulté le ') + displayDate(data.retrieved_on, lang)}</small>
+    const date = s.released_on ? displayDate(s.released_on, lang) :
+      label('采集于 ', 'Retrieved ', 'Consulté le ') + displayDate(data.retrieved_on, lang)
+    return <small><a href={s.url} title={date} aria-label={title + ' · ' + date}>{title}</a></small>
   }
   const statCan = source('statcan_job_vacancies', 'Statistics Canada · 14-10-0443-01')
   return <>
-    <section className="panel official-market">
-      <h2>{trends ? label('官方统计 · 季度职位空缺', 'Official statistics · Quarterly vacancies', 'Statistiques officielles · Postes vacants par trimestre')
-        : label('官方就业数据', 'Official labour market data', 'Données officielles sur le marché du travail')}</h2>
-      <p className="note">{label('官方职业按 NOC 2021 分类，与下方网站招聘样本的岗位方向分别筛选。',
+    <section className="panel official-market" aria-describedby={scopeId}>
+      {!asPanel && <h2>{trends ? label('官方统计 · 季度职位空缺', 'Official statistics · Quarterly vacancies', 'Statistiques officielles · Postes vacants par trimestre')
+        : label('官方就业数据', 'Official labour market data', 'Données officielles sur le marché du travail')}</h2>}
+      {asPanel ? <p className="note" id={scopeId} hidden>{label('官方职业按 NOC 2021 分类，与网站招聘样本分别筛选。',
+        'NOC 2021 occupations are independent of the job posting sample and its filters.',
+        'Les professions de la CNP 2021 et les offres recueillies ont des filtres distincts.')}</p> : <p className="note" id={scopeId} hidden>{label('官方职业按 NOC 2021 分类，与下方网站招聘样本的岗位方向分别筛选。',
         'NOC 2021 occupations are independent of the job posting sample and its filters below.',
-        'Les professions de la CNP 2021 et les offres recueillies ci-dessous ont des filtres distincts.')}</p>
+        'Les professions de la CNP 2021 et les offres recueillies ci-dessous ont des filtres distincts.')}</p>}
       <div className="official-controls">
         <label>{label('官方职业', 'Occupation', 'Profession')}
           <select value={noc} onChange={e => setNoc(e.target.value)}>
@@ -71,8 +92,8 @@ export function OfficialView({ trends, noc, region, setNoc, setRegion }: {
         </label>
       </div>
       {trends ? <>
-        <p className="note">{label('职业分类调整影响了早期数据，趋势从', 'Due to reclassification, the series starts in', 'En raison du reclassement, la série commence en')} {data.trend_display_from}</p>
-        {quarters.length ? <ul className="monthly-bars">
+        <p className="note" id={seriesId} hidden>{label('职业分类调整影响了早期数据，趋势从', 'Due to reclassification, the series starts in', 'En raison du reclassement, la série commence en')} {data.trend_display_from}</p>
+        {quarters.length ? <ul ref={quarterResults} className="monthly-bars" aria-describedby={seriesId}>
           {quarters.map(q => <li key={q.quarter}>
             <span>{q.quarter}</span>
             <span className="bar-track">{q.vacancies != null &&
@@ -105,10 +126,10 @@ export function OfficialView({ trends, noc, region, setNoc, setRegion }: {
         <h3>{label('专业背景', 'Fields of study', 'Domaines d’études')}</h3>
         <p>{label('职业分类列出的专业', 'Fields named by NOC', 'Domaines cités par la CNP')} · {fields(occupation.direct_majors)}</p>
         {occupation.related_majors.length > 0 && <p>{label('相关专业', 'Related fields', 'Domaines connexes')} · {fields(occupation.related_majors)}</p>}
-        {note && <p className="note">{note}</p>}
+        {note && <p className="note" hidden>{note}</p>}
         {source('noc_2021', 'NOC 2021')} · {source('statcan_graduate_jobs', 'Statistics Canada · 2021')}
       </>}
     </section>
-    <h2>{label('网站采集的招聘样本', 'Job postings collected by this site', 'Offres recueillies par le site')}</h2>
+    {!asPanel && <h2>{label('网站采集的招聘样本', 'Job postings collected by this site', 'Offres recueillies par le site')}</h2>}
   </>
 }
