@@ -9,13 +9,10 @@ export function SaveStar({ saved, initiated = true }: { saved: boolean; initiate
     previous.current = saved
     if (!changed || !saved || !initiated || !star.current?.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const animation = star.current.animate([
-      { offset: 0, transform: 'scale(1.26,.69)', easing: 'ease-out' },
-      { offset: 285/910, transform: 'translateY(-49px) scale(.96,1.06) rotate(-12deg)', easing: 'ease-in' },
-      { offset: 570/910, transform: 'scale(1.19,.78)', easing: 'ease-out' },
-      { offset: 685/910, transform: 'translateY(-10px) scale(.98,1.04)', easing: 'ease-in' },
-      { offset: 800/910, transform: 'scale(1.07,.94)', easing: 'ease-out' },
-      { offset: 1, transform: 'none' },
-    ], 910)
+      { transform: 'scale(.94)' },
+      { transform: 'scale(1.08)', offset: .55 },
+      { transform: 'none' },
+    ], { duration: 180, easing: 'ease-out' })
     return () => animation.cancel()
   }, [saved, initiated])
   return <svg ref={star} className="save-star" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"

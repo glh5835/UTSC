@@ -1,4 +1,5 @@
 import { displayDate } from '../../i18n/displayDate'
+import { Icon } from '../../components/Pocket'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { labelFor, ROLE_LABELS } from '../../data/labels'
@@ -25,6 +26,15 @@ export function Week({ data, demo }: { data: OverviewData; demo: boolean }) {
     {w.lagging && <p>{t('overview.delay')} {displayDate(w.posting_to ?? '', lang)}</p>}
     {!w.covered && <p>{t('overview.partial')}</p>}
   </section>
+}
+
+export function MarketEntry() {
+  const { t } = useLanguage()
+  return <Link className="ov-digest-entry ov-market-entry" to="/market">
+    <span className="ov-digest-icon"><Icon name="market" /></span>
+    <h2>{t('nav.market')}</h2>
+    <span className="ov-digest-action">{t('overview.all')} <Icon name="next" /></span>
+  </Link>
 }
 
 function SkillList({ data, kind }: { data: OverviewData; kind: 'technical' | 'soft' }) {

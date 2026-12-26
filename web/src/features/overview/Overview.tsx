@@ -9,14 +9,14 @@ import { DatasetStatePanels, useMarketBundle } from '../market/useMarketBundle'
 import { DigestEntry } from '../market/DigestPage'
 import { weeklyStrings } from '../email/weeklyStrings'
 import { overview } from './model'
-import { Market, Week } from './Market'
+import { MarketEntry, Week } from './Market'
 import './overview.css'
 
 function Weekly() {
   const { t, lang } = useLanguage()
-  return <aside className="ov-weekly"><h2>Career Navigator Weekly</h2><p>{t('overview.weekly')}</p>
-    <Link to="/me/email">{t('my.email')} <Icon name="next" /></Link>
-    <Link to="/weekly">{weeklyStrings[lang].openPreview} <Icon name="next" /></Link>
+  return <aside className="ov-weekly"><h2>Career Navigator Weekly</h2><p id="home-weekly-preview-note" hidden>{t('overview.weekly')}</p>
+    <Link to="/me/email" aria-describedby="home-weekly-preview-note">{t('my.email')} <Icon name="next" /></Link>
+    <Link to="/weekly" aria-describedby="home-weekly-preview-note">{weeklyStrings[lang].openPreview} <Icon name="next" /></Link>
   </aside>
 }
 
@@ -27,7 +27,6 @@ function Content({ bundle, demo }: { bundle: UtscBundle; demo: boolean }) {
   return <>
     {bundle.manifest.run_status === 'partial' && <p role="note">{t('market.partialBanner')}</p>}
     <Week data={data} demo={demo}/>
-    <Market data={data}/>
   </>
 }
 
@@ -51,6 +50,7 @@ export function Overview({ examples = false }: { examples?: boolean }) {
       <DatasetStatePanels phase={phase} onRetry={reload}/>
       {phase.phase === 'ok' && <Content bundle={phase.bundle} demo={demo}/>}
     </div>
+    <MarketEntry />
     <Weekly/>
     <details className="ov-fold"><summary>{t('public.home.scopeTitle')}</summary>
       {demo && <p>{t('public.home.scope')}</p>}

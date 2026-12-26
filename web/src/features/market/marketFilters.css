@@ -1,5 +1,6 @@
 .market-filter-summary .cf-trigger { gap: .8rem 1rem; }
 .market-filter-summary .cf-summary { font-variant-numeric: tabular-nums; }
+.market-filter-summary .cf-trigger > button:only-child .cf-badge { display: none; }
 .mc-dataset .read-more { width: 100%; text-align: start; }
 .mc-dataset .fixture-picker { min-width: 0; padding: 0; border: 0; }
 .mc-dataset .fixture-option {

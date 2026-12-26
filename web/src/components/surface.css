@@ -87,15 +87,15 @@ dialog.surface .surface-heading button.surface-resize { display: none; }
   dialog.surface .surface-heading button.surface-resize { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  dialog.surface[open] { animation: surface-in .18s ease-out; }
+  dialog.surface[open] { animation: surface-in .18s cubic-bezier(.2,.8,.2,1); }
   dialog.surface[open]::backdrop { animation: shade-in .16s ease-out; }
-  dialog.surface-detail[open] { animation: edge-in .24s cubic-bezier(.22,.82,.25,1); }
+  dialog.surface-detail[open] { animation: edge-in .23s cubic-bezier(.2,.8,.2,1); }
   @media (max-width: 820px) {
-    dialog.surface-detail[open], dialog.surface-task[open] { animation: base-in .24s cubic-bezier(.22,.82,.25,1); }
+    dialog.surface-detail[open], dialog.surface-task[open] { animation: base-in .23s cubic-bezier(.2,.8,.2,1); }
   }
 }
 @keyframes shade-in { from { opacity: 0 } }
-@keyframes surface-in { from { opacity: 0; transform: translateY(8px) scale(.985) } }
-@keyframes edge-in { from { opacity: .6; transform: translateX(48px) } }
-@keyframes base-in { from { opacity: .6; transform: translateY(48px) } }
+@keyframes surface-in { from { opacity: 0; transform: translateY(6px) } }
+@keyframes edge-in { from { opacity: .4; transform: translateX(32px) } }
+@keyframes base-in { from { opacity: .4; transform: translateY(32px) } }
 @media print { dialog.surface, dialog.surface::backdrop { display: none !important; } }

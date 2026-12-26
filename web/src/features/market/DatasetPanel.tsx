@@ -1,4 +1,5 @@
 import { displayDate } from '../../i18n/displayDate'
+import type { ReactNode } from 'react'
 import { ReadMore } from '../../components/Surface'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { labelFor, RUN_STATUS_LABELS } from '../../data/labels'
@@ -11,13 +12,16 @@ import type { UtscBundle } from '../../data/types'
  * data freshness beyond the explicit staleness banner (which is computed
  * from manifest.generated_at only).
  */
-export function DatasetPanel({ bundle, stale }: { bundle: UtscBundle; stale: { ageDays: number; stale: boolean; thresholdDays: number } | null }) {
+export function DatasetPanel({ bundle, stale, children }: { bundle: UtscBundle; stale: { ageDays: number; stale: boolean; thresholdDays: number } | null; children?: ReactNode }) {
   const { t, lang } = useLanguage()
   const manifest = bundle.manifest
   return (
     <section className="panel mc-dataset" aria-label={t('market.datasetHeading')}>
-      <ReadMore title={t('market.datasetHeading')} label={t('market.datasetHeading') + ' · ' + displayDate(manifest.generated_at, lang)}>
+      <ReadMore title={t('market.datasetHeading')} label={children
+        ? { zh: '数据说明', en: 'Sources', fr: 'Sources' }[lang]
+        : t('market.datasetHeading') + ' · ' + displayDate(manifest.generated_at, lang)}>
       <div className="cf-content">
+      {children}
       <dl className="def-list manifest">
         <div className="def-row">
           <dt>{t('manifest.generatedAt')}</dt>
