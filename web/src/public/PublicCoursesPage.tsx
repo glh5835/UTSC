@@ -1,3 +1,4 @@
+import { useResultMotion } from '../components/useResultMotion'
 import { ReadMore } from '../components/Surface'
 import { displayDate } from '../i18n/displayDate'
 import { Link } from 'react-router-dom'
@@ -23,6 +24,7 @@ function BundleCourses({ synthetic }: { synthetic: boolean }) {
   const failed = catalog.phase.phase === 'ok' && catalog.phase.bundle.manifest.run_status === 'failed'
   const bundle = catalog.phase.phase === 'ok' && !failed ? catalog.phase.bundle : null
   const { courses, query, update } = useCourseSearch(bundle)
+  const results = useResultMotion<HTMLDivElement>(courses.length ? query : null)
   return (
     <>
       <h1>{t('nav.courses')}</h1>
@@ -33,7 +35,7 @@ function BundleCourses({ synthetic }: { synthetic: boolean }) {
       <DatasetStatePanels phase={catalog.phase} onRetry={catalog.reload} />
       {failed && <p className="banner banner-error" role="alert">{t('market.failedRefusal')}</p>}
       {bundle && <CourseSearch query={query} update={update} count={courses.length} total={bundle.courses.length} />}
-      {bundle && courses.length > 0 && <div className="catalog-list">{courses.map(course => (
+      {bundle && courses.length > 0 && <div ref={results} className="catalog-list">{courses.map(course => (
         <article className="panel a3-course catalog-card" key={course.course_id} aria-labelledby={`course-${course.course_id}`}>
           <div className="chip-list">
             {!course.course_id.includes('_') && <span className="chip">{course.course_id}</span>}

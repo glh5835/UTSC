@@ -66,7 +66,7 @@ describe('accepted in-place result motion', () => {
   it.each([
     ['market/ComparePage.tsx', 'useResultMotion<HTMLDivElement>(rows)', '<div ref={results} className="compare-scroll mc-scroll" tabIndex={0} role="region"'],
     ['market/DigestPage.tsx', 'useResultMotion<HTMLDivElement>(active)', '<div ref={results} className="digest-period" aria-live="polite">'],
-    ['opportunities/OpportunitiesPage.tsx', 'useResultMotion<HTMLDivElement>(params.toString())', '<div ref={results} className="catalog-list">'],
+    ['opportunities/OpportunitiesPage.tsx', 'useResultMotion<HTMLDivElement>(groups.length ? params.toString() : null)', '<div ref={results} className="catalog-list">'],
   ])('attaches the accepted motion to the existing result region on %s', (file, revision, region) => {
     const source = readFileSync(new URL('../src/features/' + file, import.meta.url), 'utf8')
     expect(source).toContain(revision)
