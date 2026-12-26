@@ -142,14 +142,11 @@ function MyPanel({ publicOnly, initial = null, close }: {
 
 export function MyMenu({ publicOnly = false, compact = false }: { publicOnly?: boolean; compact?: boolean }) {
   const { t } = useLanguage()
-  const [open, setOpen] = useState(false)
   const { pathname } = useLocation()
-  const inSpace = pathname === '/me' || pathname === '/weekly' || visibleSections(publicOnly).some(section => section.path === pathname)
-  return <>
-    <button type="button" className="my-menu" aria-haspopup="dialog" aria-label={t('nav.me')} aria-expanded={open}
-      aria-current={inSpace ? 'location' : undefined} onClick={() => setOpen(true)}>
-      {compact ? <><Icon name="me" />{t('pocket.me')}</> : t('nav.me')}
-    </button>
-    {open && <MyPanel publicOnly={publicOnly} close={() => setOpen(false)} />}
-  </>
+  const overview = pathname === '/me' || pathname === '/me/'
+  const inSpace = pathname === '/weekly' || visibleSections(publicOnly).some(section => section.path === pathname)
+  return <Link to="/me" className="my-menu" aria-label={t('nav.me')}
+    aria-current={overview ? 'page' : inSpace ? 'location' : undefined}>
+    {compact ? <><Icon name="me" />{t('pocket.me')}</> : t('nav.me')}
+  </Link>
 }

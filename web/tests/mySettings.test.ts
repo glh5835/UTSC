@@ -11,8 +11,8 @@ import { MyMenu, MySpace } from '../src/pages/MySpace'
 import { PublicLayout } from '../src/components/PublicLayout'
 import { PocketNav } from '../src/components/Pocket'
 
-function render(child: ReactElement) {
-  const children = createElement(MemoryRouter, {}, child)
+function render(child: ReactElement, initial = '/') {
+  const children = createElement(MemoryRouter, { initialEntries: [initial] }, child)
   return renderToStaticMarkup(createElement(LanguageProvider, {
     children: createElement(ThemeProvider, { children: createElement(DataVersionProvider, { children }) }),
   }))
@@ -63,6 +63,22 @@ describe('My space settings', () => {
     for (const html of [desktop, mobile]) {
       expect(html).toContain('aria-label="My space"')
       expect(html).not.toMatch(/theme-switch|lang-toggle|English|Français|切换语言|Interface language|Use dark theme/)
+    }
+  })
+
+  it('uses a direct My home link in both navigation bars, not a dialog', () => {
+    for (const publicOnly of [true, false]) {
+      for (const compact of [true, false]) {
+        for (const [path, current] of [['/', ''], ['/me', 'page'], ['/me/', 'page'], ['/planner', 'location'], ['/weekly', 'location']]) {
+          const html = render(createElement(MyMenu, { publicOnly, compact }), path)
+          const anchor = html.match(/<a[^>]*class="my-menu"[^>]*>/)?.[0]
+          expect(anchor).toContain('href="/me"')
+          expect(anchor).not.toMatch(/aria-haspopup|aria-expanded/)
+          if (current) expect(anchor).toContain(`aria-current="${current}"`)
+          else expect(anchor).not.toContain('aria-current')
+          expect(html).not.toContain('<dialog')
+        }
+      }
     }
   })
 
