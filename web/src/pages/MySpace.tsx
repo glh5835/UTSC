@@ -1,4 +1,5 @@
 import { Surface } from '../components/Surface'
+import { closeOverlayLink } from '../components/overlayNavigation'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Icon } from '../components/Pocket'
@@ -23,11 +24,12 @@ const visibleSections = (publicOnly: boolean) => sections.filter(section => !pub
 
 function SpaceNav({ publicOnly, onNavigate }: { publicOnly: boolean; onNavigate?: () => void }) {
   const { t } = useLanguage()
+  const { pathname, search, hash } = useLocation()
   return (
     <nav className="my-space-nav" aria-label={t('my.sections')}>
-      <NavLink to="/me" end replace={!!onNavigate} onClick={onNavigate}>{t('my.overview')}</NavLink>
+      <NavLink to="/me" end replace={!!onNavigate} onClick={onNavigate ? event => closeOverlayLink(event, pathname + search + hash, "/me", onNavigate) : undefined}>{t('my.overview')}</NavLink>
       {visibleSections(publicOnly).map(section => (
-        <NavLink key={section.path} to={section.path} end replace={!!onNavigate} onClick={onNavigate}>{t(section.label)}</NavLink>
+        <NavLink key={section.path} to={section.path} end replace={!!onNavigate} onClick={onNavigate ? event => closeOverlayLink(event, pathname + search + hash, section.path, onNavigate) : undefined}>{t(section.label)}</NavLink>
       ))}
     </nav>
   )
