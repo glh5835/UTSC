@@ -14,6 +14,8 @@ import { viewFilter } from '../src/features/market/marketHistory'
 import { computeMarketOverview } from '../src/features/market/stats'
 import { MarketNav } from '../src/features/market/MarketNav'
 import { MarketPage, MarketReport } from '../src/features/market/MarketPage'
+import { OfficialView } from '../src/features/market/OfficialMarket'
+import officialData from '../src/data/official_market.json'
 
 const mock = vi.hoisted(() => ({ lang: 'en' as 'en' | 'zh' | 'fr', load: vi.fn(), showSources: false }))
 const dictionaries = { en, zh, fr }
@@ -123,6 +125,28 @@ describe('revised market navigation', () => {
       expect(opened).not.toContain('class="panel market-months"')
       expect(opened).not.toContain('class="panel mc-pairs"')
     } finally { mock.showSources = false }
+  })
+
+  it('preserves standalone official trends provenance and keeps compact panel source dates visible', () => {
+    mock.lang = 'en'
+    const occupation = officialData.occupations.find(row => row.major_note_en)!
+    const props = { noc: occupation.noc_2021, region: 'Canada', trends: true, setNoc: vi.fn(), setRegion: vi.fn() }
+    const defaultHtml = renderToStaticMarkup(createElement(OfficialView, props))
+    const panelHtml = renderToStaticMarkup(createElement(OfficialView, { ...props, asPanel: true }))
+    expect(defaultHtml).toContain('Official statistics')
+    expect(defaultHtml).toContain('NOC 2021 occupations are independent of the job posting sample and its filters below.')
+    expect(defaultHtml).toContain('Due to reclassification, the series starts in')
+    expect(renderToStaticMarkup(createElement(OfficialView, { ...props, trends: false }))).toContain(occupation.major_note_en)
+    expect(defaultHtml).toContain('Job postings collected by this site')
+    expect(defaultHtml).not.toContain('hidden=""')
+    expect(defaultHtml).toMatch(/<small class="note"><a href="[^"]+">.*?<\/a> · [^<]+<\/small>/)
+    expect(panelHtml).not.toContain('Job postings collected by this site')
+    expect(panelHtml).toContain('NOC 2021 occupations are independent of the job posting sample and its filters.')
+    expect(renderToStaticMarkup(createElement(OfficialView, { ...props, trends: false, asPanel: true }))).toContain(occupation.major_note_en)
+    expect(panelHtml.match(/<small class="note"><a href="[^"]+">.*?<\/a> · [^<]+<\/small>/g)).toEqual(
+      defaultHtml.match(/<small class="note"><a href="[^"]+">.*?<\/a> · [^<]+<\/small>/g))
+    const source = readFileSync(new URL('../src/features/market/OfficialMarket.tsx', import.meta.url), 'utf8')
+    expect(source).not.toContain('useResultMotion')
   })
 
   it('keeps an honest official-trends placeholder independent of sampled data availability', () => {
