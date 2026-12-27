@@ -459,9 +459,9 @@ const zh: Dictionary = {
   'compare.row.sample': "岗位数",
   'compare.row.analyzable': "可分析描述数",
   'compare.note': "每列按该岗位方向单独计算，显示提到技能的岗位数与可分析的岗位数。",
-  'compare.shapeNote': '雷达图取提到最多的 {count} 项技能，越靠外，提到它的岗位占比越高；圆环转满一圈是 100%。',
-  'compare.ringNote': '圆环转满一圈是 100%，转得越满，提到这项技能的岗位占比越高。',
-  'compare.bubbleNote': '圆越大，提到这项技能的岗位占比越高。选 3 个以内的方向，可以看雷达图和圆环。',
+  'compare.shapeNote': '雷达图取提到最多的 {count} 项技能，越靠外，提到它的可分析岗位描述占比越高；圆环转满一圈是 100%。',
+  'compare.ringNote': '圆环转满一圈是 100%，转得越满，提到这项技能的可分析岗位描述占比越高。',
+  'compare.bubbleNote': '圆越大，提到这项技能的可分析岗位描述占比越高。选 3 个以内的方向，可以看雷达图和圆环。',
   'compare.fullTable': '查看完整数据表',
 
   'account.intro':

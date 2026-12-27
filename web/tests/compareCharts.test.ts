@@ -44,6 +44,24 @@ describe('role comparison chart', () => {
     expect(assignColors(second, ['data_analyst', 'business_analyst', 'bi_analyst', 'data_engineer']).size).toBe(0)
   })
 
+  it('distinguishes a measured zero from no analyzable descriptions in both chart modes', () => {
+    const rows = [row('data_analyst', 10, { sql: 3, python: 2, excel: 1 }),
+      row('bi_analyst', 10, { sql: 0, python: 0, excel: 0 }),
+      row('data_engineer', 0, { sql: 0, python: 0, excel: 0 })]
+    const render = (sample: RoleComparisonRow[]) =>
+      renderToStaticMarkup(createElement(LanguageProvider, null, createElement(CompareChart, {
+        rows: sample, groups: skillBars(sample, 'technical'), skills: [], drawing: '', title: 'chart',
+      })))
+    const rings = render(rows)
+    expect(rings.match(/class="cc-outline"/g)).toHaveLength(2)
+    expect(rings.match(/class="cc-ring"/g)).toHaveLength(3)
+    expect(rings).toContain('0%')
+    expect(rings).toContain('no analyzable data')
+    const bubbles = render([...rows, row('data_scientist', 10, { sql: 5, python: 0, excel: 0 })])
+    expect(bubbles).toContain('cc-bubbles')
+    expect(bubbles).toContain('0%')
+    expect(bubbles).toContain('no analyzable data')
+  })
   it('renders radar and rings for up to three roles, and the bubble table for four or more', () => {
     const counts = { a: 9, b: 8, c: 7, d: 6, e: 5, f: 4, g: 3 }
     const roles: CanonicalRoleId[] = ['data_analyst', 'bi_analyst', 'data_engineer', 'data_scientist']

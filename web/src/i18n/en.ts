@@ -460,9 +460,9 @@ const en = {
   'compare.row.sample': "Postings",
   'compare.row.analyzable': "Usable descriptions",
   'compare.note': "Each column compares postings mentioning the skill with all usable descriptions for that role.",
-  'compare.shapeNote': 'The radar shows the {count} most mentioned skills. Farther out means a larger share of that role’s postings mention the skill. A full ring is 100%.',
-  'compare.ringNote': 'A full ring is 100%. A fuller ring means a larger share of that role’s postings mention the skill.',
-  'compare.bubbleNote': 'A larger circle means a larger share of that role’s postings mention the skill. Choose up to 3 roles to see the radar and rings.',
+  'compare.shapeNote': 'The radar shows the {count} most mentioned skills. Farther out means a larger share of that role’s analyzable job descriptions mention the skill. A full ring is 100%.',
+  'compare.ringNote': 'A full ring is 100%. A fuller ring means a larger share of that role’s analyzable job descriptions mention the skill.',
+  'compare.bubbleNote': 'A larger circle means a larger share of that role’s analyzable job descriptions mention the skill. Choose up to 3 roles to see the radar and rings.',
   'compare.fullTable': 'View the full data table',
 
   'account.intro':
