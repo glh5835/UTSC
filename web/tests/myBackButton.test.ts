@@ -22,5 +22,6 @@ describe('My back link feedback', () => {
     expect(css).toContain('.my-space-back:active { transform: scale(.98); }')
     expect(css).toContain('@media (prefers-reduced-motion: reduce) {\n  .my-space-back { transition: none; transform: none; }')
     expect(css).toContain(':root[data-theme=night] .site .my-space-back {\n    color: var(--night-blue); background: var(--night-blue-bg);')
+    expect(css).toContain('background: color-mix(in srgb, var(--night-blue) 17%, var(--night-blue-bg));')
   })
 })

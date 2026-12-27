@@ -842,7 +842,7 @@ select {
     }
   }
   :root[data-theme=night] .site .my-space-back:active {
-    background: color-mix(in srgb, var(--night-blue) 20%, var(--night-blue-bg));
+    background: color-mix(in srgb, var(--night-blue) 17%, var(--night-blue-bg));
   }
   :root[data-theme=night] .site .my-space-back:focus-visible { outline-color: var(--night-blue); }
 }
