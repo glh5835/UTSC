@@ -39,10 +39,13 @@ describe('mobile weekly preview navigation', () => {
     ['/account', 'account', 'my.accountSettings'],
     ['/me/email', 'email', 'my.email'],
     ['/market', 'market', 'nav.market'],
+    ['/trends', 'trends', 'nav.trends'],
+    ['/planner', 'planner', 'plan.title'],
+    ['/pathways', 'pathways', 'nav.pathways'],
   ])('keeps the existing header for %s', (route, page, title) => {
     const header = mobileHeader(route, 'en')
     expect(header).toContain('data-page="' + page + '"')
-    expect(header).toContain(en[title as TxKey])
+    expect(header).toContain(en[title as TxKey].replaceAll('&', '&amp;'))
   })
 
   it.each(['en', 'zh', 'fr'] as const)('identifies the course map in %s using the page translation', lang => {

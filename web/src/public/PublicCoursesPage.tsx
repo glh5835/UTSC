@@ -7,7 +7,6 @@ import { useCourseCatalog } from '../features/profile/useCourseCatalog'
 import { CourseSearch, useCourseSearch } from '../features/profile/CourseSearch'
 import { DatasetStatePanels } from '../features/market/useMarketBundle'
 import { useDataVersion } from '../data/DataVersionContext'
-import { CourseTabs } from '../features/planner/CourseTabs'
 import { DemoCourses } from './DemoCourses'
 
 /** Public browsing does not load identity, course completion or confirmations. */
@@ -27,7 +26,6 @@ function BundleCourses({ synthetic }: { synthetic: boolean }) {
   const results = useResultMotion<HTMLDivElement>(courses.length ? query : null)
   return (
     <>
-      <CourseTabs />
       <h1>{t('nav.courses')}</h1>
       <p className="lead">{t('public.courses.intro')}</p>
       {synthetic ? <p className="banner banner-warn" role="note">{t('a3.course.synthetic')}</p> : null}

@@ -1,4 +1,5 @@
 import { MySpace, MySpaceLayout } from './pages/MySpace'
+import { CourseSuiteLayout } from './features/planner/CourseTabs'
 import { DemoStars } from './features/favorites/FavoritesContext'
 import { EmailPreferencesPage } from './features/email/EmailPreferencesPage'
 import { WeeklyPreviewPage } from './features/email/WeeklyPreviewPage'
@@ -33,17 +34,19 @@ export default function App() {
           <Route path="/jobs" element={<Navigate to="/market?view=roles" replace />} />
           <Route element={<MySpaceLayout publicOnly />}>
             <Route path="/me" element={<MySpace publicOnly />} />
-            <Route path="/courses" element={<CoursesPage />} />
-            <Route path="/pathways" element={<ResourcesPage />} />
             <Route path="/me/email" element={<EmailPreferencesPage />} />
+            <Route element={<CourseSuiteLayout />}>
+              <Route path="/courses" element={<CoursesPage />} />
+              <Route path="/pathways" element={<ResourcesPage />} />
+              <Route path="/planner" element={<GuestSessionContext.Provider value={guestSession}>
+                <PublicPlanner />
+              </GuestSessionContext.Provider>} />
+              <Route path="/course-map" element={<CourseGuide />} />
+            </Route>
           </Route>
           <Route path="/trends" element={<TrendsPage />} />
           <Route path="/digest" element={<DigestPage />} />
           <Route path="/weekly" element={<WeeklyPreviewPage />} />
-          <Route path="/planner" element={<GuestSessionContext.Provider value={guestSession}>
-            <PublicPlanner />
-          </GuestSessionContext.Provider>} />
-          <Route path="/course-map" element={<CourseGuide />} />
           <Route path="/resources" element={<ResourceCatalog />} />
           <Route path="/market" element={<MarketPage />} />
           <Route path="/compare" element={<ComparePage />} />

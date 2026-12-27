@@ -10,6 +10,10 @@
   .site details[open] > :not(summary) {
     animation: result-enter 190ms ease-out;
   }
+  .course-guide > .cg-controls, .course-guide .cg-level > ul,
+  .course-guide .cg-details > :is(h2, .cg-role, .cg-actions) {
+    animation: result-enter 190ms ease-out;
+  }
   .site :is(.empty-state, .planner-issue, .planner-import-result, .ph-success,
             .gp-status[data-status=saved], .gp-status[role=alert], .state-ok, .banner-error) {
     animation: result-enter 200ms ease-out;

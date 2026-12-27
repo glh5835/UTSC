@@ -69,7 +69,7 @@ describe('My space settings', () => {
   it('uses a direct My home link in both navigation bars, not a dialog', () => {
     for (const publicOnly of [true, false]) {
       for (const compact of [true, false]) {
-        for (const [path, current] of [['/', ''], ['/me', 'page'], ['/me/', 'page'], ['/planner', 'location'], ['/weekly', 'location']]) {
+        for (const [path, current] of [['/', ''], ['/me', 'page'], ['/me/', 'page'], ['/planner', 'location'], ['/courses', 'location'], ['/course-map', 'location'], ['/pathways', 'location'], ['/weekly', 'location']]) {
           const html = render(createElement(MyMenu, { publicOnly, compact }), path)
           const anchor = html.match(/<a[^>]*class="my-menu"[^>]*>/)?.[0]
           expect(anchor).toContain('href="/me"')

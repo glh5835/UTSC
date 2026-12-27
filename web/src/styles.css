@@ -810,8 +810,8 @@ select {
   color: var(--ink);
   text-decoration: none;
 }
-.my-space-nav a:hover, .my-space-nav a[aria-current="page"] { background: #eaf1fb; color: #17365d; }
-.my-space-nav a[aria-current="page"] { font-weight: 700; }
+.my-space-nav a:hover, .my-space-nav a[aria-current] { background: #eaf1fb; color: #17365d; }
+.my-space-nav a[aria-current] { font-weight: 700; }
 .my-space-sidebar { display: none; }
 .my-space-back { display: inline-block; margin-block: .25rem .5rem; padding-block: .375rem; }
 @media (min-width: 821px) {

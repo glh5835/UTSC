@@ -1,6 +1,7 @@
 import { PagePosition } from './PagePosition'
 import { PocketNav, PocketNotice, useCompact } from './Pocket'
 import { MyMenu } from '../pages/MySpace'
+import { CourseSuiteNavLink } from '../features/planner/CourseTabs'
 import { type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useLanguage } from '../i18n/LanguageContext'
@@ -23,7 +24,6 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/resources', key: 'nav.resources' },
   { to: '/opportunities', key: 'nav.opportunities' },
   { to: '/courses', key: 'nav.courses' },
-  { to: '/planner', key: 'plan.title' },
   { to: '/me', key: 'nav.me' },
 ]
 
@@ -68,7 +68,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
           <ul>
             {NAV_ITEMS.map((item) => (
               <li key={item.to}>
-                {item.to === '/me' ? <MyMenu publicOnly /> : <NavLink to={item.to} end={item.end}>
+                {item.to === '/me' ? <MyMenu publicOnly /> : item.to === '/courses' ? <CourseSuiteNavLink shortcut /> : <NavLink to={item.to} end={item.end}>
                   {t(item.key)}
                 </NavLink>}
               </li>

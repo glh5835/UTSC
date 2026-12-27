@@ -4,7 +4,6 @@ import { useCompact } from '../../components/Pocket'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { usePageTitle } from '../../usePageTitle'
 import { CALENDAR_COURSE_RULES, CALENDAR_COURSES, RULES_CALENDAR_YEAR } from './calendarCourses'
-import { CourseTabs } from './CourseTabs'
 import messages from './courseGuideMessages'
 import { canonicalCourseCode } from './model'
 import { LEVELS, PROGRAM_MAPS, programRoles, relationsOf, type CourseRole } from './programMaps'
@@ -105,7 +104,6 @@ export function CourseGuide({ completed = [] }: { completed?: readonly string[] 
   </section>
 
   return <div className="course-guide">
-    <CourseTabs />
     <h1>{t('course.map')}</h1>
     <p className="cg-intro">{m.intro}</p>
     <div className="cg-controls">

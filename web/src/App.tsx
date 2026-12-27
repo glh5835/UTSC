@@ -4,6 +4,7 @@ import type { Handover } from './features/planner/planSync'
 import { GuestSessionContext, useGuestSessionFactory } from './features/planner/useGuestPlan'
 import { useAuth } from './auth/AuthContext'
 import { MySpace, MySpaceLayout } from './pages/MySpace'
+import { CourseSuiteLayout } from './features/planner/CourseTabs'
 import { EmailPreferencesPage } from './features/email/EmailPreferencesPage'
 import { AccountPreferences, AccountWeeklyPreview } from './features/email/AccountPreferences'
 import { MyAccountSummary } from './pages/MyAccountSummary'
@@ -56,25 +57,27 @@ export default function App() {
         <Route element={<MySpaceLayout />}>
           <Route path="/me" element={<MySpace accountSummary={<MyAccountSummary />} />} />
           <Route path="/profile" element={<ProfileSkillsPage />} />
-          <Route path="/courses" element={<CoursesPage />} />
-          <Route path="/pathways" element={<PathwaysPage />} />
           <Route path="/favorites" element={<FavoritesPage />} />
           <Route path="/account" element={<AccountPage guestPlan={guestPlan}
             signedInHere={receipt?.key === location.key ? receipt.userId : undefined}
             onPlannerLogin={userId => setReceipt({ key: location.key, userId })} />} />
           <Route path="/me/email" element={<EmailPreferencesPage><AccountPreferences /></EmailPreferencesPage>} />
+          <Route element={<CourseSuiteLayout />}>
+            <Route path="/courses" element={<CoursesPage />} />
+            <Route path="/pathways" element={<PathwaysPage />} />
+            <Route path="/planner" element={<Suspense fallback={<p role="status">…</p>}>
+              <GuestSessionContext.Provider value={guestSession}>
+                <AccountPlanner onHandover={setGuestPlan}
+                  handover={phase.kind === 'signedIn' && receipt?.userId === phase.user.id &&
+                    location.state?.planOwner === phase.user.id ? guestPlan : null} />
+              </GuestSessionContext.Provider>
+            </Suspense>} />
+            <Route path="/course-map" element={<Suspense fallback={<p role="status">…</p>}><AccountCourseGuide /></Suspense>} />
+          </Route>
         </Route>
         <Route path="/trends" element={<TrendsPage />} />
         <Route path="/digest" element={<DigestPage />} />
         <Route path="/weekly" element={<AccountWeeklyPreview />} />
-        <Route path="/planner" element={<Suspense fallback={<p role="status">…</p>}>
-          <GuestSessionContext.Provider value={guestSession}>
-            <AccountPlanner onHandover={setGuestPlan}
-              handover={phase.kind === 'signedIn' && receipt?.userId === phase.user.id &&
-                location.state?.planOwner === phase.user.id ? guestPlan : null} />
-          </GuestSessionContext.Provider>
-        </Suspense>} />
-        <Route path="/course-map" element={<Suspense fallback={<p role="status">…</p>}><AccountCourseGuide /></Suspense>} />
         <Route path="/market" element={<MarketPage />} />
         <Route path="/compare" element={<ComparePage />} />
         <Route path="/resources" element={<ResourcesPage />} />
