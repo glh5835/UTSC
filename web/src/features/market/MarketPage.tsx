@@ -1,4 +1,5 @@
 import { OfficialMarket } from './OfficialMarket'
+import { OfficialTrends } from './OfficialTrends'
 import { SkillCombinations } from './TrendsPage'
 import { marketDay, viewFilter, explicitRange } from './marketHistory'
 import { useMemo, useState } from 'react'
@@ -54,6 +55,7 @@ export function MarketPage() {
     <>
       <h1>{t('nav.market')}</h1>
       <OfficialMarket />
+      <OfficialTrends />
       <DatasetPicker datasets={datasets} selected={selectedId} onSelect={setSelectedId} />
       <DatasetStatePanels phase={phase} onRetry={reload} />
 
