@@ -17,7 +17,7 @@ export function getOccupations(major: Major) {
   return occupations.filter(occupation =>
     major === 'all' ||
     occupation.direct_majors.includes(major) ||
-    occupation.related_majors.includes(major)
+    (occupation.related_majors as string[]).includes(major)
   )
 }
 
