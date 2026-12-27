@@ -56,3 +56,89 @@ export function getQuarterlyTrend(noc: string, region: Region) {
       lowQuality: isLowQuality(q.quality),
     }))
 }
+// Convert a quarter into a consecutive numerical index.
+function quarterIndex(quarter: string) {
+  const [year, q] = quarter.split('-Q')
+  return Number(year) * 4 + Number(q) - 1
+}
+
+// Calculate an average without rounding intermediate results.
+function average(values: number[]) {
+  return values.reduce((sum, value) => sum + value, 0)
+    / values.length
+}
+
+// Compare the latest four quarters with the previous four.
+export function getTrendSummary(
+  noc: string,
+  region: Region
+) {
+  const row = getMarketData(noc, region)
+  const quarters = getQuarterlyTrend(noc, region)
+  const latest = quarters.at(-1)
+  const lastEight = quarters.slice(-8)
+
+  const consecutive = lastEight.every(
+    (q, i) =>
+      i === 0 ||
+      quarterIndex(q.quarter) ===
+        quarterIndex(lastEight[i - 1].quarter) + 1
+  )
+
+  const complete =
+    lastEight.length === 8 &&
+    consecutive &&
+    lastEight.every(q => q.vacancies !== null)
+
+  const lowQuality = lastEight.some(q => q.lowQuality)
+
+  const base = {
+    latestQuarter: latest?.quarter ?? null,
+    latestVacancies: latest?.vacancies ?? null,
+    lowQuality,
+  }
+
+  if (!row || !complete) {
+    return {
+      ...base,
+      comparable: false,
+      recentAverage: null,
+      previousAverage: null,
+      changePercent: null,
+      reason: 'insufficient_data' as const,
+    }
+  }
+
+  const previous = lastEight.slice(0, 4)
+    .map(q => q.vacancies!)
+
+  const recent = lastEight.slice(4)
+    .map(q => q.vacancies!)
+
+  const previousAverage = average(previous)
+  const recentAverage = average(recent)
+
+  if (row.change_percent == null || previousAverage === 0) {
+    return {
+      ...base,
+      comparable: false,
+      recentAverage,
+      previousAverage,
+      changePercent: null,
+      reason: 'not_comparable' as const,
+    }
+  }
+
+  const changePercent =
+    ((recentAverage - previousAverage) /
+      previousAverage) * 100
+
+  return {
+    ...base,
+    comparable: true,
+    recentAverage,
+    previousAverage,
+    changePercent,
+    reason: null,
+  }
+}
