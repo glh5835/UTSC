@@ -70,7 +70,7 @@ describe('common course-suite navigation', () => {
     expect(isCourseSuitePath('/courses-other')).toBe(false)
     for (const path of ['App.tsx', 'PublicApp.tsx']) {
       const code = source(path)
-      expect(code).toContain('path="/jobs" element={<Navigate to="/market?view=roles" replace />}')
+      expect(code).toContain('path="/jobs" element={<LegacyJobsPage />}')
       const group = code.match(/<Route element=\{<CourseSuiteLayout \/>\}>[\s\S]*?<\/Route>/)?.[0]
       expect(group).toBeDefined()
       for (const route of routes) expect(group).toContain(`path="${route}"`)

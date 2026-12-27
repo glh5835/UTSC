@@ -15,13 +15,13 @@ export function MarketRoleDistribution({ overview, selected, roleLink }: {
   const count = overview.roleDistribution.reduce((sum, row) => sum + row.count, 0)
   return <section className="panel market-roles" aria-labelledby="market-roles-heading">
     <div className="market-report-title">
-      <h2 id="market-roles-heading">{t('overview.roles')}</h2>
+      <h2 id="market-roles-heading" tabIndex={-1}>{t('overview.roles')}</h2>
       <span>{count.toLocaleString(lang)} {lang === 'zh' && '个'}{t('overview.sample')}</span>
     </div>
     <ul>{overview.roleDistribution.map(({roleId, count, d}) => {
       const name = labelFor(ROLE_LABELS, roleId, lang)
       return <li key={roleId} data-selected={selected.includes(roleId)}>
-        {count ? <Link to={roleLink(roleId)} title={t('market.distributionKey')}
+        {count ? <Link data-market-role={roleId} to={roleLink(roleId)} title={t('market.distributionKey')}
           aria-label={name + ' · ' + t('market.distributionKey') + ' ' + d + '/' + count + ' · ' + t('overview.tech')}>
           <span>{name}</span><strong>{d}/{count}</strong><span aria-hidden="true">›</span>
         </Link> : <div><span>{name}</span><span>{t('market.noRoleRecords')}</span></div>}

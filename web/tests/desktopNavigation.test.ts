@@ -38,8 +38,8 @@ describe('responsive course chrome and desktop navigation', () => {
     expect(nav).toContain('href="/me"')
   })
   it('preserves shared sample filters without conflating role selections with compare', () => {
-    expect(desktopMarketDestination('/compare', '/market', '?view=roles&role=data_analyst&from=2026-12-01&to=2026-12-25&area=toronto'))
-      .toBe('/compare?from=2026-12-01&to=2026-12-25&area=toronto')
+    expect(desktopMarketDestination('/market?view=compare', '/market', '?view=roles&role=data_analyst&from=2026-12-01&to=2026-12-25&area=toronto&compare='))
+      .toBe('/market?view=compare&role=data_analyst&from=2026-12-01&to=2026-12-25&area=toronto&compare=')
     expect(desktopMarketDestination('/market?view=soft', '/market', '?role=data_analyst&dates=all&dataset=demo'))
       .toBe('/market?role=data_analyst&dates=all&dataset=demo&view=soft')
   })

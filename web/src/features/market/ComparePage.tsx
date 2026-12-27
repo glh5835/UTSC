@@ -1,23 +1,15 @@
 import { useResultMotion } from '../../components/useResultMotion'
-import { marketDay, viewFilter, explicitRange } from './marketHistory'
 import { useCompact } from '../../components/Pocket'
-import type { Skill } from '../../data/types'
+import type { Skill, UtscBundle } from '../../data/types'
 import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { useLanguage } from '../../i18n/LanguageContext'
-import { usePageTitle } from '../../usePageTitle'
 import { labelFor, ROLE_LABELS } from '../../data/labels'
-import { CANONICAL_ROLE_IDS, type CanonicalRoleId, type MarketFilter } from './criteria'
-import { compareRoles, computeMarketOverview, formatPercent, SMALL_SAMPLE_THRESHOLD, type RoleComparisonRow } from './stats'
-import { defaultRoles, skillBars, type SkillBars, type SkillCategory } from './compareCharts'
+import { CANONICAL_ROLE_IDS, type CanonicalRoleId } from './criteria'
+import { formatPercent, SMALL_SAMPLE_THRESHOLD, type RoleComparisonRow } from './stats'
+import { skillBars, type SkillBars, type SkillCategory } from './compareCharts'
 import { CompareChart } from './CompareChart'
-import { serializeComparisonParams } from './filterParams'
-import { DatasetPicker, marketDatasets } from './DatasetPicker'
-import { useDataVersion } from '../../data/DataVersionContext'
-import { DatasetPanel } from './DatasetPanel'
-import { FilterPanel } from './FilterPanel'
-import { DatasetStatePanels, useMarketBundle } from './useMarketBundle'
-
+import { legacyMarketDestination } from './marketViews'
 /**
  * A2 role comparison (/compare). Selects two or more of the canonical
  * roles and compares skill mention rates under the SAME area/level/date
@@ -122,101 +114,44 @@ export function ComparisonPanel({ rows, skills, revision }: { rows: RoleComparis
   )
 }
 
-export function ComparePage() {
+
+export function ComparisonRoles({ selected, onToggle }: {
+  selected: CanonicalRoleId[]; onToggle: (id: CanonicalRoleId) => void
+}) {
   const { t, lang } = useLanguage()
   const compact = useCompact()
-  usePageTitle(t('nav.compare'))
-  const [searchParams, setSearchParams] = useSearchParams()
-  const { config } = useDataVersion()
-  const datasets = marketDatasets(config)
-  const [selectedId, setSelectedId] = useState(datasets[0].id)
-  const dataset = datasets.find((entry) => entry.id === selectedId) ?? datasets[0]
-  const { phase, stale, reload } = useMarketBundle(dataset.path)
+  if (compact) return null
+  return <section className="panel market-choice-panel mc-roles" aria-labelledby="compare-roles-heading">
+    <h2 id="compare-roles-heading">{t('compare.pickHeading')}</h2>
+    <p className="note">{t('compare.pickNote')}</p>
+    <div className="market-option-row">
+      {CANONICAL_ROLE_IDS.map(roleId =>
+        <label key={roleId} className="market-option">
+          <input type="checkbox" checked={selected.includes(roleId)} onChange={() => onToggle(roleId)} />
+          <span className="market-option-copy"><span className="market-option-name">{labelFor(ROLE_LABELS, roleId, lang)}</span></span>
+        </label>
+      )}
+    </div>
+  </section>
+}
 
-  const end = phase.phase === 'ok' ? marketDay(phase.bundle, config.mode !== 'published') : null
-  const sharedFilter = useMemo<MarketFilter>(() => {
-    const parsed = viewFilter(searchParams, end)
-    // The role dimension belongs to the comparison picker here.
-    return { ...parsed, roles: [] }
-  }, [searchParams, end])
+export function ComparisonResults({ bundle, selected, rows, revision }: {
+  bundle: UtscBundle; selected: CanonicalRoleId[]; rows: RoleComparisonRow[]; revision: string
+}) {
+  const { t } = useLanguage()
+  if (!bundle.market_jobs.length) return <p className="empty-state" role="status">{t('market.emptyPackage')}</p>
+  if (selected.length < 2) return <p className="empty-state" role="status">{t('compare.pickMore')}</p>
+  if (rows.every(row => row.stats.f === 0)) return <p className="empty-state" role="status">{t('market.noMatchingJobs')}</p>
+  return <ComparisonPanel rows={rows} skills={bundle.skills} revision={revision} />
+}
 
-  const compareParam = searchParams.get('compare')
-  const selected = useMemo(() => {
-    const picked = compareParam !== null ? compareParam.split(',')
-      : phase.phase === 'ok' ? defaultRoles(computeMarketOverview(phase.bundle, sharedFilter)) : []
-    return CANONICAL_ROLE_IDS.filter((role) => (picked as string[]).includes(role))
-  }, [compareParam, phase, sharedFilter])
+/** Legacy path remains a replace-only alias, including an explicit empty compare. */
+export function ComparePage() {
+  const { search, hash, state } = useLocation()
+  return <Navigate replace to={legacyMarketDestination(search, 'compare') + hash} state={state} />
+}
 
-  function comparisonParams(filter: MarketFilter, roles: CanonicalRoleId[]) {
-    const params = explicitRange(serializeComparisonParams(filter, roles), filter)
-    if (!params.has('compare')) params.set('compare', '')
-    return params
-  }
-
-  function changeSharedFilter(next: MarketFilter) {
-    setSearchParams(comparisonParams(next, next.roles), { replace: true })
-  }
-
-  function toggleRole(id: CanonicalRoleId) {
-    const next = selected.includes(id) ? selected.filter((value) => value !== id) : [...selected, id]
-    setSearchParams(comparisonParams(sharedFilter, next), { replace: false })
-  }
-
-  const rows = useMemo(
-    () => (phase.phase === 'ok' ? compareRoles(phase.bundle, sharedFilter, selected) : []),
-    [phase, sharedFilter, selected],
-  )
-
-  return (
-    <>
-      <h1>{t('nav.compare')}</h1>
-      <p className="lead">{t('compare.intro')}</p>
-
-      <DatasetPicker datasets={datasets} selected={selectedId} onSelect={setSelectedId} />
-      <DatasetStatePanels phase={phase} onRetry={reload} loadingMotion />
-
-      {phase.phase === 'ok' ? (
-        phase.bundle.manifest.run_status === 'failed' ? (
-          <section className="panel panel-error" aria-live="assertive">
-            <h2>{t('market.failedTitle')}</h2>
-            <p>{t('market.failedRefusal')}</p>
-          </section>
-        ) : (
-          <>
-            <DatasetPanel bundle={phase.bundle} stale={stale} />
-            {!compact && <section className="panel market-choice-panel mc-roles" aria-labelledby="compare-roles-heading">
-              <h2 id="compare-roles-heading">{t('compare.pickHeading')}</h2>
-              <p className="note">{t('compare.pickNote')}</p>
-              <div className="market-option-row">
-                {CANONICAL_ROLE_IDS.map((roleId) => (
-                  <label key={roleId} className="market-option">
-                    <input type="checkbox" checked={selected.includes(roleId)} onChange={() => toggleRole(roleId)} />
-                    <span className="market-option-copy">
-                      <span className="market-option-name">{labelFor(ROLE_LABELS, roleId, lang)}</span>
-
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </section>}
-            <FilterPanel filter={{ ...sharedFilter, roles: selected }} onChange={changeSharedFilter} compareMode bundle={phase.bundle} />
-            {phase.bundle.market_jobs.length === 0 ? (
-              <p className="empty-state" role="status">{t('market.emptyPackage')}</p>
-            ) : selected.length < 2 ? (
-              <p className="empty-state" role="status">
-                {t('compare.pickMore')}
-              </p>
-            ) : rows.every((row) => row.stats.f === 0) ? (
-              <p className="empty-state" role="status">
-                {t('market.noMatchingJobs')}
-              </p>
-            ) : (
-              <ComparisonPanel rows={rows} skills={phase.bundle.skills}
-                revision={dataset.id + '?' + serializeComparisonParams(sharedFilter, selected)} />
-            )}
-          </>
-        )
-      ) : null}
-    </>
-  )
+export function LegacyJobsPage() {
+  const { search, hash, state } = useLocation()
+  return <Navigate replace to={legacyMarketDestination(search, 'roles') + hash} state={state} />
 }

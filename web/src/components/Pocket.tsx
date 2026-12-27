@@ -50,15 +50,18 @@ const tabs = ['home','market','resources','opportunities'] as const
 const quick = ['compare','courses'] as const
 const personal = ['profile','favorites'] as const
 type Page = typeof tabs[number] | typeof quick[number] | typeof personal[number] | 'sample' | 'me' | 'pathways'
-const url = (id: Page) => id === 'home' ? '/' : '/' + id
+const url = (id: Page) => id === 'home' ? '/' : id === 'compare' ? '/market?view=compare' : '/' + id
 
 function Tiles({ pages, close }: { pages: readonly Page[]; close?: () => void }) {
   const { t } = useLanguage()
   const { pathname, search, hash } = useLocation()
-  return <div className="pocket-tiles">{pages.map(id =>
-    <Link key={id} to={url(id)} replace={!!close} onClick={close ? event => closeOverlayLink(event, pathname + search + hash, url(id), close) : undefined} aria-label={t(`nav.${id}`)}>
+  return <div className="pocket-tiles">{pages.map(id => {
+    const params = new URLSearchParams(search)
+    if (id === 'compare' && pathname === '/market') params.set('view', 'compare')
+    const to = id === 'compare' && pathname === '/market' ? '/market?' + params : url(id)
+    return <Link key={id} to={to} replace={!!close} onClick={close ? event => closeOverlayLink(event, pathname + search + hash, to, close) : undefined} aria-label={t(`nav.${id}`)}>
       <span><Icon name={id} /></span>{t(`pocket.${id}`)}
-    </Link>)}</div>
+    </Link>})}</div>
 }
 
 export function PocketNav({ publicOnly = false, myMenu }: { publicOnly?: boolean; myMenu: ReactNode }) {

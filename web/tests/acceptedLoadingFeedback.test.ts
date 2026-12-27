@@ -38,10 +38,14 @@ describe('accepted catalog loading feedback', () => {
     expect(css).toMatch(/\.digest-frame\[aria-busy=true\]::after, \.catalog-loading::after \{\s*opacity: 1; animation-play-state: running; transition: none;/)
   })
 
+  it('retains accepted loading feedback on the unified comparison view only', () => {
+    const source = readFileSync(new URL('../src/features/market/MarketPage.tsx', import.meta.url), 'utf8')
+    expect(source).toContain('loadingMotion={comparing}')
+    expect(source).toContain('view !== \'official\' && <DatasetStatePanels')
+  })
   it.each([
     'features/pathways/ResourcesPage.tsx',
     'features/opportunities/OpportunitiesPage.tsx',
-    'features/market/ComparePage.tsx',
   ])('enables the accepted loading state in %s', file => {
     const source = readFileSync(new URL('../src/' + file, import.meta.url), 'utf8')
     expect(source).toMatch(/<DatasetStatePanels[^>]+ loadingMotion\s*\/>/)

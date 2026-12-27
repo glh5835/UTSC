@@ -4,7 +4,7 @@ import { useLanguage } from '../i18n/LanguageContext'
 import type { TxKey } from '../i18n/en'
 import { isCourseSuitePath } from '../features/planner/CourseTabs'
 import { closeOverlayLink } from './overlayNavigation'
-import { currentMarketView } from '../features/market/marketViews'
+import { currentMarketView, isComparisonView } from '../features/market/marketViews'
 import { parseFilter } from '../features/market/filterParams'
 import './desktopNavigation.css'
 
@@ -12,15 +12,9 @@ type Group = 'market' | 'courses' | 'me'
 type Item = { to: string; label: TxKey }
 type Column = { title?: TxKey; links: Item[] }
 
-const sharedMarketKeys = new Set(['from', 'to', 'dates', 'area', 'level', 'dataset'])
 export function desktopMarketDestination(target: string, pathname: string, search: string) {
   if (pathname !== '/market') return target
   const next = new URLSearchParams(search)
-  if (target === '/compare') {
-    const shared = new URLSearchParams()
-    next.forEach((value, key) => { if (sharedMarketKeys.has(key)) shared.append(key, value) })
-    return '/compare' + (shared.size ? '?' + shared.toString() : '')
-  }
   const view = new URLSearchParams(target.split('?')[1]).get('view')
   if (!view) return target
   next.set('view', view)
@@ -52,7 +46,8 @@ export function DesktopNavigation({ publicOnly = false, signedIn = false }: { pu
   const group = desktopNavigationGroup(pathname)
   const current = pathname + search + hash
   const marketParams = new URLSearchParams(search)
-  const marketView = pathname === '/market' ? currentMarketView(marketParams, parseFilter(marketParams)) : null
+  const resolvedView = pathname === '/market' ? currentMarketView(marketParams, parseFilter(marketParams)) : null
+  const marketView = resolvedView && isComparisonView(resolvedView) ? 'compare' : resolvedView
   function close() { pinned.current = null; setOpen(null) }
   useEffect(() => { close() }, [key])
   useEffect(() => {
@@ -77,7 +72,7 @@ export function DesktopNavigation({ publicOnly = false, signedIn = false }: { pu
   const market: Column[] = [
     { title: 'desktop.official', links: [{ to: '/market?view=official', label: 'desktop.officialTrends' }] },
     { title: 'desktop.samples', links: [
-      { to: '/compare', label: 'desktop.directionCompare' },
+      { to: '/market?view=compare', label: 'desktop.directionCompare' },
       { to: '/market?view=technical', label: 'overview.tech' },
       { to: '/market?view=soft', label: 'overview.soft' },
     ] },

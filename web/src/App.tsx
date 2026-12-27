@@ -10,14 +10,14 @@ import { AccountPreferences, AccountWeeklyPreview } from './features/email/Accou
 import { MyAccountSummary } from './pages/MyAccountSummary'
 import { TrendsPage } from './features/market/TrendsPage'
 import { DigestPage } from './features/market/DigestPage'
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Route, Routes, useLocation } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { useDataVersion } from './data/DataVersionContext'
 import { HomePage } from './pages/Home'
 import { SampleDataPage } from './pages/SampleData'
 import { AccountPage } from './pages/Account'
 import { MarketPage } from './features/market/MarketPage'
-import { ComparePage } from './features/market/ComparePage'
+import { ComparePage, LegacyJobsPage } from './features/market/ComparePage'
 import { CoursesPage } from './features/profile/CoursesPage'
 import { ProfileSkillsPage } from './features/profile/ProfileSkillsPage'
 import { PathwaysPage } from './features/pathways/PathwaysPage'
@@ -52,7 +52,7 @@ export default function App() {
     <Layout>
       <Routes>
         <Route path="/" element={<HomePage published={published} />} />
-        <Route path="/jobs" element={<Navigate to="/market?view=roles" replace />} />
+        <Route path="/jobs" element={<LegacyJobsPage />} />
         {!published ? <Route path="/sample" element={<SampleDataPage />} /> : null}
         <Route element={<MySpaceLayout />}>
           <Route path="/me" element={<MySpace accountSummary={<MyAccountSummary />} />} />

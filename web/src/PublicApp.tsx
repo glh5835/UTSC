@@ -8,7 +8,7 @@ import { DigestPage } from './features/market/DigestPage'
 import { ResourcesPage as ResourceCatalog } from './features/pathways/ResourcesPage'
 import { lazy, Suspense } from 'react'
 import { GuestSessionContext, useGuestSessionFactory } from './features/planner/useGuestPlan'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Route, Routes } from 'react-router-dom'
 import { PublicLayout as Layout } from './components/PublicLayout'
 import { useLanguage } from './i18n/LanguageContext'
 import { PublicHomePage } from './public/PublicHomePage'
@@ -18,6 +18,7 @@ const PublicPlanner = lazy(() => import('./pages/PlannerWorkspace').then(m => ({
 const CourseGuide = lazy(() => import('./features/planner/CourseGuide').then(m => ({ default: m.CourseGuide })))
 const OpportunitiesPage = lazy(() => import('./features/opportunities/OpportunitiesPage').then(m => ({ default: m.OpportunitiesPage })))
 const MarketPage = lazy(() => import('./features/market/MarketPage').then(m => ({ default: m.MarketPage })))
+const LegacyJobsPage = lazy(() => import('./features/market/ComparePage').then(m => ({ default: m.LegacyJobsPage })))
 const ComparePage = lazy(() => import('./features/market/ComparePage').then(m => ({ default: m.ComparePage })))
 const CoursesPage = lazy(() => import('./public/PublicCoursesPage').then(m => ({ default: m.PublicCoursesPage })))
 const ResourcesPage = lazy(() => import('./public/PublicResourcesPage').then(m => ({ default: m.PublicResourcesPage })))
@@ -31,7 +32,7 @@ export default function App() {
       <Suspense fallback={<p role="status">{t('public.loading')}</p>}>
         <Routes>
           <Route path="/" element={<PublicHomePage examples />} />
-          <Route path="/jobs" element={<Navigate to="/market?view=roles" replace />} />
+          <Route path="/jobs" element={<LegacyJobsPage />} />
           <Route element={<MySpaceLayout publicOnly />}>
             <Route path="/me" element={<MySpace publicOnly />} />
             <Route path="/me/email" element={<EmailPreferencesPage />} />
