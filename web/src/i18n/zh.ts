@@ -444,6 +444,7 @@ const zh: Dictionary = {
   'market.smallSampleHint':
     '样本较少：可分析描述仅 {d} 条（< {threshold}）。这只是产品提示阈值，不代表任何统计显著性。',
   'market.rateNote': "提及率按 {d} 份可分析描述计算。",
+  'market.skillRankNote': '按提到每项技能的可分析岗位描述占比排名，圆环转满一圈、横条拉满都是 100%。改筛选条件可以看名次变化，点技能可以找学习资源。',
   'market.subtypeLegend': "{role} 包含以下细分方向",
   'market.noMatchingJobs': '当前筛选下没有符合口径的岗位。请调整或清空筛选。',
   'market.noRoleRecords': '暂无样本记录',

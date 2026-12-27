@@ -61,7 +61,7 @@
 .market-report-title > span { font-size: .85rem; color: var(--ink-muted); }
 .market-report ul { margin: 0; padding: 0; list-style: none; }
 .market-roles ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2rem; }
-.market-roles li > :is(a, div), .market-skills li > a {
+.market-roles li > :is(a, div) {
   display: flex; align-items: center; gap: .65rem; font-size: .95rem; color: var(--ink);
   border-bottom: 1px solid var(--line); padding: .65rem .4rem; min-height: 49px;
   text-decoration: none;
@@ -72,14 +72,11 @@
 .market-roles li > div span:last-child { max-width: 43%; text-align: end; }
 .market-roles a span:last-child { font-size: 1.4rem; line-height: 1; color: var(--accent); }
 .market-roles li[data-selected=true] { background: var(--market-tint); }
-.market-roles a span:first-child, .market-skills a span:first-child { color: var(--accent); font-weight: 600; }
+.market-roles a span:first-child { color: var(--accent); font-weight: 600; }
 .market-report li a:hover { background: var(--market-tint); }
 .market-report li a:hover span:first-child { text-decoration: underline; }
-.market-skills li > a { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) 5rem 4.25rem; gap: 1rem; min-height: 54px; }
-.market-skills .market-fraction, .market-skills strong { text-align: end; }
-.market-skills .bar-track, .market-months .bar-track { height: .55rem; border-radius: 1rem; background: var(--market-tint); }
-.market-skills .bar-fill, .market-months .bar-fill { display: block; border-radius: inherit; background: #3477ed; }
-.market-skills[data-category=soft] .bar-fill { background: #12896f; }
+.market-months .bar-track { height: .55rem; border-radius: 1rem; background: var(--market-tint); }
+.market-months .bar-fill { display: block; border-radius: inherit; background: #3477ed; }
 .market-report .market-caution { color: var(--warn-ink); font-size: .85rem; margin: .35rem 0; }
 .market-report .monthly-bars { max-width: none; margin-block: 1rem; }
 .market-report .monthly-bars li { min-height: 44px; }
@@ -105,8 +102,6 @@
   .market-label { display: none; }
   .market-short { display: inline; }
   .market-roles ul { grid-template-columns: minmax(0, 1fr); }
-  .market-skills li > a { grid-template-columns: 1fr auto auto; gap: .45rem .85rem; padding: .85rem .15rem; }
-  .market-skills .bar-track { grid-column: 1 / -1; grid-row: 2; }
   .market-roles li > :is(a,div) { padding-inline: .1rem; }
   .market-report-title > span { font-size: .81rem; }
 }

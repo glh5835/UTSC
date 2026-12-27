@@ -405,6 +405,7 @@ const fr: Dictionary = {
   "market.noAnalyzableDataShort": "Aucune donnée analysable",
   "market.smallSampleHint": "Petit échantillon : {d} descriptions analysables, sous le seuil indicatif de {threshold}.",
   "market.rateNote": "Les taux sont calculés sur {d} descriptions. L’arrondi ne concerne que l’affichage.",
+  'market.skillRankNote': 'Classement selon la part des descriptions analysables qui mentionnent chaque compétence. Un anneau ou une barre complète représente 100 %. Modifiez les filtres pour voir le classement évoluer ou sélectionnez une compétence pour trouver des ressources.',
   "market.subtypeLegend": "Spécialités du métier {role}",
   "market.noMatchingJobs": "Aucune offre ne correspond aux filtres.",
   "market.noRoleRecords": "Aucune offre dans l’échantillon",

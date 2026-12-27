@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom'
 import type { CanonicalRoleId } from './criteria'
-import { display } from '../overview/model'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { labelFor, ROLE_LABELS } from '../../data/labels'
-import { formatPercent, SMALL_SAMPLE_THRESHOLD, type MarketOverview, type MarketStats } from './stats'
+import { SMALL_SAMPLE_THRESHOLD, type MarketOverview, type MarketStats } from './stats'
+import type { SkillCategory } from './compareCharts'
+import { SkillChart } from './SkillChart'
 import type { UtscBundle } from '../../data/types'
 
 export function MarketRoleDistribution({ overview, selected, roleLink }: {
@@ -30,15 +31,16 @@ export function MarketRoleDistribution({ overview, selected, roleLink }: {
   </section>
 }
 
-export function MarketSkillStatsPanel({ stats, skills, category }: {
+export function MarketSkillStatsPanel({ stats, skills, category, drawing = 0 }: {
   stats: MarketStats
   skills: UtscBundle['skills']
-  category: 'technical' | 'soft'
+  category: SkillCategory
+  /** A new value draws the ranking again from zero. */
+  drawing?: number
 }) {
   const { t } = useLanguage()
   const rows = stats[category].filter(row => row.n > 0)
-  const names = new Map(skills.map(skill => [skill.skill_id, skill.label]))
-  return <section className="panel market-skills" data-category={category} aria-labelledby="market-skill-title">
+  return <section className="panel cc-panel market-skills" data-category={category} aria-labelledby="market-skill-title">
     <div className="market-report-title">
       <h2 id="market-skill-title">{t(category === 'technical' ? 'overview.tech' : 'overview.soft')}</h2>
       {stats.d > 0 && <span>{t('overview.basis', { count: stats.d })}</span>}
@@ -46,21 +48,7 @@ export function MarketSkillStatsPanel({ stats, skills, category }: {
     {!stats.d ? <p className="empty-state">{t('market.noAnalyzableData')}</p>
       : !rows.length ? <p>{t('market.noneMentioned')}</p> : <>
         {stats.d < SMALL_SAMPLE_THRESHOLD && <p className="market-caution">{t('overview.small')}</p>}
-        <ul>{rows.map(row => {
-          const label = display(names.get(row.skillId) ?? t('a3.profile.unknownSkill'))
-          const rate = formatPercent(row.rate)
-          return <li key={row.skillId}>
-            <Link to={'/resources?' + new URLSearchParams({ q: label })}
-              aria-label={t('overview.learn') + ' ' + label + ' · ' + row.n + '/' + stats.d + ' · ' + rate}>
-              <span>{label}</span>
-              <span className="bar-track" aria-hidden="true">
-                <span className="bar-fill" style={{ width: (row.rate ?? 0) * 100 + '%' }} />
-              </span>
-              <span className="market-fraction">{row.n}/{stats.d}</span>
-              <strong>{rate}</strong>
-            </Link>
-          </li>
-        })}</ul>
+        <SkillChart key={category} {...{ rows, skills, category }} d={stats.d} drawing={drawing} />
       </>}
   </section>
 }
