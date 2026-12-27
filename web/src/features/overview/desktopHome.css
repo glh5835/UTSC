@@ -1,0 +1,133 @@
+/* Desktop home only. Existing Pocket and global page-motion styles are unchanged. */
+.desktop-home { display:none; }
+@media (min-width:821px) {
+  .site .site-main:has(.overview.desktop-overview) { max-width:1460px; padding-top:24px; padding-inline:clamp(18px,3vw,44px); }
+  .desktop-overview .desktop-home { display:grid; gap:clamp(20px,2.5vw,36px); --dh-gold:rgb(248,210,91); --dh-blue:rgb(18,74,171); --dh-deep:rgb(13,47,110); --dh-panel:rgb(255,255,255); --dh-text:rgb(20,46,85); --dh-muted:rgb(77,100,126); --dh-soft:rgb(239,245,252); --dh-border:rgb(215,227,243); }
+  .desktop-home .dh-section { min-width:0; border-radius:24px; overflow:hidden; }
+  .desktop-home :is(button,a,select,summary):focus-visible { outline:3px solid rgb(248,210,91); outline-offset:4px; }
+  .desktop-home .dh-sr { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+  .desktop-home .dh-kicker { color:rgb(201,217,252); font-size:.82rem; font-weight:700; letter-spacing:.045em; }
+  .desktop-home .dh-hero { color:rgb(255,255,255); background:radial-gradient(ellipse at 84% 2%,rgb(33,107,225) 0%,transparent 42%),linear-gradient(135deg,rgb(17,47,116) 2%,rgb(11,66,176) 67%,rgb(20,71,153) 100%); padding:clamp(28px,3.6vw,48px); }
+  .dh-hero-inner { position:relative; max-width:1280px; margin:auto; }
+  .desktop-home .dh-hero h1 { color:rgb(255,255,255); font-size:clamp(1.95rem,3vw,3rem); line-height:1.5; letter-spacing:-.032em; font-weight:760; margin:.55em 0 .22em; }
+  .dh-hero h1 > span { display:inline; }
+  .dh-hero h1 > .dh-intent { display:block; }
+  .desktop-home .dh-select-wrap { display:inline-flex; position:relative; align-items:center; vertical-align:baseline; max-width:100%; color:var(--dh-gold); }
+  .desktop-home .dh-select-wrap select { appearance:none; field-sizing:content; border:0; border-bottom:3px solid currentColor; border-radius:4px 4px 0 0; margin:0; background:transparent; color:inherit; font:inherit; font-size:.94em; font-weight:760; line-height:1.3; cursor:pointer; min-height:1.55em; min-width:0; max-width:100%; padding:.1em 1.05em .12em .06em; }
+  .desktop-home .dh-select-wrap select:hover { background:rgba(255,255,255,0.0667); }
+  .desktop-home .dh-select-wrap select option { color:rgb(23,53,93); background:rgb(248,251,255); font-size:1rem; }
+  .dh-chevron { position:absolute; right:.16em; width:.48em; height:.34em; pointer-events:none; }
+  .desktop-home .dh-intro { color:rgb(226,235,255); font-size:clamp(.88rem,1.15vw,1.05rem); margin-top:.6rem; max-width:62rem; }
+  .dh-next { position:relative; padding-top:clamp(34px,4vw,62px); }
+  .dh-trajectory { position:absolute; top:10px; inset-inline:0; width:100%; height:85px; pointer-events:none; opacity:.72; }
+  .dh-action-grid { position:relative; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(12px,1.4vw,20px); align-items:stretch; }
+  .dh-action { display:flex; flex-direction:column; min-width:0; gap:.65rem; padding:clamp(16px,1.85vw,24px); border:1px solid rgba(255,255,255,0.502); background:var(--dh-panel); color:var(--dh-text); border-radius:18px; box-shadow:0 12px 25px rgba(8,26,74,0.1569); }
+  .desktop-home .dh-action h2 { font-size:1.03rem; color:rgb(35,92,163); font-weight:720; }
+  .desktop-home .dh-action:nth-child(2) h2 { color:rgb(22,102,89); }
+  .desktop-home .dh-action:nth-child(3) h2 { color:rgb(105,79,171); }
+  .desktop-home .dh-action :is(p,small) { color:var(--dh-muted); font-size:.82rem; line-height:1.52; }
+  .desktop-home .dh-action h3 { color:var(--dh-text); font-size:1.04rem; margin:.2rem 0; }
+  .dh-action > .dh-result { flex:1; min-width:0; }
+  .desktop-home .dh-course-list, .desktop-home .dh-skill-list { padding:0; list-style:none; margin:0 0 .5rem; }
+  .dh-course-list { display:flex; flex-wrap:wrap; gap:6px; }
+  .desktop-home .dh-course-list a { display:inline-flex; align-items:center; min-height:38px; padding:4px 8px; border-radius:8px; background:var(--dh-soft); color:var(--dh-text); font-weight:700; }
+  .dh-skill-list li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:baseline; gap:2px 10px; margin-bottom:4px; }
+  .dh-skill-list li>span:first-child { font-weight:650; }
+  .dh-skill-bar { grid-column:1/-1; display:block; height:5px; border-radius:5px; background:rgb(225,235,240); overflow:hidden; }
+  .dh-skill-bar i { display:block; height:100%; background:rgb(34,140,120); border-radius:5px; }
+  .desktop-home .dh-event-date { color:var(--dh-text); font-size:clamp(1.15rem,2vw,1.65rem); font-weight:750; }
+  .desktop-home .dh-action-link { display:flex; justify-content:space-between; align-items:center; gap:5px; min-height:44px; padding-block:3px 0; color:var(--dh-blue); font-size:.87rem; font-weight:700; border-top:1px solid var(--dh-border); }
+  .desktop-home .dh-demo-note { color:rgb(227,238,255); font-size:.78rem; margin-top:.8rem; }
+  .desktop-home .dh-market { color:rgb(255,255,255); background:radial-gradient(ellipse at 75% 28%,rgb(33,101,202) 0%,transparent 57%),linear-gradient(130deg,rgb(21,53,109) 0%,rgb(17,74,169) 100%); padding:clamp(24px,3.5vw,52px); }
+  .dh-section-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; }
+  .desktop-home .dh-section-head h2,.desktop-home .dh-desk header h2 { font-size:clamp(1.6rem,2.2vw,2.6rem); line-height:1.2; letter-spacing:-.025em; font-weight:740; margin-top:5px; }
+  .desktop-home a.dh-market-more { color:rgb(255,255,255); border:1px solid rgba(185,210,255,0.502); display:inline-flex; align-items:center; gap:.7rem; min-height:44px; padding:.55rem .9rem; border-radius:999px; font-weight:650; max-width:100%; }
+  .desktop-home a.dh-market-more:hover { background:rgba(255,255,255,0.0824); text-decoration:none; }
+  .dh-market-detail { display:grid; grid-template-columns:minmax(0,.85fr) minmax(0,1.4fr); gap:clamp(14px,3vw,44px); align-items:center; margin:28px 0; }
+  .dh-metrics { min-width:0; }
+  .desktop-home .dh-micro { font-size:.82rem; color:rgb(200,220,252); font-weight:600; }
+  .desktop-home .dh-metrics h3 { color:rgb(255,255,255); font-size:clamp(1.25rem,1.8vw,1.9rem); margin:.3rem 0 0; }
+  .dh-change { display:block; color:var(--dh-gold); font-size:clamp(3rem,6vw,6rem); line-height:1.05; letter-spacing:-.045em; margin:.2rem 0 .3rem; }
+  .dh-change sup { font-size:.35em; vertical-align:super; margin-left:.2em; }
+  .dh-change--empty { font-size:clamp(1.6rem,2.8vw,2.7rem); }
+  .desktop-home .dh-change-label { font-size:.95rem; color:rgb(240,245,255); font-weight:600; }
+  .desktop-home .dh-period { color:rgb(199,219,249); font-size:.78rem; margin:.2rem 0 1rem; }
+  .desktop-home .dh-wages { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin-top:16px; }
+  .dh-wages dt { color:rgb(220,234,255); font-size:.78rem; }
+  .dh-wages dd { color:white; font-size:clamp(1.05rem,1.65vw,1.55rem); font-weight:710; margin-top:3px; }
+  .dh-wages dd small { display:block; color:rgb(220,234,255); font-size:.7rem; font-weight:500; }
+  .desktop-home .dh-inline-caution { color:rgb(248,220,136); font-size:.76rem; margin-top:10px; }
+  .dh-plot { min-width:0; margin:0; background:rgba(255,255,255,0.0431); padding:clamp(12px,1.8vw,22px); border-radius:17px; border:1px solid rgba(255,255,255,0.1882); }
+  .dh-plot figcaption { color:rgb(220,234,255); font-weight:600; font-size:.85rem; }
+  .dh-chart { display:block; width:100%; height:auto; color:rgb(255,255,255); overflow:visible; }
+  .dh-chart-grid { stroke:rgb(212,232,255); stroke-width:1; opacity:.18; }
+  .dh-chart-line { stroke:currentColor; stroke-width:3; }
+  .dh-chart-area { fill:rgb(192,220,255); opacity:.12; }
+  .dh-chart-dot { fill:rgb(251,219,117); stroke:rgb(245,249,255); stroke-width:1; }
+  .dh-chart-dot--caution { fill:rgb(22,59,125); stroke:rgb(251,219,117); stroke-width:2; }
+  .dh-chart-caption { display:flex; justify-content:space-between; gap:8px; color:rgb(227,237,255); font-size:.78rem; }
+  .dh-chart-caption > span:last-child { text-align:right; }
+  .dh-chart-caption strong { display:block; font-size:1.05rem; color:rgb(255,255,255); }
+  .desktop-home .dh-quarter-details { margin-top:5px; color:rgb(228,238,255); font-size:.76rem; }
+  .dh-quarter-details ul { list-style:none; padding:0; }
+  .dh-quarter-details li { display:flex; justify-content:space-between; gap:.5rem; border-top:1px solid rgba(255,255,255,0.1412); padding:3px 0; }
+  .dh-role-cards { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:clamp(8px,1.2vw,15px); }
+  .desktop-home button.dh-role-card { display:flex; flex-direction:column; justify-content:space-between; text-align:start; padding:clamp(12px,1.45vw,20px); gap:7px; color:var(--dh-text); background:var(--dh-panel); border:1px solid rgba(255,255,255,0.5333); border-radius:16px; min-width:0; width:100%; min-height:134px; box-shadow:0 6px 15px rgba(6,27,83,0.149); cursor:pointer; }
+  .desktop-home button.dh-role-card[aria-pressed=true] { background:rgb(247,211,94); color:rgb(26,49,83); border-color:rgb(246,204,80); }
+  .dh-role-card small { line-height:1.25; font-size:.7rem; opacity:.82; }
+  .dh-role-card > strong { font-size:clamp(.84rem,1.1vw,1.08rem); line-height:1.25; overflow-wrap:anywhere; }
+  .dh-spark { display:block; width:100%; height:26px; color:rgb(71,126,188); }
+  .dh-spark .dh-chart-line { stroke-width:2.2; }
+  .dh-spark .dh-chart-dot { fill:currentColor; stroke:none; }
+  .dh-role-card[aria-pressed=true] .dh-spark { color:rgb(24,55,106); }
+  .dh-role-change { color:rgb(20,93,84); font-size:1.05rem; font-weight:760; }
+  .dh-role-change--negative { color:rgb(156,53,64); }
+  .dh-role-card[aria-pressed=true] .dh-role-change { color:rgb(25,52,91); }
+  .desktop-home .dh-data-source { color:rgb(224,234,255); font-size:.76rem; line-height:1.55; margin-top:20px; }
+  .desktop-home .dh-data-source a { color:rgb(255,255,255); text-decoration:underline; }
+  .desktop-home .dh-empty { min-height:72px; color:rgb(220,234,255); display:grid; place-items:center; }
+  .desktop-home .dh-desk { background:linear-gradient(to bottom,var(--dh-soft) 0%,var(--dh-soft) 58%,rgb(18,63,127) 58%,rgb(18,63,127) 100%); color:var(--dh-text); padding:clamp(24px,3.8vw,54px); }
+  .desktop-home .dh-desk header p { margin-top:.6rem; color:var(--dh-muted); font-size:.95rem; }
+  .dh-desk-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:clamp(12px,1.5vw,24px); margin-top:clamp(20px,3vw,44px); }
+  .desktop-home a.dh-desk-card { display:flex; flex-direction:column; min-width:0; color:rgb(255,255,255); border-radius:16px; overflow:hidden; background:rgb(18,63,127); border:1px solid rgba(166,207,255,0.2196); box-shadow:0 8px 18px rgba(11,40,86,0.1882); text-decoration:none; }
+  .dh-desk-card .dh-object { background:var(--dh-panel); display:grid; place-items:center; padding:1rem .8rem .3rem; min-height:clamp(125px,12vw,200px); }
+  .dh-desk-art { width:100%; max-width:220px; height:auto; display:block; }
+  .dh-desk-copy { display:flex; flex-direction:column; gap:8px; padding:clamp(12px,2vw,21px); flex:1; }
+  .desktop-home .dh-desk-copy h3 { color:white; font-size:1.12rem; }
+  .desktop-home .dh-desk-copy p { color:rgb(219,234,255); font-size:.85rem; flex:1; }
+  .dh-desk-copy > span { color:rgb(255,229,140); font-weight:700; font-size:.88rem; }
+  .desktop-home .dh-desk-note { color:rgb(220,234,255); font-size:.76rem; margin-top:24px; }
+  .desktop-overview .digest-frame { margin-top:clamp(16px,2vw,28px); }
+  .desktop-overview .ov-week { margin-block:14px; }
+  @media (max-width:1199px) {
+    .dh-action-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .dh-action-grid .dh-action:last-child { grid-column:1/-1; }
+    .dh-role-cards { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .dh-desk-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .dh-market-detail { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; }
+    .dh-trajectory { display:none; }
+    .desktop-home .dh-hero h1 { font-size:clamp(1.75rem,3.45vw,2.75rem); }
+  }
+  @media (hover:hover) {
+    .desktop-home button.dh-role-card:hover,.desktop-home a.dh-desk-card:hover { box-shadow:0 10px 25px rgba(6,27,83,0.3137); }
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    .desktop-home :is(.dh-hero h1,.dh-hero .dh-intro,.dh-result,.dh-desk-grid) { animation:result-enter 190ms ease-out; }
+    .desktop-home :is(.dh-select-wrap select,.dh-action-link,.dh-market-more,button.dh-role-card,a.dh-desk-card) { transition:transform 150ms cubic-bezier(.2,.8,.2,1),background-color 150ms,box-shadow 150ms; }
+    .desktop-home :is(button.dh-role-card,a.dh-desk-card):hover { transform:translateY(-4px); }
+    .desktop-home :is(button.dh-role-card,a.dh-desk-card,.dh-market-more,.dh-action-link):active { transform:scale(.985); }
+  }
+  :root[data-theme=night] .desktop-overview .desktop-home { --dh-panel:rgb(28,44,70); --dh-text:rgb(234,241,255); --dh-muted:rgb(180,199,228); --dh-soft:rgb(38,55,79); --dh-border:rgb(64,83,109); --dh-blue:rgb(168,201,255); }
+  :root[data-theme=night] .desktop-home .dh-hero { background:radial-gradient(ellipse at 84% 2%,rgb(29,79,157) 0%,transparent 42%),linear-gradient(135deg,rgb(16,35,68),rgb(21,59,120)); }
+  :root[data-theme=night] .desktop-home .dh-market { background:radial-gradient(ellipse at 80% 28%,rgb(32,75,133) 0%,transparent 57%),linear-gradient(130deg,rgb(21,43,76),rgb(21,66,124)); }
+  :root[data-theme=night] .site .desktop-home .dh-course-list a { background:rgb(41,62,91); color:rgb(241,245,254); }
+  :root[data-theme=night] .site .desktop-home .dh-course-list a:hover { background:rgb(56,81,116); color:rgb(255,255,255); }
+  :root[data-theme=night] .desktop-home .dh-action h2 { color:rgb(165,201,255); }
+  :root[data-theme=night] .desktop-home .dh-action:nth-child(2) h2 { color:rgb(131,212,193); }
+  :root[data-theme=night] .desktop-home .dh-action:nth-child(3) h2 { color:rgb(199,179,247); }
+  :root[data-theme=night] .desktop-home .dh-role-change { color:rgb(140,221,196); }
+  :root[data-theme=night] .desktop-home .dh-role-change--negative { color:rgb(255,184,195); }
+  :root[data-theme=night] .desktop-home .dh-role-card[aria-pressed=true] .dh-role-change { color:rgb(25,52,91); }
+  :root[data-theme=night] .desktop-home .dh-desk { background:linear-gradient(to bottom,rgb(25,45,73) 0%,rgb(25,45,73) 58%,rgb(16,45,89) 58%,rgb(16,45,89) 100%); }
+  :root[data-theme=night] .desktop-home .dh-desk-card { background:rgb(16,45,89); }
+}

@@ -1,6 +1,6 @@
-import { useMemo } from 'react'
+import { lazy, Suspense, useMemo } from 'react'
 import { Navigate, Link, useLocation } from 'react-router-dom'
-import { PocketHome, Icon } from '../../components/Pocket'
+import { PocketHome, Icon, useCompact } from '../../components/Pocket'
 import { useDataVersion } from '../../data/DataVersionContext'
 import type { UtscBundle } from '../../data/types'
 import { useLanguage } from '../../i18n/LanguageContext'
@@ -11,7 +11,11 @@ import { DigestEntry } from '../market/DigestPage'
 import { weeklyStrings } from '../email/weeklyStrings'
 import { overview } from './model'
 import { MarketEntry, Week } from './Market'
+
 import './overview.css'
+
+// Keep the new desktop illustration/data module out of the phone's initial route chunk.
+const DesktopHome = lazy(() => import('./DesktopHome').then(module => ({ default: module.DesktopHome })))
 
 function Weekly() {
   const { t, lang } = useLanguage()
@@ -35,14 +39,15 @@ export function Overview({ examples = false }: { examples?: boolean }) {
   const { t } = useLanguage()
   const { config } = useDataVersion()
   const { phase, reload, stale } = useMarketBundle()
+  const compact = useCompact()
   const { search, hash, state } = useLocation()
   const params = new URLSearchParams(search)
   usePageTitle(t('nav.home'))
   if (params.has('job') || params.has('jobs')) return <Navigate replace to={legacyMarketDestination(search, 'roles') + hash} state={state} />
 
   const demo = config.mode === 'demo' || !!config.synthetic
-  return <div className="overview">
-    <PocketHome examples={examples} />
+  return <div className={compact ? "overview" : "overview desktop-overview"}>
+    {compact ? <PocketHome examples={examples} /> : <Suspense fallback={<p className="state state-loading" role="status">{t('market.loading')}</p>}><DesktopHome market={{ phase: phase.phase, bundle: phase.phase === 'ok' ? phase.bundle : null, stale: !!stale?.stale }} demo={demo}/></Suspense>}
     <div className="digest-frame" aria-busy={phase.phase === 'loading'}>
       <DigestEntry bundle={phase.phase === 'ok' ? phase.bundle : null}/>
     </div>
@@ -51,7 +56,7 @@ export function Overview({ examples = false }: { examples?: boolean }) {
       <DatasetStatePanels phase={phase} onRetry={reload}/>
       {phase.phase === 'ok' && <Content bundle={phase.bundle} demo={demo}/>}
     </div>
-    <MarketEntry />
+    {compact && <MarketEntry />}
     <Weekly/>
     <details className="ov-fold"><summary>{t('public.home.scopeTitle')}</summary>
       {demo && <p>{t('public.home.scope')}</p>}

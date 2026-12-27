@@ -23,6 +23,10 @@ vi.mock('../src/i18n/LanguageContext', () => ({
     },
   }),
 }))
+vi.mock('../src/components/Pocket', async importOriginal => ({
+  ...await importOriginal<typeof import('../src/components/Pocket')>(),
+  useCompact: () => true,
+}))
 vi.mock('../src/data/DataVersionContext', () => ({
   useDataVersion: () => ({ config: { mode: 'demo', synthetic: true } }),
 }))
