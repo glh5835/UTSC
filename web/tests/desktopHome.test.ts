@@ -1,0 +1,64 @@
+import { describe, expect, it, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { MemoryRouter } from 'react-router-dom'
+import { DataVersionProvider } from '../src/data/DataVersionContext'
+import { LanguageProvider } from '../src/i18n/LanguageContext'
+import { DesktopHome } from '../src/features/overview/DesktopHome'
+
+vi.mock('../src/features/market/useMarketBundle',()=>({
+  useMarketBundle:()=>({phase:{phase:'error'},stale:null,reload:()=>{}}),
+}))
+const file=(path:string)=>readFileSync(new URL('../src/'+path,import.meta.url),'utf8')
+function render(path='/') {
+  return renderToStaticMarkup(createElement(MemoryRouter,{initialEntries:[path]},
+    createElement(DataVersionProvider,{children:createElement(LanguageProvider,{
+      children:createElement(DesktopHome,{market:{phase:'error',bundle:null},demo:true}),
+    })})))
+}
+describe('desktop homepage boundary and real-source display',()=>{
+  it('mounts the established phone homepage only on the existing compact breakpoint; legacy redirects precede it',()=>{
+    const overview=file('features/overview/Overview.tsx')
+    expect(overview).toContain('const compact = useCompact()')
+    expect(overview).toContain('compact ? <PocketHome examples={examples} /> : <Suspense')
+    expect(overview).toContain('{compact && <MarketEntry />}')
+    expect(overview.indexOf("params.has('job')")).toBeLessThan(overview.indexOf('<DesktopHome'))
+    for(const preserved of ['<DigestEntry','<DatasetStatePanels','<Weekly/>','public.home.scopeTitle','public.home.accounts']) {
+      expect(overview).toContain(preserved)
+    }
+  })
+  it('preserves desktop official source when sample requests fail and exposes all actionable links',()=>{
+    const html=render()
+    expect(html).toContain('NOC 21211')
+    expect(html).toContain('+25%')
+    expect(html).toContain('34.81')
+    expect(html).toContain('48.58')
+    expect(html).toContain('Data temporarily unavailable')
+    expect(html).toContain('/market?view=official')
+    expect(html).toContain('/course-map?program=stats-major')
+    expect(html).toContain('/planner')
+    expect(html).toContain('/resources')
+    expect(html).toContain('/opportunities')
+    expect(html).toContain('Choose a career direction')
+    expect(html).toContain('aria-pressed="true"')
+  })
+  it('handles the no-data NOC without drawing a fabricated line, and retains explicit undecided selection',()=>{
+    const teacher=render('/?homeMajor=mathematics&homeYear=5&homeNoc=41220')
+    expect(teacher).toContain('NOC 41220')
+    expect(teacher).toContain('Not available')
+    expect(teacher).not.toContain('class="dh-chart"')
+    const empty=render('/?homeMajor=&homeYear=&homeNoc=')
+    expect(empty).toContain('Exploration preview')
+    expect(empty).toContain('Undecided career')
+  })
+  it('uses the accepted section entry, reduced-motion gate and desktop-scoped style, without adding history entries',()=>{
+    const css=file('features/overview/desktopHome.css')
+    expect(css).toContain('@media (min-width:821px)')
+    expect(css).toContain('.site .site-main:has(.overview.desktop-overview)')
+    expect(css).toContain('@media (prefers-reduced-motion:no-preference)')
+    expect(css).toContain('animation:result-enter 190ms ease-out')
+    expect(file('features/overview/DesktopHome.tsx')).toContain('setParams(next,{replace:true})')
+    expect(file('features/overview/DesktopHome.tsx')).toContain('marketReturnFocus.remember')
+  })
+})
