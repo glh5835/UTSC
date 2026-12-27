@@ -5,6 +5,13 @@
 .course-tabs a:hover { color: #1f57b4; }
 
 @media screen { .site .site-main:has(.my-course-suite) { max-width: 1320px; width: 100%; } }
+.course-catalog-desktop { display: none; }
+@media screen and (min-width: 821px) {
+  .course-catalog-mobile { display: none; }
+  .course-catalog-desktop { display: inline; }
+  .site .my-course-suite, .site .my-course-suite .my-space-content { display: contents; }
+  .site .my-course-suite :is(.my-space-back, .my-space-sidebar) { display: none; }
+}
 @media print {
   .course-suite-nav, .my-course-suite :is(.my-space-back, .my-space-sidebar) { display: none !important; }
   .my-course-suite { display: block; }

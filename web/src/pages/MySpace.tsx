@@ -48,7 +48,11 @@ export function MySpaceLayout({ publicOnly = false }: { publicOnly?: boolean }) 
   useEffect(() => {
     if (previous.current === pathname) return
     previous.current = pathname
-    if (!document.querySelector('dialog[open]')) content.current?.focus({ preventScroll: true })
+    if (!document.querySelector('dialog[open]')) {
+      const target = isCourseSuitePath(pathname) && window.matchMedia('(min-width: 821px)').matches
+        ? document.getElementById('main-content') : content.current
+      target?.focus({ preventScroll: true })
+    }
   }, [pathname])
 
   return (
@@ -146,7 +150,7 @@ export function MyMenu({ publicOnly = false, compact = false }: { publicOnly?: b
   const { t } = useLanguage()
   const { pathname } = useLocation()
   const overview = pathname === '/me' || pathname === '/me/'
-  const inSpace = pathname === '/weekly' || isCourseSuitePath(pathname) || visibleSections(publicOnly).some(section => section.path === pathname)
+  const inSpace = pathname === '/weekly' || (isCourseSuitePath(pathname) ? compact : visibleSections(publicOnly).some(section => section.path === pathname))
   return <Link to="/me" className="my-menu" aria-label={t('nav.me')}
     aria-current={overview ? 'page' : inSpace ? 'location' : undefined}>
     {compact ? <><Icon name="me" />{t('pocket.me')}</> : t('nav.me')}

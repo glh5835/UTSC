@@ -1,31 +1,14 @@
 import { PagePosition } from './PagePosition'
 import { PocketNav, PocketNotice, useCompact } from './Pocket'
 import { MyMenu } from '../pages/MySpace'
-import { CourseSuiteNavLink } from '../features/planner/CourseTabs'
+import { DesktopNavigation } from './DesktopNavigation'
 import { type ReactNode } from 'react'
-import { Link, NavLink, useLocation } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 import { useLanguage } from '../i18n/LanguageContext'
 import { UPSTREAM_DATA_REPO_URL } from '../data/sources'
 import { labelFor, RUN_STATUS_LABELS } from '../data/labels'
 import { useDataVersion } from '../data/DataVersionContext'
-import type { TxKey } from '../i18n/en'
 import { ErrorBoundary } from './ErrorBoundary'
-
-interface NavItem {
-  to: string
-  key: TxKey
-  end?: boolean
-}
-
-const NAV_ITEMS: NavItem[] = [
-  { to: '/', key: 'nav.home', end: true },
-  { to: '/market', key: 'nav.market' },
-  { to: '/compare', key: 'nav.compare' },
-  { to: '/resources', key: 'nav.resources' },
-  { to: '/opportunities', key: 'nav.opportunities' },
-  { to: '/courses', key: 'nav.courses' },
-  { to: '/me', key: 'nav.me' },
-]
 
 export function PublicLayout({ children }: { children: ReactNode }) {
   const { t, lang } = useLanguage()
@@ -58,23 +41,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
       </a>
       {compact && <PocketNav publicOnly myMenu={<MyMenu publicOnly compact />} />}
       <header className="site-header">
-        {!compact && <>
-        <div className="site-header-row">
-          <Link to="/" className="site-title">
-            {t('app.title')}
-          </Link>
-        </div>
-        <nav aria-label={t('app.primaryNav')} className="site-nav">
-          <ul>
-            {NAV_ITEMS.map((item) => (
-              <li key={item.to}>
-                {item.to === '/me' ? <MyMenu publicOnly /> : item.to === '/courses' ? <CourseSuiteNavLink shortcut /> : <NavLink to={item.to} end={item.end}>
-                  {t(item.key)}
-                </NavLink>}
-              </li>
-            ))}
-          </ul>
-        </nav></>}
+        {!compact && <DesktopNavigation publicOnly />}
         {coursePreview ? !example && <p className="course-preview-note" role="note">{courseNotice}</p>
           : compact && config.mode === 'demo' ? <PocketNotice note={demoNote} /> : <>
         <p className="synthetic-banner" role="note">

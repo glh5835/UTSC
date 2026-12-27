@@ -1,0 +1,63 @@
+/* Desktop-only chrome; mobile navigation retains its accepted layout. */
+@media screen and (min-width: 821px) {
+  .site .desktop-navigation {
+    display: flex; align-items: center; gap: clamp(.6rem, 1.8vw, 1.6rem);
+    max-width: 1440px; margin-inline: auto; min-width: 0; min-height: 52px;
+  }
+  .site .desktop-brand { white-space: nowrap; flex: 0 0 auto; font-size: clamp(1rem, 1.5vw, 1.25rem); }
+  .site .desktop-primary { flex: 1; min-width: 0; }
+  .site .desktop-primary > ul { display: flex; align-items: center; flex-wrap: nowrap; gap: clamp(.1rem, .8vw, .75rem); margin: 0; padding: 0; }
+  .site .desktop-primary > ul > li { flex: 0 0 auto; position: relative; min-width: 0; }
+  .site .desktop-primary > ul > li:last-child { margin-inline-start: auto; }
+  .site .desktop-primary .desktop-nav-trigger { display: flex; align-items: center; border-radius: 12px; }
+  .site .desktop-primary .desktop-nav-trigger > a,
+  .site .desktop-primary > ul > li > a {
+    display: inline-flex; align-items: center; min-height: 44px; padding: .45rem .65rem;
+    border-radius: 12px; color: var(--ink); text-decoration: none; font-weight: 580; white-space: nowrap;
+  }
+  .site .desktop-primary .desktop-nav-trigger > a[aria-current],
+  .site .desktop-primary > ul > li > a[aria-current] { color: var(--accent); background: color-mix(in srgb, var(--accent) 11%, var(--panel)); }
+  .site .desktop-primary .desktop-nav-trigger > button {
+    width: 32px; min-height: 44px; padding: 0; border: 0; border-radius: 10px;
+    display: grid; place-items: center; color: var(--ink-muted); background: transparent;
+  }
+  .site .desktop-nav-trigger > button svg { width: 16px; height: 16px; }
+  .site .desktop-nav-trigger > button[aria-expanded="true"] { color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--panel)); }
+  .desktop-nav-short { display: none; }
+  .desktop-nav-panel {
+    position: absolute; z-index: 30; inset-block-start: 100%; inset-inline-start: 0;
+    width: max-content; max-width: calc(100vw - 32px);
+    display: grid; gap: .8rem; padding: .8rem; border: 1px solid var(--line); border-radius: 16px;
+    background: var(--panel); box-shadow: 0 10px 30px #17365d29;
+  }
+  .desktop-nav-panel[data-columns="2"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); width: 390px; }
+  .desktop-nav-group[data-group="me"] .desktop-nav-panel { inset-inline-start: auto; inset-inline-end: 0; }
+  .desktop-nav-column { min-width: 0; display: grid; gap: .2rem; align-content: start; }
+  .desktop-nav-column > p { margin: .1rem .5rem .25rem; color: var(--ink-muted); font-weight: 650; font-size: .85rem; }
+  .site .desktop-nav-column > a {
+    display: flex; align-items: center; min-height: 44px; text-decoration: none;
+    padding: .5rem .6rem; border-radius: 10px; color: var(--ink); overflow-wrap: anywhere;
+    max-width: 220px; white-space: normal; font-weight: 580;
+  }
+  .site .desktop-nav-column > a:hover, .site .desktop-nav-column > a[aria-current] {
+    background: color-mix(in srgb, var(--accent) 11%, var(--panel)); color: var(--accent);
+  }
+  .site .desktop-nav-column > a.desktop-nav-secondary { color: var(--ink-muted); font-weight: 550; border-top: 1px solid var(--line); }
+  :root[data-theme=night] .site .desktop-nav-panel { background: var(--night-panel); border-color: var(--night-line); box-shadow: 0 10px 30px #0005; }
+  :root[data-theme=night] .site .desktop-nav-panel a { color: var(--night-ink); }
+  :root[data-theme=night] .site .desktop-nav-panel a:hover,
+  :root[data-theme=night] .site .desktop-nav-panel a[aria-current] { background: var(--night-blue-bg); color: var(--night-blue); }
+  :root[data-theme=night] .site .desktop-nav-column > p { color: var(--night-muted); }
+  :root[data-theme=night] .site .desktop-nav-trigger > a[aria-current],
+  :root[data-theme=night] .site .desktop-primary > ul > li > a[aria-current] { background: var(--night-blue-bg); color: var(--night-blue); }
+  @media (max-width: 1199px) {
+    .desktop-nav-full { display: none; }
+    .desktop-nav-short { display: inline; }
+    .site .desktop-primary .desktop-nav-trigger > a, .site .desktop-primary > ul > li > a { padding-inline: .45rem; }
+    .site .desktop-primary .desktop-nav-trigger > button { width: 27px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .desktop-nav-panel { animation: desktop-nav-enter 190ms ease-out; }
+  }
+}
+@keyframes desktop-nav-enter { from { opacity: .55; translate: 0 -4px; } }
