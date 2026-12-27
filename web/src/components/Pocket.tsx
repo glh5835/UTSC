@@ -47,18 +47,21 @@ export function Icon({ name }: { name: keyof typeof paths }) {
 }
 
 const tabs = ['home','market','resources','opportunities'] as const
-const quick = ['trends','compare','courses','pathways'] as const
+const quick = ['compare','courses'] as const
 const personal = ['profile','favorites'] as const
-type Page = typeof tabs[number] | typeof quick[number] | typeof personal[number] | 'sample' | 'me'
-const url = (id: Page) => id === 'home' ? '/' : '/' + id
+type Page = typeof tabs[number] | typeof quick[number] | typeof personal[number] | 'sample' | 'me' | 'pathways'
+const url = (id: Page) => id === 'home' ? '/' : id === 'compare' ? '/market?view=compare' : '/' + id
 
 function Tiles({ pages, close }: { pages: readonly Page[]; close?: () => void }) {
   const { t } = useLanguage()
   const { pathname, search, hash } = useLocation()
-  return <div className="pocket-tiles">{pages.map(id =>
-    <Link key={id} to={url(id)} replace={!!close} onClick={close ? event => closeOverlayLink(event, pathname + search + hash, url(id), close) : undefined} aria-label={t(`nav.${id}`)}>
+  return <div className="pocket-tiles">{pages.map(id => {
+    const params = new URLSearchParams(search)
+    if (id === 'compare' && pathname === '/market') params.set('view', 'compare')
+    const to = id === 'compare' && pathname === '/market' ? '/market?' + params : url(id)
+    return <Link key={id} to={to} replace={!!close} onClick={close ? event => closeOverlayLink(event, pathname + search + hash, to, close) : undefined} aria-label={t(`nav.${id}`)}>
       <span><Icon name={id} /></span>{t(`pocket.${id}`)}
-    </Link>)}</div>
+    </Link>})}</div>
 }
 
 export function PocketNav({ publicOnly = false, myMenu }: { publicOnly?: boolean; myMenu: ReactNode }) {
@@ -71,17 +74,20 @@ export function PocketNav({ publicOnly = false, myMenu }: { publicOnly?: boolean
     pages.push(...personal)
     if (config.mode !== 'published') pages.push('sample')
   }
-  const page = pages.find(id => url(id) === pathname)
+  const page = pathname === '/pathways' ? 'pathways' : pages.find(id => url(id) === pathname)
+  const trends = pathname === '/trends'
   const digest = pathname === '/digest'
   const weekly = pathname === '/weekly'
+  const courseMap = pathname === '/course-map'
+  const planner = pathname === '/planner'
   const selected = ['/trends','/compare','/digest'].includes(pathname) ? 'market' : page
   const specialTitle = weekly ? weeklyStrings[lang].pageTitle
-    : digest ? t('digest.title') : pathname === '/account' ? t('my.accountSettings')
+    : trends ? t('nav.trends') : courseMap ? t('course.map') : digest ? t('digest.title') : pathname === '/account' ? t('my.accountSettings')
     : pathname === '/me/email' ? t('my.email') : 'UTSC Navigator'
   const close = () => setOpen(false)
   useEffect(() => { setOpen(false) }, [pathname])
   return <>
-    <header className="pocket-top" data-page={page ?? (weekly ? 'weekly' : digest ? 'digest' : pathname === '/account' ? 'account' : pathname === '/me/email' ? 'email' : undefined)}>
+    <header className="pocket-top" data-page={page ?? (weekly ? 'weekly' : trends ? 'trends' : courseMap ? 'course-map' : planner ? 'planner' : digest ? 'digest' : pathname === '/account' ? 'account' : pathname === '/me/email' ? 'email' : undefined)}>
       <button aria-label={t('app.primaryNav')} aria-haspopup="dialog" onClick={() => setOpen(true)}><Icon name="menu" /></button>
       <Link to="/">{pathname === '/planner' ? t('plan.title') : page && page !== 'home' ? t(`nav.${page}`) : specialTitle}</Link>
     </header>
@@ -96,8 +102,6 @@ export function PocketNav({ publicOnly = false, myMenu }: { publicOnly?: boolean
       <div className="pocket-body">
         {!publicOnly && <Link className="pocket-account" to="/account" replace onClick={event => closeOverlayLink(event, pathname + search + hash, "/account", close)}>
           <Icon name="me" />{t('nav.account')}<Icon name="next" /></Link>}
-        <Link className="pocket-account" to="/planner" replace onClick={event => closeOverlayLink(event, pathname + search + hash, "/planner", close)}>
-          <Icon name="courses" />{t('plan.title')}<Icon name="next" /></Link>
         <Tiles pages={pages} close={close} />
       </div>
     </Surface>}

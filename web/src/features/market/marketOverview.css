@@ -117,3 +117,8 @@
   .market-tools .cf-trigger > button svg, .market-tools .market-official svg { display: none; }
   .market-report .mc-pairs .market-table { font-size: .82rem; }
 }
+
+.market-comparison-intro { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.market-comparison-intro > p { flex: 1 1 18rem; margin: 0; }
+.market-comparison-intro > button { width: auto; }
+.market-report #market-roles-heading { scroll-margin-top: 90px; }

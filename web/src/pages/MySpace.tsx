@@ -3,6 +3,7 @@ import { closeOverlayLink } from '../components/overlayNavigation'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Icon } from '../components/Pocket'
+import { CourseSuiteNavLink, isCourseSuitePath } from '../features/planner/CourseTabs'
 import { ThemeOptions, useTheme } from '../components/Appearance'
 import { LanguageToggle, languageNames } from '../components/LanguageToggle'
 import { htmlLangFor } from '../i18n/lang'
@@ -28,7 +29,9 @@ function SpaceNav({ publicOnly, onNavigate }: { publicOnly: boolean; onNavigate?
   return (
     <nav className="my-space-nav" aria-label={t('my.sections')}>
       <NavLink to="/me" end replace={!!onNavigate} onClick={onNavigate ? event => closeOverlayLink(event, pathname + search + hash, "/me", onNavigate) : undefined}>{t('my.overview')}</NavLink>
-      {visibleSections(publicOnly).map(section => (
+      {visibleSections(publicOnly).filter(section => !isCourseSuitePath(section.path) || section.path === '/courses').map(section => (
+        section.path === '/courses' ? <CourseSuiteNavLink key={section.path} replace={!!onNavigate}
+          onClick={onNavigate ? event => closeOverlayLink(event, pathname + search + hash, section.path, onNavigate) : undefined} /> :
         <NavLink key={section.path} to={section.path} end replace={!!onNavigate} onClick={onNavigate ? event => closeOverlayLink(event, pathname + search + hash, section.path, onNavigate) : undefined}>{t(section.label)}</NavLink>
       ))}
     </nav>
@@ -45,11 +48,15 @@ export function MySpaceLayout({ publicOnly = false }: { publicOnly?: boolean }) 
   useEffect(() => {
     if (previous.current === pathname) return
     previous.current = pathname
-    content.current?.focus({ preventScroll: true })
+    if (!document.querySelector('dialog[open]')) {
+      const target = isCourseSuitePath(pathname) && window.matchMedia('(min-width: 821px)').matches
+        ? document.getElementById('main-content') : content.current
+      target?.focus({ preventScroll: true })
+    }
   }, [pathname])
 
   return (
-    <div className={overview ? 'my-space-layout' : 'my-space-layout my-space-subpage'}>
+    <div className={overview ? 'my-space-layout' : `my-space-layout my-space-subpage${isCourseSuitePath(pathname) ? ' my-course-suite' : ''}`}>
       {!overview && <>
         <Link className="my-space-back" to="/me">{t('my.back')}</Link>
         <div className="my-space-sidebar"><SpaceNav publicOnly={publicOnly} /></div>
@@ -62,8 +69,7 @@ export function MySpaceLayout({ publicOnly = false }: { publicOnly?: boolean }) 
 function SectionCard({ section, publicOnly }: { section: SpaceSection; publicOnly: boolean }) {
   const { t } = useLanguage()
   const detail = publicOnly && section.path === '/courses' ? 'my.publicCourses'
-    : publicOnly && section.path === '/pathways' ? 'my.publicPathways'
-      : section.detail
+    : publicOnly && section.path === '/pathways' ? 'my.publicPathways' : section.detail
   return (
     <li>
       <Link className="my-space-card" to={section.path}>
@@ -142,14 +148,11 @@ function MyPanel({ publicOnly, initial = null, close }: {
 
 export function MyMenu({ publicOnly = false, compact = false }: { publicOnly?: boolean; compact?: boolean }) {
   const { t } = useLanguage()
-  const [open, setOpen] = useState(false)
   const { pathname } = useLocation()
-  const inSpace = pathname === '/me' || pathname === '/weekly' || visibleSections(publicOnly).some(section => section.path === pathname)
-  return <>
-    <button type="button" className="my-menu" aria-haspopup="dialog" aria-label={t('nav.me')} aria-expanded={open}
-      aria-current={inSpace ? 'location' : undefined} onClick={() => setOpen(true)}>
-      {compact ? <><Icon name="me" />{t('pocket.me')}</> : t('nav.me')}
-    </button>
-    {open && <MyPanel publicOnly={publicOnly} close={() => setOpen(false)} />}
-  </>
+  const overview = pathname === '/me' || pathname === '/me/'
+  const inSpace = pathname === '/weekly' || (isCourseSuitePath(pathname) ? compact : visibleSections(publicOnly).some(section => section.path === pathname))
+  return <Link to="/me" className="my-menu" aria-label={t('nav.me')}
+    aria-current={overview ? 'page' : inSpace ? 'location' : undefined}>
+    {compact ? <><Icon name="me" />{t('pocket.me')}</> : t('nav.me')}
+  </Link>
 }

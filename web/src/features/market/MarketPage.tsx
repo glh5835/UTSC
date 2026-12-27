@@ -1,14 +1,14 @@
 import { useResultMotion } from '../../components/useResultMotion'
-import { useLayoutEffect, useMemo, useRef } from 'react'
-import { useNavigationType, useSearchParams } from 'react-router-dom'
+import { useLayoutEffect, useMemo, useRef, type MouseEvent } from 'react'
+import { useLocation, useNavigationType, useSearchParams } from 'react-router-dom'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { usePageTitle } from '../../usePageTitle'
 import { useDataVersion } from '../../data/DataVersionContext'
 import type { UtscBundle } from '../../data/types'
-import { isFilterEmpty, type MarketFilter } from './criteria'
-import { computeMarketOverview, type MarketOverview } from './stats'
+import { isFilterEmpty, type CanonicalRoleId, type MarketFilter } from './criteria'
+import { compareRoles, computeMarketOverview, type MarketOverview } from './stats'
 import { marketDay, viewFilter } from './marketHistory'
-import { currentMarketView, marketParams, usesDefaultRange, type MarketView } from './marketViews'
+import { comparisonParams, comparisonSelection, currentMarketView, isComparisonView, marketParams, usesDefaultRange, type MarketView } from './marketViews'
 import { MarketNav } from './MarketNav'
 import { OfficialMarket } from './OfficialMarket'
 import { DatasetPicker, marketDatasets } from './DatasetPicker'
@@ -17,20 +17,10 @@ import { FilterPanel } from './FilterPanel'
 import { StatsSummary, SubtypeLegend } from './StatsPanels'
 import { MarketRoleDistribution, MarketSkillStatsPanel } from './MarketReportPanels'
 import { DatasetStatePanels, useMarketBundle } from './useMarketBundle'
+import { ComparisonRoles, ComparisonResults } from './ComparePage'
+import { defaultRoles } from './compareCharts'
+import { serializeComparisonParams } from './filterParams'
 import './marketOverview.css'
-
-function OfficialTrendPlaceholder() {
-  const { lang } = useLanguage()
-  const copy = {
-    zh: ['官方就业趋势', '尚未接入官方就业趋势。本站招聘样本的月度采集量不代表官方就业市场变化。'],
-    en: ['Official employment trends', 'Official employment trends are not yet available. Monthly counts from this site’s job-posting sample are not official labour market trends.'],
-    fr: ['Tendances officielles de l’emploi', 'Les tendances officielles ne sont pas encore disponibles. Les volumes mensuels de collecte des offres de ce site ne représentent pas les tendances officielles du marché du travail.'],
-  }[lang]
-  return <section className="panel" aria-labelledby="official-trends-heading">
-    <h2 id="official-trends-heading">{copy[0]}</h2>
-    <p className="empty-state" role="status">{copy[1]}</p>
-  </section>
-}
 
 type ReportProps = {
   bundle: UtscBundle
@@ -42,12 +32,10 @@ type ReportProps = {
 
 export function MarketReport({ bundle, overview, filter, view, params }: ReportProps) {
   const { t } = useLanguage()
-  if (view === 'official') return <OfficialTrendPlaceholder />
-  if (!bundle.market_jobs.length) return <p className="empty-state" role="status">{t('market.emptyPackage')}</p>
+  if (view === 'official') return <OfficialMarket trends standalone />
   const noMatches = !overview.stats.f && <p className="empty-state" role="status">{t('market.noMatchingJobs')}</p>
   // The directory intentionally includes other roles under the same non-role filters.
-  if (view === 'roles') return <>
-    {noMatches}
+  if (isComparisonView(view)) return <>
     <MarketRoleDistribution overview={overview} selected={filter.roles}
       roleLink={role => {
         const next = marketParams(params, 'technical')
@@ -55,8 +43,9 @@ export function MarketReport({ bundle, overview, filter, view, params }: ReportP
         return '/market?' + next
       }} />
   </>
+  if (!bundle.market_jobs.length) return <p className="empty-state" role="status">{t('market.emptyPackage')}</p>
   if (noMatches) return noMatches
-  return <MarketSkillStatsPanel stats={overview.stats} skills={bundle.skills} category={view} />
+  return <MarketSkillStatsPanel stats={overview.stats} skills={bundle.skills} category={view === 'technical' ? 'technical' : 'soft'} />
 }
 
 /**
@@ -71,12 +60,15 @@ export function MarketReport({ bundle, overview, filter, view, params }: ReportP
  * owned by the LanguageContext on the real query string and never overrides
  * filter parameters.
  */
+const legacyDistributionEntries = new Set<string>()
+
 export function MarketPage() {
   const { t } = useLanguage()
   const { config } = useDataVersion()
   usePageTitle(t('nav.market'))
   const [params, setParams] = useSearchParams()
   const navigation = useNavigationType()
+  const location = useLocation()
   const datasets = marketDatasets(config)
   const dataset = datasets.find(entry => entry.id === params.get('dataset')) ?? datasets[0]
   const { phase, stale, reload } = useMarketBundle(dataset.path)
@@ -84,23 +76,95 @@ export function MarketPage() {
   const end = bundle ? marketDay(bundle, config.mode !== 'published') : null
   const filter = useMemo(() => viewFilter(params, end), [params, end])
   const view = currentMarketView(params, filter)
-  const overview = useMemo(() => bundle && computeMarketOverview(bundle, filter), [bundle, filter])
+  const comparing = isComparisonView(view)
+  const sharedFilter = useMemo(() => ({ ...filter, roles: [] }), [filter])
+  const reportFilter = comparing ? sharedFilter : filter
+  const overview = useMemo(() => bundle && computeMarketOverview(bundle, reportFilter), [bundle, reportFilter])
+  const selected = useMemo(() => comparing ? comparisonSelection(params, overview ? defaultRoles(overview) : []) : [], [comparing, params, overview])
+  const rows = useMemo(() => bundle && comparing ? compareRoles(bundle, sharedFilter, selected) : [], [bundle, comparing, sharedFilter, selected])
   const results = useResultMotion<HTMLDivElement>(overview)
 
   // Role links may be far down the list. Bring navigation back into view on drill-down,
   // while letting PagePosition restore the previous scroll position on Back.
   const page = useRef<HTMLDivElement>(null)
   const previous = useRef(view)
+  const navAutofocus = useRef<HTMLElement | null>(null)
   useLayoutEffect(() => {
     if (navigation === 'PUSH' && previous.current !== view && page.current) {
       if (page.current.getBoundingClientRect().top < 0) page.current.scrollIntoView({ block: 'start' })
       if (document.activeElement === document.body) {
-        page.current.querySelector<HTMLElement>('nav a[aria-current]')?.focus({ preventScroll: true })
+        navAutofocus.current = page.current.querySelector<HTMLElement>('nav a[aria-current]')
+        navAutofocus.current?.focus({ preventScroll: true })
       }
     }
     previous.current = view
   }, [view, navigation])
 
+  // Restore only an ordinary role drill-down's originating focus on Back.
+  // PagePosition still owns scroll; this token never forces a new history entry.
+  const roleReturns = useRef(new Map<string, { role: string; target: string; index: number }>())
+  const previousEntry = useRef({ url: location.pathname + location.search + location.hash, index: typeof window === 'undefined' ? undefined : history.state?.idx })
+  const entryId = location.key + location.pathname + location.search + location.hash
+  function rememberRole(event: MouseEvent<HTMLDivElement>) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    const anchor = (event.target as Element).closest<HTMLAnchorElement>('a[data-market-role]')
+    const index = history.state?.idx
+    if (!anchor || !anchor.dataset.marketRole || typeof index !== 'number' || (anchor.target && anchor.target !== '_self')) return
+    roleReturns.current.set(entryId, { role: anchor.dataset.marketRole, target: anchor.hash.slice(1), index })
+    if (roleReturns.current.size > 60) roleReturns.current.delete(roleReturns.current.keys().next().value!)
+  }
+  useLayoutEffect(() => {
+    const prior = previousEntry.current
+    const index = history.state?.idx
+    previousEntry.current = { url: location.pathname + location.search + location.hash, index }
+    const token = roleReturns.current.get(entryId)
+    if (navigation !== 'POP' || !comparing || !token || token.index !== index ||
+        prior.index !== token.index + 1 || prior.url !== token.target) return
+    const frame = requestAnimationFrame(() => {
+      // The drill-down itself may have focused the technical tab. Only that
+      // automatic focus (or body) is safe to replace on the exact Back entry.
+      if ((document.activeElement !== document.body && document.activeElement !== navAutofocus.current) || document.querySelector('dialog[open]')) return
+      const anchor = distribution.current?.querySelector<HTMLElement>('a[data-market-role="' + token.role + '"]')
+      anchor?.focus({ preventScroll: true })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [entryId, navigation, comparing, location.pathname, location.search, location.hash])
+
+  const distribution = useRef<HTMLDivElement>(null)
+  const legacyPending = useRef(view === 'roles')
+  // Preserve browser entry scroll on revisits; legacy entry anchors once, not
+  // after each filter refresh or when Back restores a prior scroll position.
+  useLayoutEffect(() => {
+    if (view !== 'roles') legacyPending.current = true
+    if (view !== 'roles' || !bundle || !legacyPending.current) return
+    if (legacyDistributionEntries.has(entryId)) {
+      legacyPending.current = false
+      return
+    }
+    const frame = requestAnimationFrame(() => {
+      if (!jumpToDistribution()) return
+      legacyPending.current = false
+      legacyDistributionEntries.add(entryId)
+      if (legacyDistributionEntries.size > 60) legacyDistributionEntries.delete(legacyDistributionEntries.values().next().value!)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [view, bundle, entryId])
+  function jumpToDistribution() {
+    const heading = distribution.current?.querySelector<HTMLElement>('h2')
+    if (!heading) return false
+    heading.focus({ preventScroll: true })
+    heading.scrollIntoView({ block: 'start' })
+    return true
+  }
+  function toggleRole(id: CanonicalRoleId) {
+    const next = selected.includes(id) ? selected.filter(value => value !== id) : [...selected, id]
+    setParams(comparisonParams(params, view, next))
+  }
+  function applyFilter(next: MarketFilter) {
+    setParams(comparing
+      ? comparisonParams(params, view, next.roles, next, sharedFilter)
+      : marketParams(params, view, next, filter), { replace: true })
+  }
   function selectDataset(id: string) {
     const next = marketParams(params, view)
     if (id === datasets[0].id) next.delete('dataset')
@@ -111,18 +175,18 @@ export function MarketPage() {
     <h1>{t('nav.market')}</h1>
     <MarketNav view={view} params={params} />
     <div className="market-tools">
-      {bundle && <FilterPanel filter={filter} bundle={bundle} implicitRange={usesDefaultRange(params)}
-        onChange={next => setParams(marketParams(params, view, next, filter), { replace: true })} />}
+      {view !== 'official' && bundle && <FilterPanel filter={comparing ? { ...sharedFilter, roles: selected } : filter} bundle={bundle} implicitRange={usesDefaultRange(params)}
+        compareMode={comparing} onChange={applyFilter} />}
       <OfficialMarket asPanel />
-      {bundle && overview && <DatasetPanel bundle={bundle} stale={stale}>
-        {!isFilterEmpty(filter) && <p className="state state-ok" role="status" aria-live="polite">{t('market.filterActive')}</p>}
+      {view !== 'official' && bundle && overview && <DatasetPanel bundle={bundle} stale={stale}>
+        {!isFilterEmpty(reportFilter) && <p className="state state-ok" role="status" aria-live="polite">{t('market.filterActive')}</p>}
         <StatsSummary stats={overview.stats} formalTotal={overview.formalTotal} />
         {(filter.postedFrom || filter.postedTo) && <p className="note">
           {t('overview.period')} · {filter.postedFrom ?? '…'} – {filter.postedTo ?? '…'}
         </p>}
         <p className="note">{t('overview.roles')} · {t('market.distributionKey')}</p>
         <p className="note">{t('market.scopeNote')}</p>
-        {filter.roles.length > 0 && <p className="note">{t('market.roleDistributionNote')}</p>}
+        {(comparing || filter.roles.length > 0) && <p className="note">{t('market.roleDistributionNote')}</p>}
         <SubtypeLegend bundle={bundle} />
         <p className="note">{t('market.exclusionsNote', {
           roleReview: overview.exclusions.roleNeedsReview,
@@ -131,16 +195,27 @@ export function MarketPage() {
         })}</p>
       </DatasetPanel>}
     </div>
-    <DatasetStatePanels phase={phase} onRetry={reload} />
-    {phase.phase === 'ok' && phase.bundle.manifest.run_status === 'failed' && (
+    {view !== 'official' && <DatasetStatePanels phase={phase} onRetry={reload} loadingMotion={comparing} />}
+    {view !== 'official' && phase.phase === 'ok' && phase.bundle.manifest.run_status === 'failed' && (
       <section className="panel panel-error" role="alert">
         <h2>{t('market.failedTitle')}</h2>
         <p>{t('market.failedRefusal')}</p>
       </section>
     )}
-    {view === 'official' ? <div className="market-report"><OfficialTrendPlaceholder /></div> : bundle && overview && <div ref={results} className="market-report" aria-live="polite">
-      <MarketReport {...{ bundle, overview, filter, view, params }} />
-    </div>}
-    <DatasetPicker datasets={datasets} selected={dataset.id} onSelect={selectDataset} asPanel />
+    {view === 'official' ? <div className="market-report"><OfficialMarket trends standalone /></div> : bundle && overview && <>
+      {comparing && <>
+        <div className="market-comparison-intro">
+          <p className="lead">{t('compare.intro')}</p>
+          <button type="button" className="read-more" onClick={jumpToDistribution}>{t('overview.roles')} <span aria-hidden="true">↓</span></button>
+        </div>
+        <ComparisonRoles selected={selected} onToggle={toggleRole} />
+        <ComparisonResults bundle={bundle} selected={selected} rows={rows}
+          revision={dataset.id + '?' + serializeComparisonParams(sharedFilter, selected)} />
+      </>}
+      <div ref={node => { results.current = node; distribution.current = node }} className="market-report" aria-live="polite" onClickCapture={rememberRole}>
+        <MarketReport {...{ bundle, overview, filter: comparing ? { ...sharedFilter, roles: view === 'roles' && filter.roles.length ? filter.roles : selected } : filter, view, params }} />
+      </div>
+    </>}
+    {view !== 'official' && <DatasetPicker datasets={datasets} selected={dataset.id} onSelect={selectDataset} asPanel />}
   </div>
 }

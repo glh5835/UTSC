@@ -119,9 +119,7 @@
 }
 .site .site-nav > ul > li > [aria-current] { color: var(--accent); background: #e7f0ff; font-weight: 720; }
 .site .site-nav > ul > li:last-child { margin-inline-start: auto; }
-.site .site-nav > ul:has(> li > a[aria-current="page"]) .my-menu { color: var(--ink); background: transparent; }
-.site-nav .my-menu::after { content: ''; border: solid currentColor; border-width: 0 1.7px 1.7px 0; width: 6px; height: 6px; transform: translateY(-2px) rotate(45deg); }
-.site .site-nav .surface .my-space-nav a { display: flex; align-items: center; min-height: 48px; border-radius: 10px; }
+.site .site-nav > ul:has(> li > a[aria-current="page"]) .my-menu[aria-current="location"] { color: var(--ink); background: transparent; }
 .site :is(.site-main, .panel, article, select, fieldset, input, textarea, .def-row dd) { min-width: 0; }
 .site :is(.site-main, .site-header, .pocket-top, .site-footer) { overflow-wrap: anywhere; }
 .site .site-main :where(button,select,input,textarea) { max-width: 100%; }

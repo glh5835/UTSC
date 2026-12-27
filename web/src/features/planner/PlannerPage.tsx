@@ -1,5 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type DragEvent, type FormEvent, type ReactNode } from 'react'
 import { Surface } from '../../components/Surface'
+import { useResultMotion } from '../../components/useResultMotion'
+import { revealPlacedCourse } from './plannerPlacementMotion'
 import type { Course, Skill } from '../../data/types'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { usePageTitle } from '../../usePageTitle'
@@ -17,6 +19,7 @@ import { COURSE_BY_ID, matchesCourse } from './courseMap'
 import { CourseSkills } from './CourseSkills'
 import { plannerLabels } from './plannerLabels'
 import './planner.css'
+import './plannerPlacementMotion.css'
 
 interface PlannerPageProps {
   state: PlannerState
@@ -64,8 +67,11 @@ export function PlannerPage({
   const [dragCode, setDragCode] = useState<string | null>(null)
   const [dropTarget, setDropTarget] = useState<PlannerTerm['id'] | null>(null)
   const [lastEdit, setLastEdit] = useState<{ course: string; term?: PlannerTerm } | null>(null)
+  const revealPlacement = useRef(false)
   const page = useRef<HTMLElement>(null)
   const checks = useRef<HTMLElement>(null)
+  const catalogResults = useResultMotion<HTMLDivElement>(JSON.stringify([query, subject, level, breadth, limit, catalogExpanded]))
+  const metrics = useResultMotion<HTMLDListElement>(state.terms)
 
   const catalog = useMemo(() => buildPlannerCatalog(courses, PLANNER_COURSES, catalogIsSample), [courses, catalogIsSample])
   const calendarYears = [...new Set([
@@ -100,6 +106,7 @@ export function PlannerPage({
   // Clear transient text as well as the stored courses on a full draft replacement.
   useLayoutEffect(() => {
     if (!resetId) return
+    revealPlacement.current = false
     setLastEdit(null)
     setPickedCourse(null)
     setLengthBlocked(false)
@@ -163,22 +170,33 @@ export function PlannerPage({
     catalogue?.querySelector<HTMLElement>('[data-filter="breadth"]')?.focus({ preventScroll: true })
   }
 
-  function focusCourse(term: PlannerTerm, id: string) {
-    requestAnimationFrame(() => page.current?.querySelector<HTMLElement>(`[data-term="${term.id}"] [data-course="${id}"] button`)?.focus())
-  }
+  // Deep-link navigation may keep the picker open through another render.
+  // Wait for the committed term and closed dialog before moving focus.
+  useLayoutEffect(() => {
+    if (!revealPlacement.current || pickedCourse || !lastEdit?.term) return
+    const target = page.current?.querySelector<HTMLButtonElement>(
+      `[data-term="${lastEdit.term.id}"] [data-course="${lastEdit.course}"] button`,
+    )
+    if (!target) return
+    const frame = requestAnimationFrame(() => {
+      revealPlacement.current = false
+      if (!target.isConnected) return
+      revealPlacedCourse(target, window.innerHeight, () => matchMedia('(prefers-reduced-motion: reduce)').matches)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [pickedCourse, lastEdit, state.terms, resetId])
 
   function moveTo(id: string, term: PlannerTerm, fromPicker: boolean) {
     const next = placeCourse(state, id, term.id, completedCourseIds)
     if (next === state) return
+    revealPlacement.current = fromPicker
     onChange(next)
     setLastEdit({ course: id, term })
-    if (fromPicker) {
-      closePicker()
-      focusCourse(term, id)
-    }
+    if (fromPicker) closePicker()
   }
 
   function removePlanned(id: string) {
+    revealPlacement.current = false
     const term = scheduled.get(id)
     onChange(removeCourse(state, id))
     setLastEdit({ course: id })
@@ -325,7 +343,7 @@ export function PlannerPage({
               aria-controls="planner-catalog-results" onClick={() => setCatalogExpanded(!catalogExpanded)}>
               {t(catalogExpanded ? 'hideCourses' : 'browseCourses')}
             </button>}
-            <div id="planner-catalog-results" className="planner-catalog-results" data-expanded={catalogExpanded || hasCatalogFilter}>
+            <div id="planner-catalog-results" ref={catalogResults} className="planner-catalog-results" data-expanded={catalogExpanded || hasCatalogFilter}>
               <p className="planner-results" role="status">{t('results', { count: filtered.length })}</p>
               {filtered.length ? (
                 <ul className="planner-catalog-list" tabIndex={filtered.length > 3 ? 0 : undefined} aria-label={t('catalog')}>
@@ -357,7 +375,7 @@ export function PlannerPage({
             <h2>{t('plan')}</h2>
             <button className="planner-indicator planner-no-print" type="button" onClick={showChecks}>{attention ? t('attention', { count: attention }) : t('issues')}</button>
           </div>
-          <dl className="planner-metrics">
+          <dl ref={metrics} className="planner-metrics">
             <div><dt>{t('plannedLabel')}</dt><dd>{credits.format(totalCredits([...scheduled.keys()], catalog))}</dd></div>
             <div><dt>{t('completedLabel')}</dt><dd>{credits.format(totalCredits(completed, catalog))}</dd></div>
             {rules.creditTarget !== undefined && <div><dt>{t('creditTarget')}</dt><dd>{credits.format(rules.creditTarget)}</dd></div>}
@@ -379,9 +397,13 @@ export function PlannerPage({
             <p className="planner-help">{t('breadthNote')}</p>
           </section>
           {completed.length > 0 && <p className="planner-print-only"><strong>{t('completed')} </strong>{completed.join(', ')}</p>}
-          <p className="planner-status" role="status">{lastEdit && (lastEdit.term ? t('placement', {
-            course: lastEdit.course, year: lastEdit.term.year, term: t(lastEdit.term.season),
-          }) : t('removed', { course: lastEdit.course }))}</p>
+          <p className="planner-status" role="status">{lastEdit && (
+            <span key={lastEdit.course + ':' + lastEdit.term?.id}>
+              {lastEdit.term ? t('placement', {
+                course: lastEdit.course, year: lastEdit.term.year, term: t(lastEdit.term.season),
+              }) : t('removed', { course: lastEdit.course })}
+            </span>
+          )}</p>
           {Array.from({ length: state.years }, (_, index) => {
             const yearTerms = terms.slice(index * 3, index * 3 + 3)
             const heading = `planner-year-${index + 1}`
@@ -408,7 +430,8 @@ export function PlannerPage({
                     {termCourses.length ? <ul>
                       {termCourses.map(id => {
                         const course = catalog.get(id)
-                        return <li className="planner-course" key={id} data-course={id}>
+                        return <li className="planner-course" key={id} data-course={id}
+                          data-placed={lastEdit?.course === id && lastEdit.term?.id === term.id || undefined}>
                           <button type="button" draggable onDragStart={event => startDrag(event, id)} onDragEnd={stopDrag}
                             aria-label={t('move', { course: id })} onClick={() => setPickedCourse(id)}>
                             <span className="planner-course-code"><strong>{id}</strong><span>{credits.format(course?.credits ?? courseCredits(id))}</span></span>

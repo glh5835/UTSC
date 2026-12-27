@@ -5,6 +5,7 @@ import { useDataVersion } from '../../data/DataVersionContext'
 import type { UtscBundle } from '../../data/types'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { usePageTitle } from '../../usePageTitle'
+import { legacyMarketDestination } from '../market/marketViews'
 import { DatasetStatePanels, useMarketBundle } from '../market/useMarketBundle'
 import { DigestEntry } from '../market/DigestPage'
 import { weeklyStrings } from '../email/weeklyStrings'
@@ -34,10 +35,10 @@ export function Overview({ examples = false }: { examples?: boolean }) {
   const { t } = useLanguage()
   const { config } = useDataVersion()
   const { phase, reload, stale } = useMarketBundle()
-  const { search } = useLocation()
+  const { search, hash, state } = useLocation()
   const params = new URLSearchParams(search)
   usePageTitle(t('nav.home'))
-  if (params.has('job') || params.has('jobs')) return <Navigate replace to="/market" />
+  if (params.has('job') || params.has('jobs')) return <Navigate replace to={legacyMarketDestination(search, 'roles') + hash} state={state} />
 
   const demo = config.mode === 'demo' || !!config.synthetic
   return <div className="overview">

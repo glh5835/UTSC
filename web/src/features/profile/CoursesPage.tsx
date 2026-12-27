@@ -10,7 +10,6 @@ import { useLanguage } from '../../i18n/LanguageContext'
 import { usePageTitle } from '../../usePageTitle'
 import type { Course, Skill } from '../../data/types'
 import { useDataVersion } from '../../data/DataVersionContext'
-import { CourseTabs } from '../planner/CourseTabs'
 import { useCourseCatalog } from './useCourseCatalog'
 import { CourseSearch, useCourseSearch } from './CourseSearch'
 import { DatasetStatePanels } from '../market/useMarketBundle'
@@ -144,7 +143,6 @@ function CoursesPageContent({
 
   return (
     <>
-      <CourseTabs />
       <h1>{t('nav.courses')}</h1>
       <p className="lead">{t('a3.course.intro')}</p>
       <p className="banner banner-warn" role="note">

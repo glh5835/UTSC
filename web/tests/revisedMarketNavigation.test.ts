@@ -9,7 +9,7 @@ import zh from '../src/i18n/zh'
 import fr from '../src/i18n/fr'
 import type { TxKey } from '../src/i18n/en'
 import { EMPTY_FILTER, type MarketFilter } from '../src/features/market/criteria'
-import { currentMarketView, marketParams, marketViews, usesDefaultRange } from '../src/features/market/marketViews'
+import { comparisonParams, comparisonSelection, currentMarketView, legacyMarketDestination, marketParams, marketViews, usesDefaultRange, type MarketView } from '../src/features/market/marketViews'
 import { viewFilter } from '../src/features/market/marketHistory'
 import { computeMarketOverview } from '../src/features/market/stats'
 import { MarketNav } from '../src/features/market/MarketNav'
@@ -46,14 +46,23 @@ vi.mock('../src/components/Surface', async importOriginal => {
 })
 const bundle: UtscBundle = JSON.parse(readFileSync(new URL('../public/demo/a2-market-demo.json', import.meta.url), 'utf8'))
 const renderPage = (url: string) => renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: [url] }, createElement(MarketPage)))
-const report = (view: typeof marketViews[number], filter: MarketFilter = EMPTY_FILTER) =>
+const report = (view: MarketView, filter: MarketFilter = EMPTY_FILTER) =>
   renderToStaticMarkup(createElement(MemoryRouter, {}, createElement(MarketReport, {
     bundle, overview: computeMarketOverview(bundle, filter), filter, view, params: new URLSearchParams('dataset=archive'),
   })))
 
 describe('revised market navigation', () => {
-  it('keeps only roles, technical, soft and explicitly reserved official trends', () => {
-    expect(marketViews).toEqual(['roles', 'technical', 'soft', 'official'])
+  it('puts official trends first and preserves legacy sample URLs', () => {
+    expect(marketViews).toEqual(['official', 'compare', 'technical', 'soft'])
+    expect(currentMarketView(new URLSearchParams(), EMPTY_FILTER)).toBe('official')
+    for (const query of ['from=2026-12-20&to=2026-12-26','dates=all','dataset=history','area=toronto_gta','level=intern']) {
+      const params = new URLSearchParams(query)
+      expect(currentMarketView(params, viewFilter(params, null))).toBe('roles')
+    }
+    for (const view of marketViews) {
+      const params = new URLSearchParams('role=data_analyst&view=' + view)
+      expect(currentMarketView(params, viewFilter(params, null))).toBe(view)
+    }
     for (const old of ['pairs', 'monthly', 'unknown']) {
       expect(currentMarketView(new URLSearchParams({ view: old }), EMPTY_FILTER)).toBe('roles')
     }
@@ -75,6 +84,49 @@ describe('revised market navigation', () => {
     expect(usesDefaultRange(marketParams(rolling, 'soft', EMPTY_FILTER, previous))).toBe(false)
   })
 
+  it('keeps empty comparison distinct from role filters and preserves shared context', () => {
+    const params = new URLSearchParams('view=compare&compare=&role=data_analyst&dataset=valid&dates=all&area=toronto_gta')
+    expect(comparisonSelection(params, ['data_analyst'])).toEqual([])
+    expect(comparisonSelection(new URLSearchParams(), ['data_analyst'])).toEqual(['data_analyst'])
+    expect(comparisonSelection(new URLSearchParams('compare=bad,data_analyst,data_analyst'), [])).toEqual(['data_analyst'])
+    const change = comparisonParams(params, 'compare', ['bi_analyst'], { ...EMPTY_FILTER, roles: ['bi_analyst'] })
+    expect(change.get('compare')).toBe('bi_analyst')
+    expect(change.get('role')).toBe('data_analyst')
+    expect(change.get('dataset')).toBe('valid')
+    expect(change.get('dates')).toBe('all')
+    const tech = marketParams(params, 'technical', { ...EMPTY_FILTER, roles: ['bi_analyst'] })
+    expect(tech.get('compare')).toBe('')
+    expect(tech.get('role')).toBe('bi_analyst')
+    expect(legacyMarketDestination('?compare=&dataset=valid&dates=all', 'compare'))
+      .toBe('/market?compare=&dataset=valid&dates=all&view=compare')
+    expect(legacyMarketDestination('?from=2026-12-01', 'roles')).toBe('/market?from=2026-12-01&view=roles')
+    const rolling = new URLSearchParams('view=compare&dataset=demo&role=data_analyst')
+    const previous = viewFilter(rolling, '2026-12-25')
+    const implicit = comparisonParams(rolling, 'compare', [], { ...previous, roles: [] }, previous)
+    expect(usesDefaultRange(implicit)).toBe(true)
+    expect(implicit.get('compare')).toBe('')
+    expect(implicit.get('role')).toBe('data_analyst')
+    const singleBound = comparisonParams(rolling, 'compare', ['bi_analyst'],
+      { ...previous, roles: [], postedTo: null }, previous)
+    expect(singleBound.get('from')).toBe('2026-09-25')
+    expect(singleBound.has('to')).toBe(false)
+    expect(singleBound.has('dates')).toBe(false)
+    expect(currentMarketView(new URLSearchParams('view=roles&role=data_analyst'), previous)).toBe('roles')
+  })
+
+  it('renders both comparison and bottom distribution, even when selection is empty', () => {
+    mock.lang = 'en'
+    mock.load.mockReturnValue({ phase: { phase: 'ok', bundle }, stale: null, reload: vi.fn() })
+    for (const query of ['view=compare&compare=', 'view=roles&compare=']) {
+      const html = renderPage('/market?' + query)
+      expect(html).toContain(en['compare.pickMore'])
+      expect(html).toContain('market-roles-heading')
+      expect(html.indexOf(en['compare.pickMore'])).toBeLessThan(html.indexOf('market-roles-heading'))
+      expect(html.match(/class="panel market-filter-summary"/g)).toHaveLength(1)
+      expect(html.match(/aria-current="page"/g)).toHaveLength(1)
+    }
+  })
+
   it.each(['en', 'zh', 'fr'] as const)('renders four translated icon links and current tab in %s', lang => {
     mock.lang = lang
     const params = new URLSearchParams('role=data_analyst&view=official')
@@ -82,6 +134,7 @@ describe('revised market navigation', () => {
       createElement(MarketNav, { view: 'official', params })))
     expect(html.match(/<a /g)).toHaveLength(4)
     expect(html.match(/<svg /g)).toHaveLength(4)
+    expect(html.match(/href="[^"]+"/g)?.[0]).toContain('view=official')
     expect(html.match(/aria-current="page"/g)).toHaveLength(1)
     for (const view of marketViews) expect(html).toContain('role=data_analyst&amp;view=' + view)
     expect(html).not.toContain('view=pairs')
@@ -149,19 +202,48 @@ describe('revised market navigation', () => {
     expect(source).not.toContain('useResultMotion')
   })
 
-  it('keeps an honest official-trends placeholder independent of sampled data availability', () => {
+  it('shows genuine official quarterly data independently of sample availability', () => {
     mock.lang = 'en'
-    for (const phase of [{ phase: 'ok', bundle }, { phase: 'loading' },
+    for (const phase of [{ phase: 'ok', bundle }, { phase: 'loading' }, { phase: 'error' },
       { phase: 'ok', bundle: { ...bundle, manifest: { ...bundle.manifest, run_status: 'failed' } } }]) {
       mock.load.mockReturnValue({ phase, stale: null, reload: vi.fn() })
-      const html = renderPage('/market?view=official')
-      expect(html).toContain('Official employment trends are not yet available.')
-      expect(html).toContain('class="market-official"')
-      expect(html).not.toContain('class="monthly-bars"')
-      expect(html).not.toContain('class="market-skills"')
+      for (const url of ['/market','/market?view=official&role=data_analyst&from=2026-09-01']) {
+        const html = renderPage(url)
+        expect(html).toContain('Official statistics · Quarterly vacancies')
+        expect(html).toContain('Statistics Canada · 14-10-0443-01')
+        expect(html).toContain('class="monthly-bars"')
+        expect(html).toContain('2024-Q1')
+        expect(html).toContain('2026-Q3')
+        expect(html).toContain('class="market-official"')
+        expect(html).not.toContain('Job postings collected by this site')
+        expect(html).not.toContain('class="market-skills"')
+        expect(html).not.toContain('class="market-filter-summary"')
+        expect(html).not.toContain('class="state state-loading"')
+        expect(html).not.toContain(en['market.failedRefusal'])
+      }
     }
+    mock.load.mockReturnValue({ phase: { phase: 'loading' }, stale: null, reload: vi.fn() })
+    expect(renderPage('/market?view=roles')).toContain('class="state state-loading catalog-loading"')
+    mock.load.mockReturnValue({ phase: { phase: 'ok', bundle: { ...bundle, manifest: { ...bundle.manifest, run_status: 'failed' } } }, stale: null, reload: vi.fn() })
+    expect(renderPage('/market?view=roles')).toContain(en['market.failedRefusal'])
     const css = readFileSync(new URL('../src/features/market/marketOverview.css', import.meta.url), 'utf8')
     expect(css).toContain('grid-template-columns: repeat(4, minmax(0, 1fr))')
     expect(css).toContain('.market-sections a[aria-current]')
+  })
+
+  it('removes redundant global history links but retains the original deep-link page and header', () => {
+    for (const file of ['components/Layout.tsx','components/PublicLayout.tsx','features/overview/Market.tsx']) {
+      const text = readFileSync(new URL('../src/' + file, import.meta.url), 'utf8')
+      expect(text).not.toMatch(/to[=:]\s*['\"]\/trends['\"]/)
+    }
+    const pocket = readFileSync(new URL('../src/components/Pocket.tsx', import.meta.url), 'utf8')
+    expect(pocket.match(/const quick = [^\n]+/)?.[0]).not.toContain('trends')
+    expect(pocket).toContain("trends ? t('nav.trends')")
+    for (const file of ['App.tsx','PublicApp.tsx']) {
+      const text = readFileSync(new URL('../src/' + file, import.meta.url), 'utf8')
+      expect(text).toContain('<Route path="/trends" element={<TrendsPage />} />')
+      expect(text).toContain('<Route path="/jobs" element={<LegacyJobsPage />} />')
+      expect(text).toContain('<Route path="/compare" element={<ComparePage />} />')
+    }
   })
 })

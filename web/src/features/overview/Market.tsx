@@ -1,7 +1,8 @@
 import { displayDate } from '../../i18n/displayDate'
 import { Icon } from '../../components/Pocket'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
+import { marketReturnFocus } from '../../components/marketReturnFocus'
 import { labelFor, ROLE_LABELS } from '../../data/labels'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { formatPercent, SMALL_SAMPLE_THRESHOLD } from '../market/stats'
@@ -30,7 +31,9 @@ export function Week({ data, demo }: { data: OverviewData; demo: boolean }) {
 
 export function MarketEntry() {
   const { t } = useLanguage()
-  return <Link className="ov-digest-entry ov-market-entry" to="/market">
+  const location = useLocation()
+  return <Link className="ov-digest-entry ov-market-entry" to="/market"
+    onClick={event => marketReturnFocus.remember(location, history.state?.idx, event, event.currentTarget.target)}>
     <span className="ov-digest-icon"><Icon name="market" /></span>
     <h2>{t('nav.market')}</h2>
     <span className="ov-digest-action">{t('overview.all')} <Icon name="next" /></span>
@@ -81,6 +84,5 @@ export function Market({ data }: { data: OverviewData }) {
         <b>{m.f}</b></p>)}
       <p className="ov-meta">{t('overview.observed')}</p>
     </section>}
-    <Link className="ov-trend" to="/trends">{t('overview.trends')} →</Link>
   </section>
 }
