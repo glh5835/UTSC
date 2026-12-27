@@ -1,5 +1,5 @@
 import { useResultMotion } from '../../components/useResultMotion'
-import { useLayoutEffect, useMemo, useRef, type MouseEvent } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { useLocation, useNavigationType, useSearchParams } from 'react-router-dom'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { usePageTitle } from '../../usePageTitle'
@@ -28,9 +28,11 @@ type ReportProps = {
   filter: MarketFilter
   view: MarketView
   params: URLSearchParams
+  /** A new value draws the skill ranking again from zero. */
+  drawing?: number
 }
 
-export function MarketReport({ bundle, overview, filter, view, params }: ReportProps) {
+export function MarketReport({ bundle, overview, filter, view, params, drawing }: ReportProps) {
   const { t } = useLanguage()
   if (view === 'official') return <OfficialMarket trends standalone />
   const noMatches = !overview.stats.f && <p className="empty-state" role="status">{t('market.noMatchingJobs')}</p>
@@ -45,7 +47,7 @@ export function MarketReport({ bundle, overview, filter, view, params }: ReportP
   </>
   if (!bundle.market_jobs.length) return <p className="empty-state" role="status">{t('market.emptyPackage')}</p>
   if (noMatches) return noMatches
-  return <MarketSkillStatsPanel stats={overview.stats} skills={bundle.skills} category={view === 'technical' ? 'technical' : 'soft'} />
+  return <MarketSkillStatsPanel stats={overview.stats} skills={bundle.skills} category={view === 'technical' ? 'technical' : 'soft'} drawing={drawing} />
 }
 
 /**
@@ -83,6 +85,7 @@ export function MarketPage() {
   const selected = useMemo(() => comparing ? comparisonSelection(params, overview ? defaultRoles(overview) : []) : [], [comparing, params, overview])
   const rows = useMemo(() => bundle && comparing ? compareRoles(bundle, sharedFilter, selected) : [], [bundle, comparing, sharedFilter, selected])
   const results = useResultMotion<HTMLDivElement>(overview)
+  const [presses, setPresses] = useState(0)
 
   // Role links may be far down the list. Bring navigation back into view on drill-down,
   // while letting PagePosition restore the previous scroll position on Back.
@@ -173,7 +176,7 @@ export function MarketPage() {
   }
   return <div className="market-explorer" ref={page}>
     <h1>{t('nav.market')}</h1>
-    <MarketNav view={view} params={params} />
+    <MarketNav view={view} params={params} onAgain={() => setPresses(presses + 1)} />
     <div className="market-tools">
       {view !== 'official' && bundle && <FilterPanel filter={comparing ? { ...sharedFilter, roles: selected } : filter} bundle={bundle} implicitRange={usesDefaultRange(params)}
         compareMode={comparing} onChange={applyFilter} />}
@@ -213,7 +216,8 @@ export function MarketPage() {
           revision={dataset.id + '?' + serializeComparisonParams(sharedFilter, selected)} />
       </>}
       <div ref={node => { results.current = node; distribution.current = node }} className="market-report" aria-live="polite" onClickCapture={rememberRole}>
-        <MarketReport {...{ bundle, overview, filter: comparing ? { ...sharedFilter, roles: view === 'roles' && filter.roles.length ? filter.roles : selected } : filter, view, params }} />
+        <MarketReport {...{ bundle, overview, filter: comparing ? { ...sharedFilter, roles: view === 'roles' && filter.roles.length ? filter.roles : selected } : filter, view, params }}
+          drawing={presses} />
       </div>
     </>}
     {view !== 'official' && <DatasetPicker datasets={datasets} selected={dataset.id} onSelect={selectDataset} asPanel />}

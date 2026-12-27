@@ -445,6 +445,7 @@ const en = {
   'market.smallSampleHint':
     'Small sample: only {d} analyzable descriptions (< {threshold}). This is a product notice threshold, NOT a statement about statistical significance.',
   'market.rateNote': "Rate based on {d} analyzable descriptions.",
+  'market.skillRankNote': 'Ranked by the share of analyzable job descriptions that mention each skill. A full ring or bar is 100%. Change the filters to see the ranking move, or select a skill to find learning resources.',
   'market.subtypeLegend': "Specializations within {role}",
   'market.noMatchingJobs': 'No formal-scope jobs match the current filters. Adjust or clear the filters.',
   'market.noRoleRecords': 'No sample records',
