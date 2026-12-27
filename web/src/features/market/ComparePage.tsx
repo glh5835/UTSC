@@ -8,7 +8,9 @@ import { useLanguage } from '../../i18n/LanguageContext'
 import { usePageTitle } from '../../usePageTitle'
 import { labelFor, ROLE_LABELS } from '../../data/labels'
 import { CANONICAL_ROLE_IDS, type CanonicalRoleId, type MarketFilter } from './criteria'
-import { compareRoles, formatPercent, SMALL_SAMPLE_THRESHOLD, type MarketStats, type RoleComparisonRow } from './stats'
+import { compareRoles, computeMarketOverview, formatPercent, SMALL_SAMPLE_THRESHOLD, type RoleComparisonRow } from './stats'
+import { defaultRoles, skillBars, type SkillBars, type SkillCategory } from './compareCharts'
+import { CompareChart } from './CompareChart'
 import { serializeComparisonParams } from './filterParams'
 import { DatasetPicker, marketDatasets } from './DatasetPicker'
 import { useDataVersion } from '../../data/DataVersionContext'
@@ -25,100 +27,97 @@ import { DatasetStatePanels, useMarketBundle } from './useMarketBundle'
  * The shared filter (area/level/date) lives in the URL exactly as on
  * /market; the selected roles live in the `compare` parameter. The role
  * dimension of the shared filter is intentionally not offered here.
+ * Without a `compare` parameter the page opens on the roles with the most
+ * usable descriptions; an empty one means the student cleared the choice.
  */
 
-interface ComparisonTableSpec {
-  titleKey: 'compare.techHeading' | 'compare.softHeading'
-  pick: (stats: MarketStats) => { skillId: string; n: number; rate: number | null }[]
-}
+const CATEGORIES = [
+  { id: 'technical', tab: 'overview.tech', heading: 'compare.techHeading' },
+  { id: 'soft', tab: 'overview.soft', heading: 'compare.softHeading' },
+] as const
 
-const TABLE_SPECS: ComparisonTableSpec[] = [
-  { titleKey: 'compare.techHeading', pick: (stats) => stats.technical },
-  { titleKey: 'compare.softHeading', pick: (stats) => stats.soft },
-]
-
-function ComparisonTable({ spec, rows, skills }: { skills: Skill[]; spec: ComparisonTableSpec; rows: RoleComparisonRow[] }) {
+function ComparisonTable({ title, groups, rows, skills }: {
+  title: string; groups: SkillBars[]; rows: RoleComparisonRow[]; skills: Skill[]
+}) {
   const { t, lang } = useLanguage()
-  const dZero = rows.every((row) => row.stats.d === 0)
   const results = useResultMotion<HTMLDivElement>(rows)
-  if (dZero) {
-    return (
-      <section className="panel" aria-labelledby={`compare-${spec.titleKey}`}>
-        <h2 id={`compare-${spec.titleKey}`}>{t(spec.titleKey)}</h2>
-        <p className="empty-state">{t('market.noAnalyzableData')}</p>
-      </section>
-    )
-  }
-  // Union of skills mentioned by ANY selected role, ordered by the highest
-  // mention count across rows (ties by canonical id) so the table stays
-  // readable; a skill no selected role mentions is not listed.
-  const skillIds = new Map<string, number>()
-  for (const row of rows) {
-    for (const stat of spec.pick(row.stats)) {
-      skillIds.set(stat.skillId, Math.max(skillIds.get(stat.skillId) ?? 0, stat.n))
-    }
-  }
-  const ordered = [...skillIds.entries()]
-    .filter(([, maxN]) => maxN > 0)
-    .sort((a, b) => (b[1] !== a[1] ? b[1] - a[1] : a[0].localeCompare(b[0])))
-    .map(([skillId]) => skillId)
-  const smallSample = rows.some((row) => row.stats.d > 0 && row.stats.d < SMALL_SAMPLE_THRESHOLD)
   return (
-    <section className="panel" aria-labelledby={`compare-${spec.titleKey}`}>
-      <h2 id={`compare-${spec.titleKey}`}>{t(spec.titleKey)}</h2>
-      {smallSample ? (
-        <p className="banner banner-warn" role="status">
-          {t('compare.smallSampleNote', { threshold: SMALL_SAMPLE_THRESHOLD })}
-        </p>
-      ) : null}
-      <div ref={results} className="compare-scroll mc-scroll" tabIndex={0} role="region" aria-label={t(spec.titleKey)}>
-        <table className="market-table compare-table">
-          <thead>
-            <tr>
-              <th scope="col">{t('compare.col.metric')}</th>
-              {rows.map((row) => (
-                <th scope="col" key={row.roleId}>
-                  {labelFor(ROLE_LABELS, row.roleId, lang)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">{t('compare.row.sample')}</th>
-              {rows.map((row) => (
-                <td className="num" key={row.roleId}>
-                  {row.stats.f > 0 ? row.stats.f : <span className="muted">{t('market.noRoleRecords')}</span>}
+    <div ref={results} className="compare-scroll mc-scroll" tabIndex={0} role="region" aria-label={title}>
+      <table className="market-table compare-table">
+        <thead>
+          <tr>
+            <th scope="col">{t('compare.col.metric')}</th>
+            {rows.map((row) => (
+              <th scope="col" key={row.roleId}>
+                {labelFor(ROLE_LABELS, row.roleId, lang)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">{t('compare.row.sample')}</th>
+            {rows.map((row) => (
+              <td className="num" key={row.roleId}>
+                {row.stats.f > 0 ? row.stats.f : <span className="muted">{t('market.noRoleRecords')}</span>}
+              </td>
+            ))}
+          </tr>
+          <tr>
+            <th scope="row">{t('compare.row.analyzable')}</th>
+            {rows.map((row) => (
+              <td className="num" key={row.roleId}>{row.stats.d}</td>
+            ))}
+          </tr>
+          {groups.map(({ skillId, bars }) => (
+            <tr key={skillId}>
+              <th scope="row">{skills.find(skill => skill.skill_id === skillId)?.label ?? t('a3.profile.unknownSkill')}</th>
+              {bars.map(({ roleId, n, d, rate }) => (
+                <td className="num" key={roleId}>
+                  {d === 0 ? (
+                    <span className="muted">{t('market.noAnalyzableDataShort')}</span>
+                  ) : (
+                    n ? `${n}/${d} · ${formatPercent(rate)}` : `0/${d}`
+                  )}
                 </td>
               ))}
             </tr>
-            <tr>
-              <th scope="row">{t('compare.row.analyzable')}</th>
-              {rows.map((row) => (
-                <td className="num" key={row.roleId}>{row.stats.d}</td>
-              ))}
-            </tr>
-            {ordered.map((skillId) => (
-              <tr key={skillId}>
-                <th scope="row">{skills.find(skill => skill.skill_id === skillId)?.label ?? t('a3.profile.unknownSkill')}</th>
-                {rows.map((row) => {
-                  const stat = spec.pick(row.stats).find((entry) => entry.skillId === skillId)
-                  return (
-                    <td className="num" key={row.roleId}>
-                      {row.stats.d === 0 ? (
-                        <span className="muted">{t('market.noAnalyzableDataShort')}</span>
-                      ) : (
-                        stat?.n ? `${stat.n}/${row.stats.d} · ${formatPercent(stat.rate)}` : `0/${row.stats.d}`
-                      )}
-                    </td>
-                  )
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+/** Technical and soft skills share one panel. Every tab press draws the chart again. */
+export function ComparisonPanel({ rows, skills, revision }: { rows: RoleComparisonRow[]; skills: Skill[]; revision: string }) {
+  const { t } = useLanguage()
+  const [category, setCategory] = useState<SkillCategory>('technical')
+  const [presses, setPresses] = useState(0)
+  const groups = useMemo(() => skillBars(rows, category), [rows, category])
+  const title = t(CATEGORIES.find(entry => entry.id === category)!.heading)
+  const smallSample = rows.some((row) => row.stats.d > 0 && row.stats.d < SMALL_SAMPLE_THRESHOLD)
+  return (
+    <section className="panel cc-panel" aria-labelledby="compare-chart-heading">
+      <div className="cc-tabs" role="group" aria-label={t('nav.compare')}>
+        {CATEGORIES.map(({ id, tab }) => <button key={id} type="button" aria-pressed={id === category}
+          onClick={() => { setCategory(id); setPresses(presses + 1) }}>{t(tab)}</button>)}
       </div>
-      <p className="note">{t('compare.note')}</p>
+      <h2 id="compare-chart-heading">{title}</h2>
+      {rows.every((row) => row.stats.d === 0) ? <p className="empty-state">{t('market.noAnalyzableData')}</p> : <>
+        {smallSample ? (
+          <p className="banner banner-warn" role="status">
+            {t('compare.smallSampleNote', { threshold: SMALL_SAMPLE_THRESHOLD })}
+          </p>
+        ) : null}
+        {groups.length === 0 ? <p className="empty-state">{t('market.noneMentioned')}</p>
+          : <CompareChart drawing={revision + '#' + presses} {...{ rows, groups, skills, title }} />}
+        <details>
+          <summary>{t('compare.fullTable')}</summary>
+          <ComparisonTable {...{ title, groups, rows, skills }} />
+          <p className="note">{t('compare.note')}</p>
+        </details>
+      </>}
     </section>
   )
 }
@@ -141,19 +140,26 @@ export function ComparePage() {
     return { ...parsed, roles: [] }
   }, [searchParams, end])
 
-  const compareParam = searchParams.get('compare') ?? ''
-  const selected = useMemo(
-    () => CANONICAL_ROLE_IDS.filter((role) => compareParam.split(',').includes(role)),
-    [compareParam],
-  )
+  const compareParam = searchParams.get('compare')
+  const selected = useMemo(() => {
+    const picked = compareParam !== null ? compareParam.split(',')
+      : phase.phase === 'ok' ? defaultRoles(computeMarketOverview(phase.bundle, sharedFilter)) : []
+    return CANONICAL_ROLE_IDS.filter((role) => (picked as string[]).includes(role))
+  }, [compareParam, phase, sharedFilter])
+
+  function comparisonParams(filter: MarketFilter, roles: CanonicalRoleId[]) {
+    const params = explicitRange(serializeComparisonParams(filter, roles), filter)
+    if (!params.has('compare')) params.set('compare', '')
+    return params
+  }
 
   function changeSharedFilter(next: MarketFilter) {
-    setSearchParams(explicitRange(serializeComparisonParams(next, next.roles), next), { replace: true })
+    setSearchParams(comparisonParams(next, next.roles), { replace: true })
   }
 
   function toggleRole(id: CanonicalRoleId) {
     const next = selected.includes(id) ? selected.filter((value) => value !== id) : [...selected, id]
-    setSearchParams(explicitRange(serializeComparisonParams(sharedFilter, next), sharedFilter), { replace: false })
+    setSearchParams(comparisonParams(sharedFilter, next), { replace: false })
   }
 
   const rows = useMemo(
@@ -205,7 +211,8 @@ export function ComparePage() {
                 {t('market.noMatchingJobs')}
               </p>
             ) : (
-              TABLE_SPECS.map((spec) => <ComparisonTable key={spec.titleKey} spec={spec} rows={rows} skills={phase.bundle.skills} />)
+              <ComparisonPanel rows={rows} skills={phase.bundle.skills}
+                revision={dataset.id + '?' + serializeComparisonParams(sharedFilter, selected)} />
             )}
           </>
         )
