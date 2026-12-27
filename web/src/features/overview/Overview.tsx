@@ -37,7 +37,7 @@ export function Overview({ examples = false }: { examples?: boolean }) {
   const { search } = useLocation()
   const params = new URLSearchParams(search)
   usePageTitle(t('nav.home'))
-  if (params.has('job') || params.has('jobs')) return <Navigate replace to="/market" />
+  if (params.has('job') || params.has('jobs')) return <Navigate replace to="/market?view=roles" />
 
   const demo = config.mode === 'demo' || !!config.synthetic
   return <div className="overview">

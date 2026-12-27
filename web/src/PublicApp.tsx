@@ -30,7 +30,7 @@ export default function App() {
       <Suspense fallback={<p role="status">{t('public.loading')}</p>}>
         <Routes>
           <Route path="/" element={<PublicHomePage examples />} />
-          <Route path="/jobs" element={<Navigate to="/market" replace />} />
+          <Route path="/jobs" element={<Navigate to="/market?view=roles" replace />} />
           <Route element={<MySpaceLayout publicOnly />}>
             <Route path="/me" element={<MySpace publicOnly />} />
             <Route path="/courses" element={<CoursesPage />} />

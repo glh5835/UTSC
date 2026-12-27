@@ -19,7 +19,6 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { to: '/', key: 'nav.home', end: true },
   { to: '/market', key: 'nav.market' },
-  { to: '/trends', key: 'nav.trends' },
   { to: '/compare', key: 'nav.compare' },
   { to: '/resources', key: 'nav.resources' },
   { to: '/opportunities', key: 'nav.opportunities' },

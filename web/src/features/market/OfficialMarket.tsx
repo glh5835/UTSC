@@ -11,12 +11,12 @@ const majors: Record<string, string[]> = {
   computer_science: ['计算机科学', 'Computer science', 'Informatique'],
 }
 
-export function OfficialMarket({ trends = false, asPanel = false }: { trends?: boolean; asPanel?: boolean }) {
+export function OfficialMarket({ trends = false, asPanel = false, standalone = false }: { trends?: boolean; asPanel?: boolean; standalone?: boolean }) {
   const { lang } = useLanguage()
   const [noc, setNoc] = useState(data.occupations[0].noc_2021)
   const [region, setRegion] = useState('Canada')
   const [open, setOpen] = useState(false)
-  const content = <OfficialView {...{ trends, noc, region, setNoc, setRegion, asPanel }} />
+  const content = <OfficialView {...{ trends, noc, region, setNoc, setRegion, asPanel, standalone }} />
   if (!asPanel) return content
   const title = { zh: '官方就业数据', en: 'Official labour data', fr: 'Données officielles' }[lang]
   return <>
@@ -29,9 +29,10 @@ export function OfficialMarket({ trends = false, asPanel = false }: { trends?: b
   </>
 }
 
-export function OfficialView({ trends, noc, region, setNoc, setRegion, asPanel }: {
+export function OfficialView({ trends, noc, region, setNoc, setRegion, asPanel, standalone }: {
   trends: boolean
   asPanel?: boolean
+  standalone?: boolean
   noc: string
   region: string
   setNoc: (value: string) => void
@@ -66,7 +67,7 @@ export function OfficialView({ trends, noc, region, setNoc, setRegion, asPanel }
     <section className="panel official-market">
       {!asPanel && <h2>{trends ? label('官方统计 · 季度职位空缺', 'Official statistics · Quarterly vacancies', 'Statistiques officielles · Postes vacants par trimestre')
         : label('官方就业数据', 'Official labour market data', 'Données officielles sur le marché du travail')}</h2>}
-      {asPanel ? <p className="note">{label('官方职业按 NOC 2021 分类，与网站招聘样本分别筛选。',
+      {asPanel || standalone ? <p className="note">{label('官方职业按 NOC 2021 分类，与网站招聘样本分别筛选。',
         'NOC 2021 occupations are independent of the job posting sample and its filters.',
         'Les professions de la CNP 2021 et les offres recueillies ont des filtres distincts.')}</p> : <p className="note">{label('官方职业按 NOC 2021 分类，与下方网站招聘样本的岗位方向分别筛选。',
         'NOC 2021 occupations are independent of the job posting sample and its filters below.',
@@ -125,6 +126,6 @@ export function OfficialView({ trends, noc, region, setNoc, setRegion, asPanel }
         {source('noc_2021', 'NOC 2021')} · {source('statcan_graduate_jobs', 'Statistics Canada · 2021')}
       </>}
     </section>
-    {!asPanel && <h2>{label('网站采集的招聘样本', 'Job postings collected by this site', 'Offres recueillies par le site')}</h2>}
+    {!asPanel && !standalone && <h2>{label('网站采集的招聘样本', 'Job postings collected by this site', 'Offres recueillies par le site')}</h2>}
   </>
 }

@@ -2,14 +2,15 @@ import { serializeFilter } from './filterParams'
 import { explicitRange } from './marketHistory'
 import type { MarketFilter } from './criteria'
 
-export const marketViews = ['roles', 'technical', 'soft', 'official'] as const
+export const marketViews = ['official', 'roles', 'technical', 'soft'] as const
 export type MarketView = typeof marketViews[number]
 
 export function currentMarketView(params: URLSearchParams, filter: MarketFilter): MarketView {
   const view = params.get('view')
   // A legacy role link should show something specific to the selected role.
   if ((!view || view === 'pairs' || view === 'monthly') && filter.roles.length) return 'technical'
-  return marketViews.find(item => item === view) ?? 'roles'
+  // Only the bare market entry defaults to official data; legacy sample URLs retain their meaning.
+  return marketViews.find(item => item === view) ?? (params.size === 0 ? 'official' : 'roles')
 }
 
 export function usesDefaultRange(params: URLSearchParams) {

@@ -52,8 +52,17 @@ const report = (view: typeof marketViews[number], filter: MarketFilter = EMPTY_F
   })))
 
 describe('revised market navigation', () => {
-  it('keeps only roles, technical, soft and explicitly reserved official trends', () => {
-    expect(marketViews).toEqual(['roles', 'technical', 'soft', 'official'])
+  it('puts official trends first and preserves legacy sample URLs', () => {
+    expect(marketViews).toEqual(['official', 'roles', 'technical', 'soft'])
+    expect(currentMarketView(new URLSearchParams(), EMPTY_FILTER)).toBe('official')
+    for (const query of ['from=2026-12-20&to=2026-12-26','dates=all','dataset=history','area=toronto_gta','level=intern']) {
+      const params = new URLSearchParams(query)
+      expect(currentMarketView(params, viewFilter(params, null))).toBe('roles')
+    }
+    for (const view of marketViews) {
+      const params = new URLSearchParams('role=data_analyst&view=' + view)
+      expect(currentMarketView(params, viewFilter(params, null))).toBe(view)
+    }
     for (const old of ['pairs', 'monthly', 'unknown']) {
       expect(currentMarketView(new URLSearchParams({ view: old }), EMPTY_FILTER)).toBe('roles')
     }
@@ -82,6 +91,7 @@ describe('revised market navigation', () => {
       createElement(MarketNav, { view: 'official', params })))
     expect(html.match(/<a /g)).toHaveLength(4)
     expect(html.match(/<svg /g)).toHaveLength(4)
+    expect(html.match(/href="[^"]+"/g)?.[0]).toContain('view=official')
     expect(html.match(/aria-current="page"/g)).toHaveLength(1)
     for (const view of marketViews) expect(html).toContain('role=data_analyst&amp;view=' + view)
     expect(html).not.toContain('view=pairs')
@@ -149,19 +159,47 @@ describe('revised market navigation', () => {
     expect(source).not.toContain('useResultMotion')
   })
 
-  it('keeps an honest official-trends placeholder independent of sampled data availability', () => {
+  it('shows genuine official quarterly data independently of sample availability', () => {
     mock.lang = 'en'
-    for (const phase of [{ phase: 'ok', bundle }, { phase: 'loading' },
+    for (const phase of [{ phase: 'ok', bundle }, { phase: 'loading' }, { phase: 'error' },
       { phase: 'ok', bundle: { ...bundle, manifest: { ...bundle.manifest, run_status: 'failed' } } }]) {
       mock.load.mockReturnValue({ phase, stale: null, reload: vi.fn() })
-      const html = renderPage('/market?view=official')
-      expect(html).toContain('Official employment trends are not yet available.')
-      expect(html).toContain('class="market-official"')
-      expect(html).not.toContain('class="monthly-bars"')
-      expect(html).not.toContain('class="market-skills"')
+      for (const url of ['/market','/market?view=official&role=data_analyst&from=2026-09-01']) {
+        const html = renderPage(url)
+        expect(html).toContain('Official statistics · Quarterly vacancies')
+        expect(html).toContain('Statistics Canada · 14-10-0443-01')
+        expect(html).toContain('class="monthly-bars"')
+        expect(html).toContain('2024-Q1')
+        expect(html).toContain('2026-Q3')
+        expect(html).toContain('class="market-official"')
+        expect(html).not.toContain('Job postings collected by this site')
+        expect(html).not.toContain('class="market-skills"')
+        expect(html).not.toContain('class="market-filter-summary"')
+        expect(html).not.toContain('class="state state-loading"')
+        expect(html).not.toContain(en['market.failedRefusal'])
+      }
     }
+    mock.load.mockReturnValue({ phase: { phase: 'loading' }, stale: null, reload: vi.fn() })
+    expect(renderPage('/market?view=roles')).toContain('class="state state-loading"')
+    mock.load.mockReturnValue({ phase: { phase: 'ok', bundle: { ...bundle, manifest: { ...bundle.manifest, run_status: 'failed' } } }, stale: null, reload: vi.fn() })
+    expect(renderPage('/market?view=roles')).toContain(en['market.failedRefusal'])
     const css = readFileSync(new URL('../src/features/market/marketOverview.css', import.meta.url), 'utf8')
     expect(css).toContain('grid-template-columns: repeat(4, minmax(0, 1fr))')
     expect(css).toContain('.market-sections a[aria-current]')
+  })
+
+  it('removes redundant global history links but retains the original deep-link page and header', () => {
+    for (const file of ['components/Layout.tsx','components/PublicLayout.tsx','features/overview/Market.tsx']) {
+      const text = readFileSync(new URL('../src/' + file, import.meta.url), 'utf8')
+      expect(text).not.toMatch(/to[=:]\s*['\"]\/trends['\"]/)
+    }
+    const pocket = readFileSync(new URL('../src/components/Pocket.tsx', import.meta.url), 'utf8')
+    expect(pocket.match(/const quick = [^\n]+/)?.[0]).not.toContain('trends')
+    expect(pocket).toContain("trends ? t('nav.trends')")
+    for (const file of ['App.tsx','PublicApp.tsx']) {
+      const text = readFileSync(new URL('../src/' + file, import.meta.url), 'utf8')
+      expect(text).toContain('<Route path="/trends" element={<TrendsPage />} />')
+      expect(text).toContain('<Navigate to="/market?view=roles" replace />')
+    }
   })
 })

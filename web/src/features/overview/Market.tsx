@@ -84,6 +84,5 @@ export function Market({ data }: { data: OverviewData }) {
         <b>{m.f}</b></p>)}
       <p className="ov-meta">{t('overview.observed')}</p>
     </section>}
-    <Link className="ov-trend" to="/trends">{t('overview.trends')} →</Link>
   </section>
 }

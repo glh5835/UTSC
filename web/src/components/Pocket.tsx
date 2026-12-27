@@ -47,7 +47,7 @@ export function Icon({ name }: { name: keyof typeof paths }) {
 }
 
 const tabs = ['home','market','resources','opportunities'] as const
-const quick = ['trends','compare','courses','pathways'] as const
+const quick = ['compare','courses','pathways'] as const
 const personal = ['profile','favorites'] as const
 type Page = typeof tabs[number] | typeof quick[number] | typeof personal[number] | 'sample' | 'me'
 const url = (id: Page) => id === 'home' ? '/' : '/' + id
@@ -72,17 +72,18 @@ export function PocketNav({ publicOnly = false, myMenu }: { publicOnly?: boolean
     if (config.mode !== 'published') pages.push('sample')
   }
   const page = pages.find(id => url(id) === pathname)
+  const trends = pathname === '/trends'
   const digest = pathname === '/digest'
   const weekly = pathname === '/weekly'
   const courseMap = pathname === '/course-map'
   const selected = ['/trends','/compare','/digest'].includes(pathname) ? 'market' : page
   const specialTitle = weekly ? weeklyStrings[lang].pageTitle
-    : courseMap ? t('course.map') : digest ? t('digest.title') : pathname === '/account' ? t('my.accountSettings')
+    : trends ? t('nav.trends') : courseMap ? t('course.map') : digest ? t('digest.title') : pathname === '/account' ? t('my.accountSettings')
     : pathname === '/me/email' ? t('my.email') : 'UTSC Navigator'
   const close = () => setOpen(false)
   useEffect(() => { setOpen(false) }, [pathname])
   return <>
-    <header className="pocket-top" data-page={page ?? (weekly ? 'weekly' : courseMap ? 'course-map' : digest ? 'digest' : pathname === '/account' ? 'account' : pathname === '/me/email' ? 'email' : undefined)}>
+    <header className="pocket-top" data-page={page ?? (weekly ? 'weekly' : trends ? 'trends' : courseMap ? 'course-map' : digest ? 'digest' : pathname === '/account' ? 'account' : pathname === '/me/email' ? 'email' : undefined)}>
       <button aria-label={t('app.primaryNav')} aria-haspopup="dialog" onClick={() => setOpen(true)}><Icon name="menu" /></button>
       <Link to="/">{pathname === '/planner' ? t('plan.title') : page && page !== 'home' ? t(`nav.${page}`) : specialTitle}</Link>
     </header>

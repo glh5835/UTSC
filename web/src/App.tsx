@@ -51,7 +51,7 @@ export default function App() {
     <Layout>
       <Routes>
         <Route path="/" element={<HomePage published={published} />} />
-        <Route path="/jobs" element={<Navigate to="/market" replace />} />
+        <Route path="/jobs" element={<Navigate to="/market?view=roles" replace />} />
         {!published ? <Route path="/sample" element={<SampleDataPage />} /> : null}
         <Route element={<MySpaceLayout />}>
           <Route path="/me" element={<MySpace accountSummary={<MyAccountSummary />} />} />
