@@ -43,6 +43,7 @@ export function comparePlans(current: PlannerState, target: PlannerState) {
     completedRemoved: current.completed.filter(code => !newCompleted.has(code)),
     settingsChanged: current.years !== target.years || current.startYear !== target.startYear ||
       current.program !== target.program || current.showSkills !== target.showSkills ||
+      current.creditTarget !== target.creditTarget ||
       [...(current.prefilled ?? [])].sort().join() !== [...(target.prefilled ?? [])].sort().join(),
   }
 }

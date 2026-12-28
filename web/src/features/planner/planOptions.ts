@@ -49,6 +49,7 @@ export function createOption(set: PlanSet, label: string, copy: boolean): PlanSe
   const plan = copy ? parsePlannerState(base) : {
     ...createPlannerState(), startYear: base.startYear, years: base.years,
     completed: [...base.completed], showSkills: base.showSkills,
+    ...(base.creditTarget && { creditTarget: base.creditTarget }),
   }
   if (!plan) return null
   const id = crypto.randomUUID()

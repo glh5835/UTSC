@@ -3,6 +3,10 @@ import type { Course } from '../../data/types'
 export const PROGRAMS = ['custom', 'cs-specialist', 'cs-minor', 'math-major', 'stats-ml-ds'] as const
 export const SEASONS = ['fall', 'winter', 'summer'] as const
 
+/** UTSC degrees need 20.0 credits; a double degree needs 25.0. */
+export const DEGREE_CREDITS = 20
+export const DOUBLE_DEGREE_CREDITS = 25
+
 export type PlannerProgram = typeof PROGRAMS[number]
 export type PlannerSeason = typeof SEASONS[number]
 export type PlannerTermId = `${number}-${PlannerSeason}`
@@ -17,6 +21,8 @@ export interface PlannerState {
   prefilled?: string[]
   completed: string[]
   showSkills: boolean
+  /** Set only for a double degree. Every other plan uses the usual degree total. */
+  creditTarget?: typeof DOUBLE_DEGREE_CREDITS
 }
 
 export interface PlannerTerm {
@@ -145,6 +151,7 @@ export function parsePlannerState(value: unknown): PlannerState | null {
     const planned = new Set(Object.values(normalizedTerms).flat())
     plan.prefilled = prefilled.filter(id => planned.has(id))
   }
+  if (value.creditTarget === DOUBLE_DEGREE_CREDITS) plan.creditTarget = DOUBLE_DEGREE_CREDITS
   return plan
 }
 
