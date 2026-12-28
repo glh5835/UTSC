@@ -30,6 +30,23 @@ describe('shared panels and navigation', () => {
     expect(html).toContain('href="/market"')
   })
 
+  // Accepted demo archive SHA-256: 7a0d59c0716694e03941a38553e68f6241872d663752119aefe2a2566b4f55a0
+  it('preserves accepted surface motion, including the reduced-motion gate', () => {
+    const css = readFileSync(new URL('../src/components/surface.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+    expect(css).toContain(`@media (prefers-reduced-motion: no-preference) {
+  dialog.surface[open] { animation: surface-in .18s cubic-bezier(.2,.8,.2,1); }
+  dialog.surface[open]::backdrop { animation: shade-in .16s ease-out; }
+  dialog.surface-detail[open] { animation: edge-in .23s cubic-bezier(.2,.8,.2,1); }
+  @media (max-width: 820px) {
+    dialog.surface-detail[open], dialog.surface-task[open] { animation: base-in .23s cubic-bezier(.2,.8,.2,1); }
+  }
+}
+@keyframes shade-in { from { opacity: 0 } }
+@keyframes surface-in { from { opacity: 0; transform: translateY(6px) } }
+@keyframes edge-in { from { opacity: .4; transform: translateX(32px) } }
+@keyframes base-in { from { opacity: .4; transform: translateY(32px) } }`)
+  })
+
   it('labels the dialog and makes both close controls unavailable while submitting', () => {
     const html = renderToStaticMarkup(createElement(Surface, { kind: 'task', title: '导入',
       subtitle: '学生', dismissible: false, onDismiss: vi.fn(), onBack: vi.fn(),

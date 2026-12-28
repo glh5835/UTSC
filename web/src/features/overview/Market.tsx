@@ -1,6 +1,8 @@
 import { displayDate } from '../../i18n/displayDate'
+import { Icon } from '../../components/Pocket'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
+import { marketReturnFocus } from '../../components/marketReturnFocus'
 import { labelFor, ROLE_LABELS } from '../../data/labels'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { formatPercent, SMALL_SAMPLE_THRESHOLD } from '../market/stats'
@@ -25,6 +27,17 @@ export function Week({ data, demo }: { data: OverviewData; demo: boolean }) {
     {w.lagging && <p>{t('overview.delay')} {displayDate(w.posting_to ?? '', lang)}</p>}
     {!w.covered && <p>{t('overview.partial')}</p>}
   </section>
+}
+
+export function MarketEntry() {
+  const { t } = useLanguage()
+  const location = useLocation()
+  return <Link className="ov-digest-entry ov-market-entry" to="/market"
+    onClick={event => marketReturnFocus.remember(location, history.state?.idx, event, event.currentTarget.target)}>
+    <span className="ov-digest-icon"><Icon name="market" /></span>
+    <h2>{t('nav.market')}</h2>
+    <span className="ov-digest-action">{t('overview.all')} <Icon name="next" /></span>
+  </Link>
 }
 
 function SkillList({ data, kind }: { data: OverviewData; kind: 'technical' | 'soft' }) {
@@ -71,6 +84,5 @@ export function Market({ data }: { data: OverviewData }) {
         <b>{m.f}</b></p>)}
       <p className="ov-meta">{t('overview.observed')}</p>
     </section>}
-    <Link className="ov-trend" to="/trends">{t('overview.trends')} →</Link>
   </section>
 }

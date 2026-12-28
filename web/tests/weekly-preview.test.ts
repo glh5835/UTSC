@@ -42,6 +42,10 @@ describe('weekly issue', () => {
     bundle.market_jobs = [{ ...bundle.market_jobs[0], posted_date: '2026-10-20' }]
     const old = weeklyIssue(bundle, false, new Date('2027-03-01T18:00:00Z'))
     expect(old).toMatchObject({ from: '2026-10-19', to: '2026-10-25', posted: 1, covered: true })
+    const home = overview(bundle, false, new Date('2027-03-01T18:00:00Z'))!
+    expect(home.stats.f).toBe(0)
+    expect(home.week).toMatchObject({ from: '2026-10-19', to: '2026-10-25', posted: 1, covered: true })
+    expect(old).toMatchObject(home.week)
   })
 
   it('distinguishes unavailable observations, observed zero, and a failed snapshot', () => {

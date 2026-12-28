@@ -1,3 +1,4 @@
+import { useResultMotion } from '../../components/useResultMotion'
 import { useEffect, useState } from 'react'
 import { useDataVersion } from '../../data/DataVersionContext'
 import { displayDate } from '../../i18n/displayDate'
@@ -39,6 +40,7 @@ export function OpportunitiesPage() {
   const isPackaged = config.mode === 'integration'
   const records = bundle?.opportunities ?? []
   const groups = groupSessions(filterOpportunities(records, filter, now, organizerNames))
+  const results = useResultMotion<HTMLDivElement>(groups.length ? params.toString() : null)
   const missingFromPartialPackage = isPackaged && bundle?.manifest.run_status === 'partial' && records.length === 0
 
   function update(next: Partial<OpportunityFilter>, replace = false) {
@@ -48,7 +50,7 @@ export function OpportunitiesPage() {
   return (
     <>
       <h1>{title}</h1>
-      <DatasetStatePanels phase={catalog.phase} onRetry={catalog.reload} />
+      <DatasetStatePanels phase={catalog.phase} onRetry={catalog.reload} loadingMotion />
       {bundle?.manifest.run_status === 'failed' ? (
         <p role="alert">{text('This dataset failed validation for use.', '该数据批次不可使用。', 'Ce lot a échoué à la validation.')}</p>
       ) : bundle && (
@@ -80,7 +82,7 @@ export function OpportunitiesPage() {
           ) : (
             <>
               <p className="catalog-count" role="status">{text('Results', '搜索结果', 'Résultats')} ({groups.length})</p>
-              <div className="catalog-list">
+              <div ref={results} className="catalog-list">
                 {groups.map(sessions => (
                   <OpportunityCard key={sessions[0].opportunity_id} sessions={sessions} now={now} organizers={organizers} skillNames={skillNames} />
                 ))}

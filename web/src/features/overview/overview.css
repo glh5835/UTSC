@@ -159,3 +159,7 @@
 .ov-months { margin-top:18px; }
 .ov-months > p:not(.ov-meta) { display:grid; grid-template-columns:72px 1fr 42px; align-items:center; gap:8px; font-size:14px; min-height:32px; }
 .ov-months b { text-align:right; }
+
+.overview .ov-market-entry { min-height: 68px; color: var(--ov-blue); }
+.ov-market-entry h2 { color: var(--ink); }
+.ov-market-entry .ov-digest-icon { background: #e1f6ef; color: #04745c; }

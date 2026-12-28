@@ -1,3 +1,4 @@
+import { useResultMotion } from '../../components/useResultMotion'
 import { ReadMore } from '../../components/Surface'
 import { useCompact } from '../../components/Pocket'
 import { FilterSheet } from '../catalog/FilterSheet'
@@ -40,6 +41,7 @@ export function ResourcesPage() {
         .some(value => value.toLocaleLowerCase().includes(term))))
   }
   const resources = matches(selected)
+  const results = useResultMotion<HTMLDivElement>(resources?.length ? filters.toString() : null)
   const summary = [
     skillId && (skillNames.get(skillId) ?? t('a3.profile.unknownSkill')),
     level && labelFor(LEVEL_LABELS, level, lang),
@@ -80,7 +82,7 @@ export function ResourcesPage() {
   return (
     <>
       <h1>{t('nav.resources')}</h1>
-      <DatasetStatePanels phase={phase} onRetry={reload} />
+      <DatasetStatePanels phase={phase} onRetry={reload} loadingMotion />
       {phase.phase === 'ok' && phase.bundle.manifest.run_status === 'failed' && <p role="alert">{t('market.failedRefusal')}</p>}
       {bundle && bundle.resources.length > 0 && <section className="panel catalog-filters" aria-label={t('nav.resources')}>
         <div className="catalog-filter-row resource-toolbar">
@@ -100,7 +102,7 @@ export function ResourcesPage() {
       {resources && <p className={resources.length ? 'catalog-count' : 'empty-state'} role="status">
         {resources.length ? t('catalog.results', { count: resources.length }) : t(bundle?.resources.length ? 'resources.noMatches' : 'resources.empty')}
       </p>}
-      {resources && resources.length > 0 && <div className="catalog-list">{resources.map(resource => (
+      {resources && resources.length > 0 && <div ref={results} className="catalog-list">{resources.map(resource => (
         <article className="panel catalog-card" key={resource.resource_id}>
           <div className="chip-list">
             <span className="chip">{labelFor(RESOURCE_TYPE_LABELS, resource.resource_type, lang)}</span>

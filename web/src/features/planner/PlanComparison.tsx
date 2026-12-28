@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLanguage } from '../../i18n/LanguageContext'
+import { useResultMotion } from '../../components/useResultMotion'
 import { usePageTitle } from '../../usePageTitle'
 import { totalCredits, type PlannerTerm } from './model'
 import { plannerLabels } from './plannerLabels'
@@ -46,6 +47,7 @@ export function PlanComparison({ plans, activeId, onEdit, preferences, remember 
 
   const slots = comparisonSlots(plans.map(v => v.id), selection[0], selection)
   const selected = slots.slice(0, count ?? (wide ? 3 : 2))
+  const results = useResultMotion<HTMLTableSectionElement>(JSON.stringify([selected, different]))
   const columns = selected.map(id => summarize(plans.find(v => v.id === id)!))
   const { rows, categories, counts } = compareSchedules(columns)
   const visible = (code: string) => !different || categories.get(code) !== 'same'
@@ -141,7 +143,7 @@ export function PlanComparison({ plans, activeId, onEdit, preferences, remember 
               })}
             </tr>)}
           </tbody>
-          <tbody className="pc-terms">
+          <tbody ref={results} className="pc-terms">
             {shown.map(({ key, term, cells }) => <tr key={key} data-term={key}>
               <th scope="row" tabIndex={-1}>{termName(term)}</th>
               {cells.map((cell, i) => <td key={columns[i].id}>

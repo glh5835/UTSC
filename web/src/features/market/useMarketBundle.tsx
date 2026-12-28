@@ -26,6 +26,7 @@ export interface DatasetResult {
 export function useMarketBundle(url?: string): DatasetResult {
   const { config, validator } = useDataVersion()
   const targetUrl = url ?? config.marketBundlePath
+  const [startedUrl, setStartedUrl] = useState(targetUrl)
   const [phase, setPhase] = useState<LoadPhase>({ phase: 'loading' })
   const [stale, setStale] = useState<DatasetResult['stale']>(null)
   const [retryNonce, setRetryNonce] = useState(0)
@@ -33,6 +34,7 @@ export function useMarketBundle(url?: string): DatasetResult {
 
   useEffect(() => {
     const request = ++requestRef.current
+    setStartedUrl(targetUrl)
     setPhase({ phase: 'loading' })
     setStale(null)
     let cancelled = false
@@ -65,16 +67,20 @@ export function useMarketBundle(url?: string): DatasetResult {
     }
   }, [targetUrl, retryNonce, validator, config.mode, config.datasetVersion])
 
-  return { phase, stale, reload: () => setRetryNonce((n) => n + 1) }
+  return { phase: startedUrl === targetUrl ? phase : { phase: 'loading' }, stale: startedUrl === targetUrl ? stale : null, reload: () => setRetryNonce((n) => n + 1) }
 }
 
 /** Loading / fetch-error / rejected panel shared by both market pages. */
-export function DatasetStatePanels({ phase, onRetry }: { phase: LoadPhase; onRetry: () => void }) {
+export function DatasetStatePanels({ phase, onRetry, loadingMotion = false }: {
+  phase: LoadPhase
+  onRetry: () => void
+  loadingMotion?: boolean
+}) {
   const { t } = useLanguage()
   switch (phase.phase) {
     case 'loading':
       return (
-        <p className="state state-loading" role="status" aria-live="polite">
+        <p className={loadingMotion ? 'state state-loading catalog-loading' : 'state state-loading'} role="status" aria-live="polite">
           {t('market.loading')}
         </p>
       )
