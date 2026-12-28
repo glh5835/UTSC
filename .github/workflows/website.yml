@@ -18,6 +18,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - run: npm run build:weekly-edge
       - run: npm run build:development
       - run: npm run build
       - run: npm run test:deployment

@@ -1,0 +1,10 @@
+import { createServiceRpc, createWeeklyUnsubscribe } from '../_shared/weekly-http.ts'
+declare const Deno: { env: { get(name:string):string|undefined }; serve(handler:(r:Request)=>Promise<Response>):void }
+Deno.serve(async req=>{
+  try{
+    const origin=Deno.env.get('UTSC_WEEKLY_SUPABASE_ORIGIN')??''
+    if(origin!==Deno.env.get('SUPABASE_URL'))return new Response('Unavailable',{status:503})
+    const rpc=createServiceRpc(origin,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')??'',(url,init)=>fetch(url,init))
+    return await createWeeklyUnsubscribe(rpc)(req)
+  }catch{return new Response('Unavailable',{status:503,headers:{'cache-control':'no-store'}})}
+})

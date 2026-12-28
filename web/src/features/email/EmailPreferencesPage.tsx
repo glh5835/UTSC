@@ -40,12 +40,14 @@ export function EmailPreferencesPage({ children }: { children?: ReactNode }) {
   </>
 }
 
-export function EmailControls({ value, onChange }: { value: Preferences; onChange: (change: Change) => void }) {
+export function EmailControls({ value, onChange, disabled = false, preventEnable = false, fixedLanguage = false }: {
+  value: Preferences; onChange: (change: Change) => void; disabled?: boolean; preventEnable?: boolean; fixedLanguage?: boolean
+}) {
   const { t } = useLanguage()
   return <>
     <div className="email-row">
       <strong id="weekly-switch">{t('email.subscribe')}</strong>
-      <button type="button" id="weekly-enabled" role="switch" aria-checked={value.enabled} aria-labelledby="weekly-switch"
+      <button type="button" id="weekly-enabled" role="switch" aria-checked={value.enabled} aria-labelledby="weekly-switch" disabled={disabled || (!value.enabled && preventEnable)}
         onClick={() => onChange({ enabled: !value.enabled })}>
         {t(value.enabled ? 'email.on' : 'email.off')}
         <span aria-hidden="true" />
@@ -53,8 +55,8 @@ export function EmailControls({ value, onChange }: { value: Preferences; onChang
     </div>
     <label className="email-row">
       <strong>{t('email.language')}</strong>
-      <select id="weekly-language" value={value.language} onChange={event => onChange({ language: event.target.value as Preferences['language'] })}>
-        <option value="site">{t('email.siteLanguage')}</option>
+      <select id="weekly-language" disabled={disabled} value={value.language} onChange={event => onChange({ language: event.target.value as Preferences['language'] })}>
+        {!fixedLanguage && <option value="site">{t('email.siteLanguage')}</option>}
         <option value="en" lang="en">English</option>
         <option value="zh" lang="zh-CN">中文</option>
         <option value="fr" lang="fr">Français</option>
