@@ -1,3 +1,4 @@
+import { OfficialTrends } from './OfficialTrendsChart'
 import { useResultMotion } from '../../components/useResultMotion'
 import { useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { useLocation, useNavigationType, useSearchParams } from 'react-router-dom'
@@ -34,7 +35,7 @@ type ReportProps = {
 
 export function MarketReport({ bundle, overview, filter, view, params, drawing }: ReportProps) {
   const { t } = useLanguage()
-  if (view === 'official') return <OfficialMarket trends standalone />
+  if (view === 'official') return <OfficialTrends />
   const noMatches = !overview.stats.f && <p className="empty-state" role="status">{t('market.noMatchingJobs')}</p>
   // The directory intentionally includes other roles under the same non-role filters.
   if (isComparisonView(view)) return <>
@@ -205,7 +206,7 @@ export function MarketPage() {
         <p>{t('market.failedRefusal')}</p>
       </section>
     )}
-    {view === 'official' ? <div className="market-report"><OfficialMarket trends standalone /></div> : bundle && overview && <>
+    {view === 'official' ? <div className="market-report"><OfficialTrends /> </div> : bundle && overview && <>
       {comparing && <>
         <div className="market-comparison-intro">
           <p className="lead">{t('compare.intro')}</p>
