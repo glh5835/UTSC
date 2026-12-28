@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { homeActions, homeMarket, homeOccupations, nextHomeOpportunity, validatedOfficialChange, type HomeQuarter } from '../src/features/overview/desktopHomeData'
+import { homeActions, homeMarket, homeOccupations, nextHomeOpportunities, validatedOfficialChange, type HomeQuarter } from '../src/features/overview/desktopHomeData'
 import type { Opportunity,UtscBundle } from '../src/data/types'
 
 const fixture = (path: string): UtscBundle => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'))
@@ -51,6 +51,18 @@ describe('desktop homepage evidence', () => {
     expect(homeActions(null, '', '2', '21211', false, now).courses).toEqual([])
   })
 
+  it('identifies mutually exclusive first-year Statistics choices and offers reviewed senior electives', () => {
+    const first = homeActions(null, 'statistics', '1', '21211', false, now).courses
+    expect(first.find(c=>c.id==='CSCA08H3')).toMatchObject({role:'choose',alternatives:['CSCA20H3']})
+    expect(first.find(c=>c.id==='CSCA20H3')).toMatchObject({role:'choose',alternatives:['CSCA08H3']})
+    for (const [major,prefix] of [['statistics','STAD'],['computer_science','CSCD']]) {
+      const courses = homeActions(null,major,'4','21211',false,now).courses
+      expect(courses).toHaveLength(3)
+      expect(courses.every(c=>c.id.startsWith(prefix)&&c.role==='elective'&&c.openElective&&c.title&&c.officialUrl.startsWith('https://utsc.calendar.utoronto.ca/'))).toBe(true)
+      expect(courses.some(c=>c.id==='STAD29H3')).toBe(false)
+    }
+  })
+
   it('keeps course evidence and whole-site sample distinct; no silent cross-bundle fallback when supplied null', () => {
     const bundle = sample()
     const course = homeActions(null, 'statistics', '2', '21211', false, now).courses[0]
@@ -60,13 +72,16 @@ describe('desktop homepage evidence', () => {
       verified_at: '2026-12-25T00:00:00Z', prerequisite_note: null,
     }]
     const actions = homeActions(bundle, 'statistics', '2', '21211', true, now)
-    expect(actions.skillBasis).toBe('course-candidates')
-    expect(actions.skills[0]).toMatchObject({ id: bundle.skills[0].skill_id, n: 1, rate: null, d: 1 })
+    expect(actions.skillBasis).toBe('mixed')
+    expect(actions.skills).toHaveLength(3)
+    expect(new Set(actions.skills.map(s=>s.id)).size).toBe(3)
+    expect(actions.skills.slice(1).every(s=>s.basis==='site-sample'&&s.d===actions.skillSampleD)).toBe(true)
+    expect(actions.skills[0]).toMatchObject({ id: bundle.skills[0].skill_id, n: 1, rate: null, d: 1, basis: 'course-candidates' })
     const fallback = homeActions(bundle, 'statistics', '2', '21211', true, now, { courses: null })
     expect(fallback.skillBasis).not.toBe('course-candidates')
     expect(fallback.skills.every(s => s.d === fallback.skillSampleD)).toBeTruthy()
     const noData = homeActions({ ...bundle, manifest: { ...bundle.manifest, run_status: 'failed' } }, 'statistics', '2','21211',false,now)
-    expect(noData).toMatchObject({ skills: [], resourceCount: null, opportunity: null })
+    expect(noData).toMatchObject({ skills: [], resourceCount: null, opportunities: [] })
   })
 
   it('does not surface closed, date-unknown, unreviewed or changed opportunities as next event', () => {
@@ -83,16 +98,44 @@ describe('desktop homepage evidence', () => {
       source_updated_at:null, content_revision:1,change_pending:false,
     }
     bundle.opportunities = [valid]
-    expect(nextHomeOpportunity(bundle,now)).toEqual(valid)
-    expect(nextHomeOpportunity(bundle,now,{test_event:'auto_candidate'})).toBeNull()
-    expect(nextHomeOpportunity(bundle,now,{test_event:'human_approved'})).toEqual(valid)
+    expect(nextHomeOpportunities(bundle,now)).toEqual([valid])
+    expect(nextHomeOpportunities(bundle,now,{test_event:'auto_candidate'})).toEqual([])
+    expect(nextHomeOpportunities(bundle,now,{test_event:'human_approved'})).toEqual([valid])
     for (const patch of [
-      { deadline_date:'2026-12-26' }, { deadline_precision:'unknown' as const }, { review_status:'pending' },
-      { start_date:'2026-12-26' }, { change_pending:true }, { registration_url:null },
+      { deadline_date:'2026-12-26' }, { review_status:'pending' },
+      { start_date:'2026-12-26',end_date:'2026-12-26' }, {start_precision:'unknown' as const}, { change_pending:true },
       { deadline_precision:'datetime' as const, deadline_at:null },
     ]) {
       bundle.opportunities = [{ ...valid,...patch }]
-      expect(nextHomeOpportunity(bundle,now)).toBeNull()
+      expect(nextHomeOpportunities(bundle,now)).toEqual([])
     }
+    // ACE-style: no registration link; QIS-style: no deadline. Both
+    // retain original source evidence and rank purely by chronological start.
+    const noRegistration = {...valid,opportunity_id:'ace',registration_url:null,start_date:'2027-01-09',end_date:'2027-01-09',deadline_date:'2027-01-04'}
+    const noDeadline = {...valid,opportunity_id:'qis',start_date:'2027-01-15',end_date:'2027-01-30',deadline_precision:'unknown' as const,deadline_date:null}
+    const far = {...valid,opportunity_id:'later',start_date:'2027-03-05',end_date:'2027-03-05',deadline_date:'2027-03-01'}
+    bundle.opportunities=[far,noDeadline,noRegistration,valid]
+    expect(nextHomeOpportunities(bundle,now).map(o=>o.opportunity_id)).toEqual(['test_event','ace','qis'])
+    bundle.opportunities=[far,noDeadline,noRegistration]
+    expect(nextHomeOpportunities(bundle,now).map(o=>o.opportunity_id)).toEqual(['ace','qis','later'])
+    bundle.opportunities=[{...valid,start_date:'2026-12-20',end_date:null,end_precision:'unknown'}]
+    expect(nextHomeOpportunities(bundle,now)).toEqual([])
+    bundle.opportunities=[{...valid,start_date:'2026-12-20',end_date:'2027-01-03'}]
+    expect(nextHomeOpportunities(bundle,now)).toHaveLength(1)
+    bundle.opportunities=[{...valid,deadline_date:'2026-12-27'}]
+    expect(nextHomeOpportunities(bundle,now)).toHaveLength(1)
+    bundle.opportunities=[{...valid,deadline_precision:'datetime',deadline_at:'2026-12-27T19:00:00Z'}]
+    expect(nextHomeOpportunities(bundle,now)).toEqual([])
+    bundle.opportunities=[{...valid,source_url:'javascript:alert(1)'}]
+    expect(nextHomeOpportunities(bundle,now)).toEqual([])
+    bundle.opportunities=[{...valid,start_date:'2027-02-30'}]
+    expect(nextHomeOpportunities(bundle,now)).toEqual([])
+    // Same source post gives only the earliest eligible session on the compact homepage.
+    bundle.opportunities=[
+      {...valid,opportunity_id:'club_session_b',source_post_id:'series',start_date:'2027-01-04',end_date:'2027-01-04'},
+      {...valid,opportunity_id:'club_session_a',source_post_id:'series'},
+      noRegistration,noDeadline,
+    ]
+    expect(nextHomeOpportunities(bundle,now).map(o=>o.opportunity_id)).toEqual(['club_session_a','ace','qis'])
   })
 })
