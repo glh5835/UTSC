@@ -4,7 +4,7 @@ import {
   getQuarterlyTrend,
   getOccupations,
   isLowQuality,
-} from './officialTrends'
+} from '../src/features/market/officialTrends'
 
 describe('Official market trends', () => {
   it('calculates growth for Canadian data scientists', () => {
@@ -40,7 +40,7 @@ describe('Official market trends', () => {
   })
 
   it('identifies low-quality observations', () => {
-    expect(isLowQuality('D')).toBe(true)
+    expect(isLowQuality('D')).toBe(false)
     expect(isLowQuality('E')).toBe(true)
     expect(isLowQuality('A')).toBe(false)
     expect(isLowQuality('B')).toBe(false)

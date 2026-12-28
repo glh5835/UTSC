@@ -40,7 +40,7 @@ export function getTorontoData(noc: string) {
 }
 
 export function isLowQuality(quality: string) {
-  return quality === 'D' || quality === 'E'
+  return quality === 'E'
 }
 
 export function getQuarterlyTrend(noc: string, region: Region) {
@@ -140,5 +140,128 @@ export function getTrendSummary(
     previousAverage,
     changePercent,
     reason: null,
+  }
+}
+// Build a shared quarterly timeline for selected occupations.
+export function getComparisonTrends(
+  nocCodes: string[],
+  region: Region
+) {
+  const selected = [...new Set(nocCodes)]
+
+  const series = selected.map(noc => ({
+    noc,
+    occupation: getOccupation(noc),
+    quarters: getQuarterlyTrend(noc, region),
+    summary: getTrendSummary(noc, region),
+  }))
+
+  const availableQuarters = series.flatMap(
+    item => item.quarters.map(q => q.quarter)
+  )
+
+  const latest = availableQuarters.sort().at(-1)
+  const quarters: string[] = []
+
+  if (latest) {
+    for (
+      let i = quarterIndex(trendDisplayFrom);
+      i <= quarterIndex(latest);
+      i++
+    ) {
+      quarters.push(
+        `${Math.floor(i / 4)}-Q${i % 4 + 1}`
+      )
+    }
+  }
+
+  return {
+    quarters,
+    series: series.map(item => {
+      const points = new Map(
+        item.quarters.map(q => [q.quarter, q])
+      )
+
+      const baseline = points.get(trendDisplayFrom)
+
+      const baselineValue =
+        baseline &&
+        baseline.vacancies !== null &&
+        baseline.vacancies > 0
+          ? baseline.vacancies
+          : null
+
+      const baselineLowQuality = baseline?.lowQuality ?? false
+
+      return {
+        ...item,
+        baselineValue,
+        baselineLowQuality,
+        points: quarters.map(quarter => {
+          const point = points.get(quarter)
+          const vacancies = point?.vacancies ?? null
+
+          return {
+            quarter,
+            vacancies,
+            relativeGrowth:
+              baselineValue !== null &&
+              vacancies !== null
+                ? ((vacancies - baselineValue) /
+                    baselineValue) * 100
+                : null,
+            quality: point?.quality ?? null,
+            lowQuality: point?.lowQuality ?? false,
+          }
+        }),
+      }
+    }),
+  }
+}
+
+// Generate highlights for the selected occupations.
+export function getTrendHighlights(
+  nocCodes: string[],
+  region: Region
+) {
+  const rows = [...new Set(nocCodes)].map(noc => ({
+    noc,
+    occupation: getOccupation(noc),
+    summary: getTrendSummary(noc, region),
+    toronto: getTorontoData(noc),
+  }))
+
+  const comparable = rows.filter(
+    row => row.summary.comparable
+  )
+
+  const mostVacancies = [...comparable]
+    .filter(row => row.summary.recentAverage !== null)
+    .sort(
+      (a, b) =>
+        b.summary.recentAverage! -
+        a.summary.recentAverage!
+    )[0] ?? null
+
+  const fastestGrowth = [...comparable]
+    .filter(row => row.summary.changePercent !== null)
+    .sort(
+      (a, b) =>
+        b.summary.changePercent! -
+        a.summary.changePercent!
+    )[0] ?? null
+
+  const highestMedianWage = [...rows]
+    .filter(row => row.toronto?.hourly_wage_median != null)
+    .sort(
+      (a, b) =>
+        b.toronto!.hourly_wage_median! -
+        a.toronto!.hourly_wage_median!
+    )[0] ?? null
+
+  return {
+    mostVacancies,
+    fastestGrowth,
+    highestMedianWage,
   }
 }

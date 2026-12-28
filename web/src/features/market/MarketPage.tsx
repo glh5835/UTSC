@@ -1,5 +1,5 @@
 import { OfficialMarket } from './OfficialMarket'
-import { OfficialTrends } from './OfficialTrends'
+import { OfficialTrends } from './OfficialTrendsChart'
 import { SkillCombinations } from './TrendsPage'
 import { marketDay, viewFilter, explicitRange } from './marketHistory'
 import { useMemo, useState } from 'react'
