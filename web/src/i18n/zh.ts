@@ -462,6 +462,8 @@ const zh: Dictionary = {
   'compare.pickHeading': '选择要比较的角色',
   'compare.pickNote': '选择两个或更多角色。比较沿用下方共享的地区／阶段／日期筛选。',
   'compare.pickMore': '请至少选择两个角色再进行比较。',
+  'compare.techTab': '专业技能对比',
+  'compare.softTab': '软技能对比',
   'compare.techHeading': '各角色技术技能提及率',
   'compare.softHeading': '各角色软技能提及率',
   'compare.smallSampleNote': "至少一个岗位方向的可分析描述少于 {threshold} 份。",

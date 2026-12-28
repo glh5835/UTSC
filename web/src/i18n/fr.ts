@@ -417,6 +417,8 @@ const fr: Dictionary = {
   "compare.pickHeading": "Métiers à comparer",
   "compare.pickNote": "Choisissez au moins deux métiers. Les filtres sont communs aux métiers sélectionnés.",
   "compare.pickMore": "Sélectionnez au moins deux métiers.",
+  "compare.techTab": "Comparatif technique",
+  "compare.softTab": "Comparatif relationnel",
   "compare.techHeading": "Taux de mention des compétences techniques par métier",
   "compare.softHeading": "Taux de mention des compétences relationnelles par métier",
   "compare.smallSampleNote": "Au moins un métier compte moins de {threshold} descriptions analysables.",
