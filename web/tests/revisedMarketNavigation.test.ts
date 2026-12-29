@@ -141,6 +141,19 @@ describe('revised market navigation', () => {
     expect(html).not.toContain('view=monthly')
   })
 
+  it.each(['en', 'zh', 'fr'] as const)('distinguishes comparison controls from skill navigation in %s', lang => {
+    mock.lang = lang
+    mock.load.mockReturnValue({ phase: { phase: 'ok', bundle }, stale: null, reload: vi.fn() })
+    const html = renderPage('/market?view=compare&dates=all')
+    const dict = dictionaries[lang]
+    expect(html).toContain('aria-label="' + dict['overview.tech'] + '"')
+    expect(html).toContain('aria-label="' + dict['overview.soft'] + '"')
+    expect(html).toContain('aria-pressed="true">' + dict['compare.techTab'] + '</button>')
+    expect(html).toContain('aria-pressed="false">' + dict['compare.softTab'] + '</button>')
+    expect(dict['compare.techTab']).not.toBe(dict['overview.tech'])
+    expect(dict['compare.softTab']).not.toBe(dict['overview.soft'])
+  })
+
   it('mounts real market role and skill reports and never mounts removed reports', () => {
     mock.lang = 'en'
     mock.load.mockReturnValue({ phase: { phase: 'ok', bundle }, stale: null, reload: vi.fn() })

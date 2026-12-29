@@ -463,6 +463,8 @@ const en = {
   'compare.pickHeading': 'Roles to compare',
   'compare.pickNote': 'Select two or more roles. The comparison keeps the shared region/stage/date filter below.',
   'compare.pickMore': 'Select at least two roles to compare.',
+  'compare.techTab': 'Compare technical skills',
+  'compare.softTab': 'Compare soft skills',
   'compare.techHeading': 'Technical skill mention rates by role',
   'compare.softHeading': 'Soft skill mention rates by role',
   'compare.smallSampleNote': "Varies by role; fewer than {threshold} analyzable descriptions for at least one role.",

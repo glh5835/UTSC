@@ -4,7 +4,7 @@ import type { OpportunityReviewDecision } from '../../data/sources'
 import { computeMarketStats, type MarketStats } from '../market/stats'
 import { EMPTY_FILTER } from '../market/criteria'
 import { marketDay, viewFilter } from '../market/marketHistory'
-import { EMPTY_OPPORTUNITY_FILTER, filterOpportunities, localDay, opportunityState } from '../opportunities/criteria'
+import { groupSessions, localDay, opportunityState } from '../opportunities/criteria'
 import { COURSE_BY_ID } from '../planner/courseMap'
 import { PROGRAM_MAPS, programRoles, type CourseRole } from '../planner/programMaps'
 import { sourceLink } from './model'
@@ -97,6 +97,8 @@ interface HomeCourse {
   title: string
   officialUrl: string
   role: CourseRole
+  alternatives: string[]
+  openElective: boolean
 }
 interface HomeSkill {
   id: string
@@ -105,6 +107,7 @@ interface HomeSkill {
   rate: number | null
   d: number
   resourceCount: number
+  basis: 'course-candidates' | 'site-sample'
 }
 interface HomeSources {
   courses?: UtscBundle | null
@@ -119,8 +122,8 @@ export interface HomeActions {
   programName: string | null
   skills: HomeSkill[]
   skillSampleD: number | null
-  skillBasis: 'course-candidates' | 'site-sample' | 'none'
-  opportunity: Opportunity | null
+  skillBasis: 'course-candidates' | 'site-sample' | 'mixed' | 'none'
+  opportunities: Opportunity[]
   resourceCount: number | null
   occupationMajorRelation: 'direct' | 'related' | null
 }
@@ -133,28 +136,50 @@ const roleOrder: Record<CourseRole, number> = { required: 0, choose: 1, elective
 const usable = (bundle: UtscBundle | null | undefined) => bundle && bundle.manifest.run_status !== 'failed' ? bundle : null
 const distinct = <T>(items: readonly T[]): T[] => [...new Set(items)]
 
-/** Only verified, future, approved activities with a known deadline and a
- * registration link are eligible as the homepage's next activity. Never
- * infer whether seats remain available; the organiser is authoritative. */
-export function nextHomeOpportunity(bundle: UtscBundle | null, now: Date, reviews?: Readonly<Record<string, OpportunityReviewDecision>>): Opportunity | null {
-  if (!usable(bundle)) return null
-  const today = localDay(now, 'America/Toronto')
-  const candidates = filterOpportunities(bundle!.opportunities, { ...EMPTY_OPPORTUNITY_FILTER, time: '30' }, now)
-    .filter(item => {
-      if (item.kind !== 'event' || item.review_status !== 'approved' ||
-        (reviews !== undefined && reviews[item.opportunity_id] !== 'human_approved') ||
-        opportunityState(item, now) !== 'open' || !sourceLink(item.registration_url) ||
-        !sourceLink(item.source_url) || item.deadline_precision === 'unknown') return false
-      if (item.deadline_precision === 'datetime' &&
-        (!item.deadline_at || !Number.isFinite(Date.parse(item.deadline_at)) || Date.parse(item.deadline_at) <= now.getTime())) return false
-      if (item.deadline_precision === 'date' && (!item.deadline_date || !item.timezone ||
-        item.deadline_date < localDay(now, item.timezone))) return false
-      if (item.start_precision === 'datetime') return !!item.start_at &&
-        Number.isFinite(Date.parse(item.start_at)) && Date.parse(item.start_at) >= now.getTime()
-      return item.start_precision === 'date' && item.start_date !== null && !!item.timezone &&
-        item.start_date >= localDay(now, item.timezone) && item.start_date >= today
-    })
-  return candidates[0] ?? null
+/** A dated event may remain useful without a published registration deadline or
+ * registration link. Require verified, approved evidence and a safe original
+ * source, and exclude an already-started event if its end is unknown. */
+export function nextHomeOpportunities(bundle: UtscBundle | null, now: Date, reviews?: Readonly<Record<string, OpportunityReviewDecision>>): Opportunity[] {
+  if (!usable(bundle)) return []
+  const dateKey = (item: Opportunity, field: 'start' | 'end' | 'deadline'): number | null => {
+    const precision = item[`${field}_precision`]
+    if (item.timezone) {
+      try { new Intl.DateTimeFormat('en', { timeZone: item.timezone }) } catch { return null }
+    }
+    if (precision === 'datetime') {
+      const at = Date.parse(item[`${field}_at`] ?? '')
+      return Number.isFinite(at) ? at : null
+    }
+    if (precision !== 'date') return null
+    const day = item[`${field}_date`]
+    if (!day || !item.timezone || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null
+    const date = Date.parse(day + 'T00:00:00Z')
+    return Number.isFinite(date) && new Date(date).toISOString().slice(0, 10) === day ? date : null
+  }
+  const candidates = bundle!.opportunities.filter(item => {
+    if (item.kind !== 'event' || item.review_status !== 'approved' ||
+      (reviews !== undefined && reviews[item.opportunity_id] !== 'human_approved') ||
+      opportunityState(item, now) !== 'open' || !sourceLink(item.source_url)) return false
+    // Unknown deadlines do not imply closure, but invalid explicitly dated
+    // metadata must not masquerade as an unknown deadline.
+    if (item.deadline_precision !== 'unknown' && dateKey(item, 'deadline') === null) return false
+    const start = dateKey(item, 'start')
+    if (start === null || (item.end_precision !== 'unknown' && dateKey(item, 'end') === null)) return false
+    const notStarted = item.start_precision === 'date'
+      ? item.start_date! >= localDay(now, item.timezone)
+      : start >= now.getTime()
+    const stillUnderway = item.end_precision === 'date'
+      ? item.end_date! >= localDay(now, item.timezone)
+      : item.end_precision === 'datetime' && dateKey(item, 'end')! > now.getTime()
+    return notStarted || stillUnderway
+  })
+  // Date-only values use their stated calendar day; timestamped starts are
+  // sorted by the Toronto calendar day and then the actual timestamp.
+  const sortDay = (item: Opportunity) => item.start_precision === 'date'
+    ? item.start_date! : localDay(new Date(item.start_at!), 'America/Toronto')
+  const sorted = candidates.sort((a,b) => sortDay(a).localeCompare(sortDay(b)) ||
+    dateKey(a, 'start')! - dateKey(b, 'start')! || a.opportunity_id.localeCompare(b.opportunity_id))
+  return groupSessions(sorted).slice(0, 3).map(sessions => sessions[0])
 }
 
 /** Programme map examples are scoped to the student's selected field and
@@ -170,9 +195,31 @@ export function homeActions(
   const availableCourses = level ? [...roles.entries()]
     .filter(([id]) => id[3] === level && coursesById.has(id))
     .sort(([a, ar], [b, br]) => roleOrder[ar] - roleOrder[br] || a.localeCompare(b)) : []
+  // The major maps intentionally omit open C/D elective pools. The 2026–27
+  // calendar permits C/D CSC electives in Computer Science and C/D STA
+  // electives (except STAC32H3/STAC53H3/STAD29H3) in Statistics. Show
+  // mapped D-level examples, not a claim of required courses or eligibility.
+  // Sources: https://utsc.calendar.utoronto.ca/major-program-computer-science-science-scmaj1688
+  // https://utsc.calendar.utoronto.ca/section/Statistics
+  const openElective = level === 'D' && !availableCourses.length &&
+    (program?.id === 'cs-major' || program?.id === 'stats-major')
+  if (openElective) {
+    const excluded = new Set(['STAC32H3','STAC53H3','STAD29H3'])
+    for (const [id, course] of [...coursesById].sort(([a],[b]) => a.localeCompare(b))) {
+      if (id.startsWith(program!.subject + 'D') && !excluded.has(id) &&
+        !/\b(Topics|Readings|Project|Sandbox)\b/i.test(course.title)) {
+        availableCourses.push([id, 'elective'])
+      }
+    }
+  }
   const courses: HomeCourse[] = availableCourses.slice(0,3).map(([id, role]) => {
     const c = coursesById.get(id)!
-    return { id, title: c.title, officialUrl: 'https://utsc.calendar.utoronto.ca/course/' + id.toLowerCase(), role }
+    const pair = program?.choices.find(group => group.credits === .5 && group.courses.length === 2 && group.courses.includes(id))
+    return {
+      id, title: c.title, officialUrl: 'https://utsc.calendar.utoronto.ca/course/' + id.toLowerCase(), role,
+      alternatives: role === 'choose' && pair ? pair.courses.filter(other => other !== id) : [],
+      openElective,
+    }
   })
   const courseSource = usable(Object.hasOwn(sources, 'courses') ? sources.courses : bundle)
   const pathwaySource = usable(Object.hasOwn(sources, 'pathways') ? sources.pathways : bundle)
@@ -190,23 +237,28 @@ export function homeActions(
       if (skillLabels.has(skill)) courseSkillCounts.set(skill, (courseSkillCounts.get(skill) ?? 0) + 1)
     }
   }
-  let skills: HomeSkill[] = [...courseSkillCounts]
+  const skills: HomeSkill[] = [...courseSkillCounts]
     .sort(([a, an], [b, bn]) => bn - an || resourceCountOf(b) - resourceCountOf(a) || a.localeCompare(b))
     .slice(0, 3)
-    .map(([id, n]) => ({ id, label: skillLabels.get(id)!, n, rate: null, d: eligibleCourseRows.length, resourceCount: resourceCountOf(id) }))
-  let skillBasis: HomeActions['skillBasis'] = skills.length ? 'course-candidates' : 'none'
+    .map(([id, n]) => ({ id, label: skillLabels.get(id)!, n, rate: null, d: eligibleCourseRows.length, resourceCount: resourceCountOf(id), basis: 'course-candidates' as const }))
+  const courseCount = skills.length
   let skillSampleD: number | null = null
-  if (!skills.length && marketSource) {
-    // There is no reviewed crosswalk from the 13 official NOC categories to
-    // the 14 posting-sample role IDs. This fallback is clearly site-wide.
+  if (skills.length < 3 && marketSource) {
+    // No reviewed NOC-to-sample role crosswalk. Fill only the remaining
+    // places with distinct, explicitly labelled site-wide sample skills.
     const stats: MarketStats = computeMarketStats(marketSource, {
       ...EMPTY_FILTER, ...viewFilter(new URLSearchParams(), marketDay(marketSource, demo, now)),
     })
     skillSampleD = stats.d
-    skills = stats.technical.filter(stat => stat.n > 0 && skillLabels.has(stat.skillId)).slice(0, 3)
-      .map(stat => ({ id: stat.skillId, label: skillLabels.get(stat.skillId)!, n: stat.n, rate: stat.rate, d: stats.d, resourceCount: resourceCountOf(stat.skillId) }))
-    if (skills.length) skillBasis = 'site-sample'
+    const known = new Set(skills.map(skill => skill.id))
+    skills.push(...stats.technical.filter(stat => stat.n > 0 && skillLabels.has(stat.skillId) && !known.has(stat.skillId))
+      .slice(0,3-skills.length)
+      .map(stat => ({ id: stat.skillId, label: skillLabels.get(stat.skillId)!, n: stat.n, rate: stat.rate, d: stats.d,
+        resourceCount: resourceCountOf(stat.skillId), basis: 'site-sample' as const })))
   }
+  const skillBasis: HomeActions['skillBasis'] = !skills.length ? 'none'
+    : courseCount === skills.length ? 'course-candidates'
+      : courseCount > 0 ? 'mixed' : 'site-sample'
   const occupation = data.occupations.find(candidate => candidate.noc_2021 === noc)
   const relation = occupation && major
     ? includesMajor(occupation.direct_majors, major) ? 'direct'
@@ -215,8 +267,9 @@ export function homeActions(
   // The opportunity page uses today's real date even for demo packages.
   // Never reinterpret a historical demo event as currently upcoming.
   return {
-    courses, programId: program?.id ?? null, programUrl: program?.url ?? null, programName: program?.name ?? null,
-    skills, skillSampleD, skillBasis, opportunity: nextHomeOpportunity(opportunitySource, now, sources.opportunityReviews),
+    courses, programId: program?.id ?? null, programUrl: openElective && program?.id === 'cs-major'
+      ? 'https://utsc.calendar.utoronto.ca/major-program-computer-science-science-scmaj1688' : program?.url ?? null, programName: program?.name ?? null,
+    skills, skillSampleD, skillBasis, opportunities: nextHomeOpportunities(opportunitySource, now, sources.opportunityReviews),
     resourceCount: pathwaySource?.resources.length ?? null, occupationMajorRelation: relation,
   }
 }
