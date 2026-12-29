@@ -121,7 +121,7 @@ const fr: Dictionary = {
   "my.accountDetail": "Gérez la connexion et l’accès à votre compte.",
   "my.emailDetail": "Essayez les réglages de l’abonnement et de la langue de l’infolettre.",
   "email.content": "Métiers, compétences et ressources chaque semaine.",
-  "email.preview": "Simulation locale sans envoi de courriels ni modification d’abonnement réel.",
+  "email.preview": "La prévisualisation n’envoie aucun courriel. L’abonnement de votre compte vérifié est géré séparément sur le serveur.",
   "email.subscribe": "Abonnement",
   "email.on": "Activé",
   "email.off": "Désactivé",

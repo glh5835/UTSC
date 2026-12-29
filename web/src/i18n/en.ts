@@ -125,7 +125,7 @@ const en = {
   "my.accountDetail": "Manage sign-in and account access.",
   "my.emailDetail": "Preview your weekly subscription and email language settings.",
   "email.content": "Career paths, skills and learning resources each week.",
-  "email.preview": "Local preview. No emails will be sent or live subscriptions changed.",
+  "email.preview": "Weekly email previews never send mail. Your verified account subscription is managed separately on the server.",
   "email.subscribe": "Weekly subscription",
   "email.on": "On",
   "email.off": "Off",

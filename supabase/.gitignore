@@ -6,3 +6,6 @@
 .env.keys
 .env.local
 .env.*.local
+
+# Derived from checked-in shared website renderer; build before deploying.
+functions/_shared/weekly-render.generated.mjs

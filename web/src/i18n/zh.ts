@@ -126,7 +126,7 @@ const zh: Dictionary = {
   "my.accountDetail": "管理登录与账号访问。",
   "my.emailDetail": "预览职业周报的订阅开关和邮件语言。",
   "email.content": "每周精选职业方向、技能需求和学习资源。",
-  "email.preview": "本地模拟，不发邮件，不更改真实订阅。",
+  "email.preview": "预览周报不会发送邮件。已验证账号的订阅状态通过服务端单独管理。",
   "email.subscribe": "订阅职业周报",
   "email.on": "已开启",
   "email.off": "已关闭",
