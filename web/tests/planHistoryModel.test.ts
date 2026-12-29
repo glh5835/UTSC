@@ -15,6 +15,10 @@ describe('historical plan preview', () => {
     expect(comparePlans(manual, { ...manual, prefilled: [] }).settingsChanged).toBe(false)
   })
 
+  it('treats a double-degree credit target as a changed setting', () => {
+    expect(comparePlans(plan, { ...plan, creditTarget: 25 }).settingsChanged).toBe(true)
+  })
+
   it('compares old to target with explicit additions, removals, moves and completion changes', () => {
     const target: PlannerState = { ...plan, completed: ['MATA22H3'], terms: { '3-fall': ['MATB41H3', 'CSCA08H3'] } }
     expect(comparePlans(plan, target)).toEqual({

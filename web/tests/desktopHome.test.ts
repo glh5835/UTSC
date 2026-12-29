@@ -76,6 +76,7 @@ describe('desktop homepage boundary and real-source display',()=>{
     expect(css).toContain('animation:result-enter 190ms ease-out')
     expect(css).toContain('grid-template-columns:repeat(3,minmax(0,1fr))')
     expect(css).toContain('@media (max-width:1050px)')
+    expect(css).toContain('.dh-action:nth-child(3) { grid-column:3; margin-top:-112px; }')
     expect(css).not.toContain('.dh-action-grid .dh-action:last-child')
     expect(file('features/overview/DesktopHome.tsx')).toContain('setParams(next,{replace:true})')
     expect(file('features/overview/DesktopHome.tsx')).toContain('marketReturnFocus.remember')

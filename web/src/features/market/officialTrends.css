@@ -492,12 +492,10 @@
   }
 }
 
-@media (prefers-color-scheme: dark) {
-  .ot-dashboard {
-    --ot-point-bg: #1e293b;
-    --ot-accent: #3b82f6;
-    --ot-blue-soft: rgba(59, 130, 246, 0.12);
-  }
+:root[data-theme=night] .ot-dashboard .ot-buttons button[aria-pressed="true"],
+:root[data-theme=night] .ot-dashboard .ot-menu > button {
+  background: var(--night-action);
+  border-color: var(--night-action);
 }
 /* Occupation selection actions */
 

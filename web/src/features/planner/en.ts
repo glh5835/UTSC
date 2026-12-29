@@ -13,7 +13,7 @@ const en = {
   fourYears: '4 years',
   fiveYears: '5 years',
   yearFiveOccupied: 'Move or remove your fifth-year courses before shortening the plan.',
-  templateNote: 'Program templates prefill a sample of required courses. Switching templates keeps the courses you added or moved.',
+  templateNote: 'Program templates add some of the required courses, not the full program. Switching templates keeps the courses you added or moved.',
   sourceHeading: 'Official planning tools',
   calendar: 'UTSC Academic Calendar',
   degreeExplorer: 'Degree Explorer',
@@ -53,7 +53,8 @@ const en = {
   credit: '{credits} credits',
   plannedLabel: 'Planned credits',
   completedLabel: 'Completed credits',
-  creditTarget: 'Example credit target',
+  creditTarget: 'Credits to graduate',
+  creditTargetNote: 'Most degrees need 20 credits. A double degree needs 25.',
   uncatalogued: 'Check courses without catalog details against the calendar.',
   plan: 'Term plan',
   year: 'Year {year}',
@@ -84,7 +85,7 @@ const en = {
   issues: 'Plan checks',
   attention: '{count} to review',
   noIssues: 'The available checks found no scheduling conflicts.',
-  ruleScope: 'Prerequisites, corequisites and exclusions cover UTSC calendar courses except co-op (COP) courses. Conditions that need reading are listed for you to check. Program templates and credit targets are samples. Confirm program requirements in Degree Explorer.',
+  ruleScope: 'Prerequisites, corequisites and exclusions cover UTSC calendar courses except co-op (COP) courses. Conditions that need reading are listed for you to check. Program templates include only some required courses. Confirm program and degree requirements in Degree Explorer.',
   ruleYear: 'Rule set calendar year: {year}.',
   creditNote: 'The totals are planning estimates and may include courses with credit exclusions.',
   manualNote: 'Verify GPA, program status and permission for enrolment against the applicable calendar.',
@@ -117,7 +118,7 @@ const en = {
   exclusion: '{course} · Check the credit exclusion with {related}.',
   order: '{course} · Schedule this course before {related}.',
   'prior-credits': '{course} · Review the requirement of {limit} prior credits ({credits} counted).',
-  'term-credits': '{credits} credits exceed the example term target of {limit}.',
+  'term-credits': '{credits} credits is above the standard load of {limit} per term. More than 3 credits needs approval from the Registrar.',
 } as const
 
 export type PlannerMessages = Record<keyof typeof en, string>
