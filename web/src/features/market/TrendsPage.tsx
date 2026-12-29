@@ -12,7 +12,6 @@ import { serializeFilter } from './filterParams'
 import { FilterPanel } from './FilterPanel'
 import { DatasetStatePanels, useMarketBundle } from './useMarketBundle'
 import { explicitRange, history, marketDay, skillPairs, viewFilter } from './marketHistory'
-import { FiveDayDigest } from './DigestPage'
 import { formatPercent } from './stats'
 
 function label(bundle: UtscBundle, id: string, fallback: string) {
@@ -105,7 +104,6 @@ function MarketHistoryView({ compact = false }: { compact?: boolean }) {
     {bundle && (bundle.manifest.run_status === 'failed' ? <p role="alert">{t('market.failedRefusal')}</p> : <>
       {!compact && <FilterPanel filter={filter} onChange={next => setParams(explicitRange(serializeFilter(next), next), { replace: true })} bundle={bundle} timeline />}
       <MarketTimeline bundle={bundle} filter={filter} compact={compact}/>
-      {compact && <FiveDayDigest bundle={bundle}/>}
     </>)}
   </>
 }

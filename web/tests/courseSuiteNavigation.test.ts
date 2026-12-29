@@ -22,7 +22,7 @@ const makeRouter = (url: string) => createMemoryRouter([{ element: createElement
 const render = (router: ReturnType<typeof makeRouter>) => renderToStaticMarkup(createElement(RouterProvider, { router }))
 
 describe('common course-suite navigation', () => {
-  it.each(['en', 'zh', 'fr'] as const)('uses exactly three localized buttons and a catalog link in %s', lang => {
+  it.each(['en', 'zh', 'fr'] as const)('uses exactly three localized course destinations without a catalog link in %s', lang => {
     locale.current = lang
     const messages = { en, zh, fr }[lang]
     const router = makeRouter('/course-map?program=stats-ml-ds&course=STAB57H3')
@@ -36,12 +36,12 @@ describe('common course-suite navigation', () => {
       expect(href).toContain(label.replaceAll('&', '&amp;'))
       expect(href).toContain(path === '/course-map' ? 'aria-current="page"' : 'href=')
     }
-    expect(html).toMatch(/href="\/courses"/)
+    expect(html).not.toContain('href="/courses"')
     expect(html).toContain('my-space-layout my-space-subpage my-course-suite')
     expect(html).toContain('my-space-back')
     const sidebar = html.match(/<nav class="my-space-nav"[^>]*>.*?<\/nav>/)?.[0]
     expect(sidebar).toContain('aria-current="location"')
-    expect(sidebar).not.toContain('href="/planner"')
+    expect(sidebar).toContain('href="/planner"')
     expect(sidebar).not.toContain('href="/pathways"')
     router.dispose()
   })
@@ -91,7 +91,9 @@ describe('common course-suite navigation', () => {
   it('keeps the global course shortcut unselected while My owns the inner group', () => {
     for (const path of routes) {
       const shortcutRouter = createMemoryRouter([{ path, element: createElement(CourseSuiteNavLink, { shortcut: true }) }], { initialEntries: [path] })
-      expect(render(shortcutRouter)).not.toContain('aria-current=')
+      const link = render(shortcutRouter)
+      expect(link).toContain('href="/planner"')
+      expect(link).not.toContain('aria-current=')
       shortcutRouter.dispose()
     }
   })

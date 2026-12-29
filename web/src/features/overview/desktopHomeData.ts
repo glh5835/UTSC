@@ -4,10 +4,10 @@ import type { OpportunityReviewDecision } from '../../data/sources'
 import { computeMarketStats, type MarketStats } from '../market/stats'
 import { EMPTY_FILTER } from '../market/criteria'
 import { marketDay, viewFilter } from '../market/marketHistory'
-import { groupSessions, localDay, opportunityState } from '../opportunities/criteria'
+import { groupSessions } from '../opportunities/criteria'
+import { reviewedEvents } from '../opportunities/reviewedEvents'
 import { COURSE_BY_ID } from '../planner/courseMap'
 import { PROGRAM_MAPS, programRoles, type CourseRole } from '../planner/programMaps'
-import { sourceLink } from './model'
 
 type Occupation = typeof data.occupations[number]
 export interface HomeQuarter { quarter: string; vacancies: number | null; quality: string | null }
@@ -136,50 +136,8 @@ const roleOrder: Record<CourseRole, number> = { required: 0, choose: 1, elective
 const usable = (bundle: UtscBundle | null | undefined) => bundle && bundle.manifest.run_status !== 'failed' ? bundle : null
 const distinct = <T>(items: readonly T[]): T[] => [...new Set(items)]
 
-/** A dated event may remain useful without a published registration deadline or
- * registration link. Require verified, approved evidence and a safe original
- * source, and exclude an already-started event if its end is unknown. */
 export function nextHomeOpportunities(bundle: UtscBundle | null, now: Date, reviews?: Readonly<Record<string, OpportunityReviewDecision>>): Opportunity[] {
-  if (!usable(bundle)) return []
-  const dateKey = (item: Opportunity, field: 'start' | 'end' | 'deadline'): number | null => {
-    const precision = item[`${field}_precision`]
-    if (item.timezone) {
-      try { new Intl.DateTimeFormat('en', { timeZone: item.timezone }) } catch { return null }
-    }
-    if (precision === 'datetime') {
-      const at = Date.parse(item[`${field}_at`] ?? '')
-      return Number.isFinite(at) ? at : null
-    }
-    if (precision !== 'date') return null
-    const day = item[`${field}_date`]
-    if (!day || !item.timezone || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null
-    const date = Date.parse(day + 'T00:00:00Z')
-    return Number.isFinite(date) && new Date(date).toISOString().slice(0, 10) === day ? date : null
-  }
-  const candidates = bundle!.opportunities.filter(item => {
-    if (item.kind !== 'event' || item.review_status !== 'approved' ||
-      (reviews !== undefined && reviews[item.opportunity_id] !== 'human_approved') ||
-      opportunityState(item, now) !== 'open' || !sourceLink(item.source_url)) return false
-    // Unknown deadlines do not imply closure, but invalid explicitly dated
-    // metadata must not masquerade as an unknown deadline.
-    if (item.deadline_precision !== 'unknown' && dateKey(item, 'deadline') === null) return false
-    const start = dateKey(item, 'start')
-    if (start === null || (item.end_precision !== 'unknown' && dateKey(item, 'end') === null)) return false
-    const notStarted = item.start_precision === 'date'
-      ? item.start_date! >= localDay(now, item.timezone)
-      : start >= now.getTime()
-    const stillUnderway = item.end_precision === 'date'
-      ? item.end_date! >= localDay(now, item.timezone)
-      : item.end_precision === 'datetime' && dateKey(item, 'end')! > now.getTime()
-    return notStarted || stillUnderway
-  })
-  // Date-only values use their stated calendar day; timestamped starts are
-  // sorted by the Toronto calendar day and then the actual timestamp.
-  const sortDay = (item: Opportunity) => item.start_precision === 'date'
-    ? item.start_date! : localDay(new Date(item.start_at!), 'America/Toronto')
-  const sorted = candidates.sort((a,b) => sortDay(a).localeCompare(sortDay(b)) ||
-    dateKey(a, 'start')! - dateKey(b, 'start')! || a.opportunity_id.localeCompare(b.opportunity_id))
-  return groupSessions(sorted).slice(0, 3).map(sessions => sessions[0])
+  return groupSessions(reviewedEvents(bundle, now, reviews)).slice(0, 3).map(sessions => sessions[0])
 }
 
 /** Programme map examples are scoped to the student's selected field and

@@ -7,15 +7,16 @@ import { useAuth } from '../auth/AuthContext'
 import { usePageTitle } from '../usePageTitle'
 import { useLanguage } from '../i18n/LanguageContext'
 
-export function AccountPage({ guestPlan, signedInHere, onPlannerLogin }: {
+export function AccountPage({ guestPlan, signedInHere, onHandoverLogin }: {
   guestPlan: Handover | null
   signedInHere?: string
-  onPlannerLogin: (id: string) => void
+  onHandoverLogin: (id: string) => void
 }) {
   const { t } = useLanguage()
   usePageTitle(t('my.accountSettings'))
   const { phase, signUp, signIn, requestReset, mailState, verifyEmailLink, recovery, setNewPassword, accountDeleted } = useAuth()
   const loc = useLocation()
+  const returning = (guestPlan && loc.state?.fromPlanner) || loc.state?.fromWeekly === true
   const [mode, setMode] = useState<'signIn' | 'signUp' | 'reset'>('signIn')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -41,7 +42,7 @@ export function AccountPage({ guestPlan, signedInHere, onPlannerLogin }: {
           : { kind: 'error', text: t('account.errorGeneric') })
       } else if (mode === 'signUp') {
         const result = await signUp(email.trim(), password)
-        if (guestPlan && loc.state?.fromPlanner && result.signedInUserId) onPlannerLogin(result.signedInUserId)
+        if (returning && result.signedInUserId) onHandoverLogin(result.signedInUserId)
         if (result.outcome === 'confirmation-required') {
           // Registration was accepted by the server, but no session exists:
           // the user must confirm the email first. This is NOT signed-in.
@@ -53,7 +54,7 @@ export function AccountPage({ guestPlan, signedInHere, onPlannerLogin }: {
         // signed-in outcome: AuthProvider switches to the signed-in view.
       } else {
         const result = await signIn(email.trim(), password)
-        if (guestPlan && loc.state?.fromPlanner && result.signedInUserId) onPlannerLogin(result.signedInUserId)
+        if (returning && result.signedInUserId) onHandoverLogin(result.signedInUserId)
         if (result.outcome === 'error') {
           setNotice({ kind: 'error', text: t('account.errorGeneric') })
         }
@@ -65,8 +66,8 @@ export function AccountPage({ guestPlan, signedInHere, onPlannerLogin }: {
     }
   }
 
-  if (loc.state?.fromEmail === true && phase.kind === 'signedIn' && !recovery && !mailState) {
-    return <Navigate to="/me/email" replace />
+  if (loc.state?.fromWeekly === true && phase.kind === 'signedIn' && phase.user.id === signedInHere && !recovery && !mailState) {
+    return <Navigate to="/weekly" replace state={{ fromWeekly: true }} />
   }
   if (loc.state?.fromPlanner && guestPlan && phase.kind === 'signedIn' && phase.user.id === signedInHere && !recovery && !mailState) {
     return <Navigate to="/planner" replace state={{

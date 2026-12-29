@@ -2,7 +2,7 @@ import type { Opportunity } from '../../data/types'
 
 export const REVIEW_AFTER_DAYS = 30
 export const TYPE_GROUPS = ['competition', 'talk', 'networking', 'social', 'recruitment', 'volunteering', 'research', 'other'] as const
-const TOPIC_IDS = ['data_ai', 'software', 'finance', 'business', 'arts_culture', 'community', 'other'] as const
+export const TOPIC_IDS = ['data_ai', 'software', 'finance', 'business', 'arts_culture', 'community', 'other'] as const
 export type OpportunityState = 'open' | 'registration_closed' | 'ended' | 'needs_review' | 'date_unknown'
 export interface OpportunityFilter {
   q: string
@@ -58,7 +58,7 @@ export function opportunityState(item: Opportunity, now = new Date()): Opportuni
   return item.start_precision === 'unknown' ? 'date_unknown' : 'open'
 }
 
-function typeGroup(type: string): string {
+export function typeGroup(type: string): string {
   return type === 'workshop' ? 'talk' : type
 }
 
@@ -80,6 +80,11 @@ function intersects(selected: readonly string[], values: readonly string[]): boo
 
 function matchesType(item: Opportunity, selected: readonly string[]): boolean {
   return selected.length === 0 || item.activity_type_ids.some(type => selected.includes(typeGroup(type)))
+}
+
+/** Apply canonical tags to a single session, before combining related sessions. */
+export function matchesOpportunityTags(item: Opportunity, types: readonly string[], topics: readonly string[]): boolean {
+  return matchesType(item, types) && intersects(topics, item.topic_ids)
 }
 
 function calendarDate(item: Opportunity, field: 'start' | 'end' | 'deadline') {
@@ -156,7 +161,7 @@ export function filterOpportunities(
   const topics = filter.topics.filter(knownTopic)
   const formats = filter.formats.filter(knownFormat)
   return matchingScope(items, filter, now, organizerNames)
-    .filter(item => matchesType(item, types) && intersects(topics, item.topic_ids) && intersects(formats, [item.format]))
+    .filter(item => matchesOpportunityTags(item, types, topics) && intersects(formats, [item.format]))
     .sort((a, b) => (a.start_date ?? '9999').localeCompare(b.start_date ?? '9999') || a.opportunity_id.localeCompare(b.opportunity_id))
 }
 

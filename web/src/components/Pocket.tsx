@@ -5,7 +5,6 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react
 import { Link, useLocation } from 'react-router-dom'
 import { useLanguage } from '../i18n/LanguageContext'
 import { useDataVersion } from '../data/DataVersionContext'
-import { weeklyStrings } from '../features/email/weeklyStrings'
 
 const narrow = () => window.matchMedia('(max-width: 820px)')
 function subscribe(update: () => void) {
@@ -30,7 +29,7 @@ const paths = {
   pathways: 'M7 20a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM7 20h10a4 4 0 0 0 0-8H7a4 4 0 0 1 0-8h12m-3-3 3 3-3 3',
   profile: 'M3 5h18v14H3zM6 15q2-3 5 0M10 10a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0M14 10h4m-4 4h3',
   favorites: 'M5 21V5q0-2 2-2h10q2 0 2 2v16l-7-5z',
-  mail: 'M3 5h18v14H3zM3 6l9 7 9-7',
+  calendar: 'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18M8 15l3 3 5-5',
   sample: 'M3 4h18v16H3zM3 10h18m-18 5h18M9 10v10',
   menu: 'M4 6h16M4 12h16M4 18h16',
   globe: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20',
@@ -58,14 +57,14 @@ function Tiles({ pages, close }: { pages: readonly Page[]; close?: () => void })
   return <div className="pocket-tiles">{pages.map(id => {
     const params = new URLSearchParams(search)
     if (id === 'compare' && pathname === '/market') params.set('view', 'compare')
-    const to = id === 'compare' && pathname === '/market' ? '/market?' + params : url(id)
+    const to = id === 'courses' ? '/planner' : id === 'compare' && pathname === '/market' ? '/market?' + params : url(id)
     return <Link key={id} to={to} replace={!!close} onClick={close ? event => closeOverlayLink(event, pathname + search + hash, to, close) : undefined} aria-label={t(`nav.${id}`)}>
       <span><Icon name={id} /></span>{t(`pocket.${id}`)}
     </Link>})}</div>
 }
 
 export function PocketNav({ publicOnly = false, myMenu }: { publicOnly?: boolean; myMenu: ReactNode }) {
-  const { t, lang } = useLanguage()
+  const { t } = useLanguage()
   const { config } = useDataVersion()
   const { pathname, search, hash } = useLocation()
   const [open, setOpen] = useState(false)
@@ -76,18 +75,17 @@ export function PocketNav({ publicOnly = false, myMenu }: { publicOnly?: boolean
   }
   const page = pathname === '/pathways' ? 'pathways' : pages.find(id => url(id) === pathname)
   const trends = pathname === '/trends'
-  const digest = pathname === '/digest'
   const weekly = pathname === '/weekly'
   const courseMap = pathname === '/course-map'
   const planner = pathname === '/planner'
-  const selected = ['/trends','/compare','/digest'].includes(pathname) ? 'market' : page
-  const specialTitle = weekly ? weeklyStrings[lang].pageTitle
-    : trends ? t('nav.trends') : courseMap ? t('course.map') : digest ? t('digest.title') : pathname === '/account' ? t('my.accountSettings')
-    : pathname === '/me/email' ? t('my.email') : 'UTSC Navigator'
+  const selected = ['/trends','/compare'].includes(pathname) ? 'market' : page
+  const specialTitle = weekly ? t('my.weekly')
+    : trends ? t('nav.trends') : courseMap ? t('course.map') : pathname === '/account' ? t('my.accountSettings')
+    : pathname === '/me/email' ? t('my.weekly') : 'UTSC Navigator'
   const close = () => setOpen(false)
   useEffect(() => { setOpen(false) }, [pathname])
   return <>
-    <header className="pocket-top" data-page={page ?? (weekly ? 'weekly' : trends ? 'trends' : courseMap ? 'course-map' : planner ? 'planner' : digest ? 'digest' : pathname === '/account' ? 'account' : pathname === '/me/email' ? 'email' : undefined)}>
+    <header className="pocket-top" data-page={page ?? (weekly ? 'weekly' : trends ? 'trends' : courseMap ? 'course-map' : planner ? 'planner' : pathname === '/account' ? 'account' : pathname === '/me/email' ? 'email' : undefined)}>
       <button aria-label={t('app.primaryNav')} aria-haspopup="dialog" onClick={() => setOpen(true)}><Icon name="menu" /></button>
       <Link to="/">{pathname === '/planner' ? t('plan.title') : page && page !== 'home' ? t(`nav.${page}`) : specialTitle}</Link>
     </header>

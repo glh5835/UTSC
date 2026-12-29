@@ -5,12 +5,12 @@ import { GuestSessionContext, useGuestSessionFactory } from './features/planner/
 import { useAuth } from './auth/AuthContext'
 import { MySpace, MySpaceLayout } from './pages/MySpace'
 import { CourseSuiteLayout } from './features/planner/CourseTabs'
-import { EmailPreferencesPage } from './features/email/EmailPreferencesPage'
-import { AccountPreferences, AccountWeeklyPreview } from './features/email/AccountPreferences'
+import { EventUpdatesPage } from './features/weekly/EventUpdatesPage'
+import { LoginEventUpdates } from './features/weekly/LoginEventUpdates'
+import type { EventFilter } from './features/weekly/eventUpdates'
 import { MyAccountSummary } from './pages/MyAccountSummary'
 import { TrendsPage } from './features/market/TrendsPage'
-import { DigestPage } from './features/market/DigestPage'
-import { Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { useDataVersion } from './data/DataVersionContext'
 import { HomePage } from './pages/Home'
@@ -32,21 +32,27 @@ const AccountPlanner = lazy(() => import('./pages/AccountPlanner').then(m => ({ 
 export default function App() {
   const { config } = useDataVersion()
   const published = config.mode === 'published'
-  const { phase } = useAuth()
+  const { phase, recovery, mailState, accountDeleted } = useAuth()
   const guestSession = useGuestSessionFactory(phase.kind !== 'signedIn' && phase.kind !== 'loading')
   // Authentication remounts all account-bound views. Keep only a guest's
   // explicit handover across that transition, and expire it on leaving login.
   const [guestPlan, setGuestPlan] = useState<Handover | null>(null)
+  const [guestTags, setGuestTags] = useState<EventFilter | null>(null)
   // The account route remounts on SIGNED_IN, before the form's promise resolves.
   // Keep the submitting tab's login receipt above FavoritesProvider, bound to this navigation.
-  const [receipt, setReceipt] = useState<{ key: string; userId: string } | null>(null)
+  const [receipt, setReceipt] = useState<{ key: string; userId: string; tags?: EventFilter | null } | null>(null)
   const location = useLocation()
+  // Offer a visitor's selection only on return from this tab's sign-in page.
+  // Never put tags in URLs or history, or silently replace an account's choices.
+  useEffect(() => {
+    if (location.pathname !== '/account' || !location.state?.fromWeekly ||
+      phase.kind !== 'signedOut' || recovery || mailState === 'verify' || mailState === 'verify-recovery') setGuestTags(null)
+  }, [location, phase.kind, recovery, mailState])
   useEffect(() => {
     if (location.pathname === '/planner' && location.state?.planOwner && location.state.planOwner === receipt?.userId) return
-    if (location.pathname !== '/account' || !location.state?.fromPlanner) {
-      setGuestPlan(null)
-      setReceipt(null)
-    }
+    const signingIn = location.pathname === '/account'
+    if (!signingIn || !location.state?.fromPlanner) setGuestPlan(null)
+    if (!signingIn || !(location.state?.fromPlanner || location.state?.fromWeekly)) setReceipt(null)
   }, [location, receipt])
   return <FavoritesProvider>
     <Layout>
@@ -60,8 +66,13 @@ export default function App() {
           <Route path="/favorites" element={<FavoritesPage />} />
           <Route path="/account" element={<AccountPage guestPlan={guestPlan}
             signedInHere={receipt?.key === location.key ? receipt.userId : undefined}
-            onPlannerLogin={userId => setReceipt({ key: location.key, userId })} />} />
-          <Route path="/me/email" element={<EmailPreferencesPage><AccountPreferences /></EmailPreferencesPage>} />
+            onHandoverLogin={userId => setReceipt({ key: location.key, userId,
+              tags: location.state?.fromWeekly ? guestTags : null })} />} />
+          <Route path="/weekly" element={phase.kind === 'loading' ? <p role="status">…</p> :
+            <EventUpdatesPage userId={phase.kind === 'signedIn' ? phase.user.id : null}
+              guestTags={location.state?.fromWeekly && phase.kind === 'signedIn' &&
+                receipt?.userId === phase.user.id ? receipt.tags : null}
+              onSignIn={phase.kind === 'signedOut' ? setGuestTags : undefined} />} />
           <Route element={<CourseSuiteLayout />}>
             <Route path="/courses" element={<CoursesPage />} />
             <Route path="/pathways" element={<PathwaysPage />} />
@@ -76,14 +87,17 @@ export default function App() {
           </Route>
         </Route>
         <Route path="/trends" element={<TrendsPage />} />
-        <Route path="/digest" element={<DigestPage />} />
-        <Route path="/weekly" element={<AccountWeeklyPreview />} />
+        <Route path="/digest" element={<Navigate replace to="/market" />} />
+        <Route path="/me/email" element={<Navigate replace to="/weekly" />} />
         <Route path="/market" element={<MarketPage />} />
         <Route path="/compare" element={<ComparePage />} />
         <Route path="/resources" element={<ResourcesPage />} />
         <Route path="/opportunities" element={<OpportunitiesPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
+      {phase.kind === 'signedIn' && published && !config.synthetic && config.opportunityReviews &&
+        <LoginEventUpdates key={phase.user.id} userId={phase.user.id}
+          skip={recovery || !!mailState || accountDeleted} />}
     </Layout>
   </FavoritesProvider>
 }
