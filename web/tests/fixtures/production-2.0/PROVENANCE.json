@@ -1,6 +1,6 @@
 {
   "upstream": "wangzhuxirou-svg/Canadian-Early-Career-Data-Analytics-Job-Market",
-  "commit": "bcfec50bcd0b1852560996e13cd4fb15c4effa6f",
+  "commit": "b368a95169febc55520a119abbb6dd7aee1c127c",
   "files": [
     {
       "source": "contracts/schemas/bundle.schema.json",
@@ -10,7 +10,7 @@
     {
       "source": "contracts/schemas/common.schema.json",
       "destination": "schemas/common.schema.json",
-      "sha256": "06b1bf0e082e49ae8c1545fe3c49baade923fa0f5cc1182c8900fda52002a6b0"
+      "sha256": "7592e5f005d62fee27aa5ca50c753ca758bf8530b49db24d7ecb6e1c06948759"
     },
     {
       "source": "contracts/schemas/market-job.schema.json",
