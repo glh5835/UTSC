@@ -284,4 +284,12 @@ describe('planner rules', () => {
       expect(checks).toEqual([])
     }
   })
+
+  it('keeps a double-degree credit target and ignores any other value', () => {
+    expect(PLANNER_RULES.creditTarget).toBe(20)
+    expect(parsePlannerState({ ...plan(), creditTarget: 25 })?.creditTarget).toBe(25)
+    for (const creditTarget of [20, 30, '25', null]) {
+      expect(parsePlannerState({ ...plan(), creditTarget })).not.toHaveProperty('creditTarget')
+    }
+  })
 })

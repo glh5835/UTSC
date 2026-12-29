@@ -9,6 +9,7 @@ it('stores only plan fields that the database accepts', () => {
     .filter(sql => sql.includes('function public.check_and_archive_course_plan_option()')).at(-1)!
   const allowed = /\(p - array\[([^\]]+)\]\)/.exec(latest)![1].split(',').map(key => key.trim().replaceAll("'", ''))
   const plan = parsePlannerState(applyProgram(createPlannerState(), 'cs-specialist', SAMPLE_PROGRAMS['cs-specialist']))!
+  Object.assign(plan, { creditTarget: 25 })
   expect(plan.prefilled?.length).toBeGreaterThan(0)
   for (const key of Object.keys(plan)) expect(allowed).toContain(key)
 })

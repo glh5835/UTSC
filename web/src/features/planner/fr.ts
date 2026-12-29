@@ -15,7 +15,7 @@ const fr: PlannerMessages = {
   fourYears: '4 ans',
   fiveYears: '5 ans',
   yearFiveOccupied: 'Déplacez ou retirez les cours de cinquième année avant de raccourcir le parcours.',
-  templateNote: 'Les modèles ajoutent une partie des cours obligatoires à titre d’exemple. Changer de modèle conserve les cours que vous avez ajoutés ou déplacés.',
+  templateNote: 'Les modèles ajoutent une partie des cours obligatoires, pas le programme complet. Changer de modèle conserve les cours que vous avez ajoutés ou déplacés.',
   sourceHeading: 'Outils officiels de planification',
   calendar: 'Calendrier universitaire UTSC',
   degreeExplorer: 'Degree Explorer',
@@ -55,7 +55,8 @@ const fr: PlannerMessages = {
   credit: '{credits} crédits',
   plannedLabel: 'Crédits prévus',
   completedLabel: 'Crédits obtenus',
-  creditTarget: 'Objectif indicatif de crédits',
+  creditTarget: 'Crédits pour le diplôme',
+  creditTargetNote: 'La plupart des diplômes exigent 20 crédits. Un double diplôme en exige 25.',
   uncatalogued: 'Vérifiez au calendrier les cours dont les détails sont indisponibles.',
   plan: 'Parcours par session',
   year: 'Année {year}',
@@ -86,7 +87,7 @@ const fr: PlannerMessages = {
   issues: 'Vérifications du parcours',
   attention: '{count} à vérifier',
   noIssues: 'Les vérifications disponibles ne signalent aucun conflit de planification.',
-  ruleScope: 'Les préalables, cours associés et exclusions couvrent les cours du calendrier UTSC, sauf les cours coop (COP). Les conditions à lire vous sont signalées. Les modèles de programme et les objectifs de crédits sont des exemples. Vérifiez les exigences du programme dans Degree Explorer.',
+  ruleScope: 'Les préalables, cours associés et exclusions couvrent les cours du calendrier UTSC, sauf les cours coop (COP). Les conditions à lire vous sont signalées. Les modèles de programme ne contiennent qu’une partie des cours obligatoires. Vérifiez les exigences du programme dans Degree Explorer.',
   ruleYear: 'Année universitaire des règles : {year}.',
   creditNote: 'Les totaux sont indicatifs et peuvent inclure des cours dont les crédits s’excluent.',
   manualNote: 'Vérifiez la moyenne cumulative, le statut dans le programme et les autorisations auprès du calendrier applicable.',
@@ -119,7 +120,7 @@ const fr: PlannerMessages = {
   exclusion: '{course} · Vérifiez l’exclusion de crédits avec {related}.',
   order: '{course} · Placez ce cours avant {related}.',
   'prior-credits': '{course} · Vérifiez l’exigence de {limit} crédits préalables ({credits} comptabilisés).',
-  'term-credits': '{credits} crédits dépassent l’objectif indicatif de {limit} par session.',
+  'term-credits': '{credits} crédits dépassent la charge normale de {limit} par session. Au-delà de 3 crédits, il faut l’accord du registraire.',
 }
 
 export default fr

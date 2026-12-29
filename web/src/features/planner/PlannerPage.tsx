@@ -9,7 +9,7 @@ import en, { type PlannerMessages } from './en'
 import fr from './fr'
 import zh from './zh'
 import {
-  BREADTH, BREADTH_CREDITS, PROGRAMS, applyProgram, breadthProgress, buildPlannerCatalog,
+  BREADTH, BREADTH_CREDITS, DOUBLE_DEGREE_CREDITS, PROGRAMS, applyProgram, breadthProgress, buildPlannerCatalog,
   completedCourseCodes, courseCredits, evaluatePlan, importCompletedCourses,
   placeCourse, planTerms, removeCourse, totalCredits,
   type PlannerCourse, type PlannerIssue, type PlannerProgram, type PlannerRuleSet, type PlannerState, type PlannerTerm,
@@ -378,8 +378,20 @@ export function PlannerPage({
           <dl ref={metrics} className="planner-metrics">
             <div><dt>{t('plannedLabel')}</dt><dd>{credits.format(totalCredits([...scheduled.keys()], catalog))}</dd></div>
             <div><dt>{t('completedLabel')}</dt><dd>{credits.format(totalCredits(completed, catalog))}</dd></div>
-            {rules.creditTarget !== undefined && <div><dt>{t('creditTarget')}</dt><dd>{credits.format(rules.creditTarget)}</dd></div>}
+            {rules.creditTarget !== undefined && <div>
+              <dt><label htmlFor="planner-credit-target">{t('creditTarget')}</label></dt>
+              <dd>
+                <select id="planner-credit-target" className="planner-no-print" aria-describedby="planner-credit-target-note"
+                  value={state.creditTarget ?? rules.creditTarget} onChange={event => onChange({
+                    ...state, creditTarget: Number(event.target.value) === DOUBLE_DEGREE_CREDITS ? DOUBLE_DEGREE_CREDITS : undefined,
+                  })}>
+                  {[rules.creditTarget, DOUBLE_DEGREE_CREDITS].map(value => <option key={value} value={value}>{credits.format(value)}</option>)}
+                </select>
+                <span className="planner-print-only">{credits.format(state.creditTarget ?? rules.creditTarget)}</span>
+              </dd>
+            </div>}
           </dl>
+          {rules.creditTarget !== undefined && <p id="planner-credit-target-note" className="planner-help planner-target-note planner-no-print">{t('creditTargetNote')}</p>}
           <section className="planner-breadth" aria-labelledby="planner-breadth-title">
             <h3 id="planner-breadth-title">{t('breadth')} <span>{t('breadthCount', { done: breadthDone, count: breadthTotal })}</span></h3>
             <ul>{BREADTH.map((key, index) => {
