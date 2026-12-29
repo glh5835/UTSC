@@ -244,17 +244,17 @@ describe('revised market navigation', () => {
     expect(css).toContain('.market-sections a[aria-current]')
   })
 
-  it('removes redundant global history links but retains the original deep-link page and header', () => {
+  it('removes redundant global history links and sends the retired page to official trends', () => {
     for (const file of ['components/Layout.tsx','components/PublicLayout.tsx','features/overview/Market.tsx']) {
       const text = readFileSync(new URL('../src/' + file, import.meta.url), 'utf8')
       expect(text).not.toMatch(/to[=:]\s*['\"]\/trends['\"]/)
     }
     const pocket = readFileSync(new URL('../src/components/Pocket.tsx', import.meta.url), 'utf8')
     expect(pocket.match(/const quick = [^\n]+/)?.[0]).not.toContain('trends')
-    expect(pocket).toContain("trends ? t('nav.trends')")
+    expect(pocket).not.toContain('/trends')
     for (const file of ['App.tsx','PublicApp.tsx']) {
       const text = readFileSync(new URL('../src/' + file, import.meta.url), 'utf8')
-      expect(text).toContain('<Route path="/trends" element={<TrendsPage />} />')
+      expect(text).toContain('<Route path="/trends" element={<Navigate replace to="/market?view=official" />} />')
       expect(text).toContain('<Route path="/jobs" element={<LegacyJobsPage />} />')
       expect(text).toContain('<Route path="/compare" element={<ComparePage />} />')
     }

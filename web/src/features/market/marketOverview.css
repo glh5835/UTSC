@@ -13,6 +13,7 @@
   display: flex; align-items: center; justify-content: space-between;
   gap: .5rem 1rem; flex-wrap: wrap;
 }
+.market-explorer > .lead { margin: 0; }
 .market-explorer > h1, .market-report-title h2, .market-report .market-months h2 { margin: 0; }
 .market-explorer > h1 { font-size: clamp(1.4rem, 3.4vw, 1.9rem); letter-spacing: -.03em; }
 .market-official {

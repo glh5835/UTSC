@@ -57,7 +57,6 @@ const en = {
   "pocket.resources": "Learn",
   "pocket.opportunities": "Events",
   "pocket.me": "Me",
-  "pocket.trends": "Trends",
   "pocket.compare": "Compare",
   "pocket.courses": "Courses",
   "pocket.pathways": "Skill combinations & pathways",
@@ -66,7 +65,6 @@ const en = {
   "pocket.sample": "Sample",
   "pocket.more": "All tools",
   "pocket.less": "Show less",
-  "pocket.brand": "Career & Practice Navigator",
   "pocket.search": "Search resources by skill",
   "pocket.quick": "Shortcuts",
   "pocket.explore": "Explore",
@@ -136,15 +134,8 @@ const en = {
   "market.noneMentioned": "No mentions in these descriptions.",
   "market.distributionKey": "Analyzable / total postings",
   "trends.posted": "Postings by month",
-  "trends.scope": "Posting dates in the selected sample. Months without records show a dash.",
-  "trends.topTechnical": "Top technical skills",
-  "trends.topSoft": "Top soft skills",
-  "trends.overall": "Share over the selected period",
-  "trends.more": "Explore historical trends",
-  "trends.coverage": "Source posting range: {from} – {to}",
-  "resources.intro": "Find learning resources by skill and level.",
+  "resources.intro": "Missing a skill? Start learning it here.",
   "public.preview": "SYNTHETIC · Public experience preview",
-  "public.tagline": "Compare data careers and find courses and practice opportunities.",
   "public.loading": "Loading page…",
   "public.home.title": "Explore a direction. Find a skill to learn.",
   "public.home.intro": "Try a simple journey from data career comparisons to courses and learning resources. Browse freely and choose the skills you want to explore.",
@@ -168,8 +159,10 @@ const en = {
   "fav.save": "Save to favorites",
   "fav.remove": "Remove saved item",
 
-  'app.title': 'UTSC Career & Practice Navigator',
-  'app.tagline': 'Compare data career directions, confirm your skills, find courses and club opportunities.',
+  'app.title': "Career Prereq",
+  'app.tagline': "What to learn before the job you want",
+  "opportunities.intro": "Put what you learn into practice at events and competitions.",
+  "footer.about": "Career Prereq is an independent project for UTSC students. It is not an official University of Toronto website.",
   'app.syntheticBanner':
     "Public samples are SYNTHETIC demonstrations, not real job postings, official course availability or real events. Cloud accounts and saving are not connected.",
   'app.integrationBanner': 'INTERNAL D7 integration preview',
@@ -325,8 +318,7 @@ const en = {
   'ph.noFake':
     'This page intentionally has no content: no login, favorites, submissions or results are simulated. The navigation entry exists so the site structure is visible.',
 
-  'market.intro':
-    'Filter the market sample by role, area, career stage and posting date to explore skill mention rates.',
+  'market.intro': "See which roles employers are hiring for and which skills they mention.",
   'market.upstreamNote':
     'Contract schemas are verbatim copies of upstream commit {commit}. Package provenance is recorded under public/contracts/.',
   'market.integrationSchemaNote': 'Candidate contract 1.1.0 uses the pinned schemas from upstream commit {commit}.',

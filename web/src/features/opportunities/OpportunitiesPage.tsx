@@ -18,7 +18,7 @@ import {
 } from './criteria'
 
 export function OpportunitiesPage() {
-  const { lang } = useLanguage()
+  const { lang, t } = useLanguage()
   const text = (en: string, zh: string, fr: string) => ({ en, zh, fr })[lang]
   const title = text('Opportunities', '活动与实践机会', 'Activités et occasions')
   usePageTitle(title)
@@ -51,6 +51,7 @@ export function OpportunitiesPage() {
     <>
       <h1>{title}</h1>
       <DatasetStatePanels phase={catalog.phase} onRetry={catalog.reload} loadingMotion />
+      <p className="lead">{t('opportunities.intro')}</p>
       {bundle?.manifest.run_status === 'failed' ? (
         <p role="alert">{text('This dataset failed validation for use.', '该数据批次不可使用。', 'Ce lot a échoué à la validation.')}</p>
       ) : bundle && (

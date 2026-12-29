@@ -60,6 +60,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
         <ErrorBoundary>{children}</ErrorBoundary>
       </main>
       <footer className="site-footer">
+        <p>{t('footer.about')}</p>
         <p>{t('footer.preview')}</p>
         <p>
           <a href={UPSTREAM_DATA_REPO_URL} target="_blank" rel="noreferrer">

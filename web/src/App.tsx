@@ -9,7 +9,6 @@ import { EventUpdatesPage } from './features/weekly/EventUpdatesPage'
 import { LoginEventUpdates } from './features/weekly/LoginEventUpdates'
 import type { EventFilter } from './features/weekly/eventUpdates'
 import { MyAccountSummary } from './pages/MyAccountSummary'
-import { TrendsPage } from './features/market/TrendsPage'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { useDataVersion } from './data/DataVersionContext'
@@ -86,7 +85,7 @@ export default function App() {
             <Route path="/course-map" element={<Suspense fallback={<p role="status">…</p>}><AccountCourseGuide /></Suspense>} />
           </Route>
         </Route>
-        <Route path="/trends" element={<TrendsPage />} />
+        <Route path="/trends" element={<Navigate replace to="/market?view=official" />} />
         <Route path="/digest" element={<Navigate replace to="/market" />} />
         <Route path="/me/email" element={<Navigate replace to="/weekly" />} />
         <Route path="/market" element={<MarketPage />} />

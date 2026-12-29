@@ -7,6 +7,7 @@
   .desktop-home :is(button,a,select,summary):focus-visible { outline:3px solid rgb(248,210,91); outline-offset:4px; }
   .desktop-home .dh-sr { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
   .desktop-home .dh-kicker { color:rgb(201,217,252); font-size:.82rem; font-weight:700; letter-spacing:.045em; }
+  .dh-hero .dh-tagline { font-size:1.1rem; color:#fff; }
   .desktop-home .dh-hero { color:rgb(255,255,255); background:radial-gradient(ellipse at 84% 2%,rgb(33,107,225) 0%,transparent 42%),linear-gradient(135deg,rgb(17,47,116) 2%,rgb(11,66,176) 67%,rgb(20,71,153) 100%); padding:clamp(28px,3.6vw,48px); }
   /* The three cards climb along the line: each starts higher than the one before and all end together. */
   .dh-hero-inner { position:relative; max-width:1280px; margin:auto; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:auto 1fr; gap:72px clamp(14px,1.5vw,22px); }

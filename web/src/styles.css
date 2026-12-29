@@ -1,7 +1,7 @@
 @import './pocket.css';
 @import './components/pageMotion.css';
 @import './components/controlMotion.css';
-/* UTSC Career & Practice Navigator — A0–A2 website styles.
+/* Career Prereq — A0–A2 website styles.
    System font stack, no webfonts, responsive down to small phones. */
 
 :root {
@@ -179,6 +179,7 @@ h3 {
 .lead {
   font-size: 1rem;
 }
+.site-main > h1 + .lead { margin-top: 0; }
 
 /* Panels, banners, states */
 .panel {

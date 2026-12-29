@@ -177,6 +177,7 @@ export function MarketPage() {
   }
   return <div className="market-explorer" ref={page}>
     <h1>{t('nav.market')}</h1>
+    <p className="lead">{t('market.intro')}</p>
     <MarketNav view={view} params={params} onAgain={() => setPresses(presses + 1)} />
     <div className="market-tools">
       {view !== 'official' && bundle && <FilterPanel filter={comparing ? { ...sharedFilter, roles: selected } : filter} bundle={bundle} implicitRange={usesDefaultRange(params)}
