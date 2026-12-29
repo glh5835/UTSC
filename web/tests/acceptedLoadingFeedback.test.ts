@@ -32,10 +32,10 @@ describe('accepted catalog loading feedback', () => {
   it('retains the accepted reduced-motion guard and original 2.37s animation', () => {
     const css = readFileSync(new URL('../src/components/feedback.css', import.meta.url), 'utf8')
     expect(css).toMatch(/@media \(prefers-reduced-motion: no-preference\) \{\s*\.catalog-loading \{ position: relative; \}/)
-    expect(css).toContain('.digest-frame::after, .catalog-loading::after {')
+    expect(css).toContain('.catalog-loading::after {')
     expect(css).toContain('pointer-events: none')
-    expect(css).toContain('animation: beam-orbit 2.37s linear infinite paused')
-    expect(css).toMatch(/\.digest-frame\[aria-busy=true\]::after, \.catalog-loading::after \{\s*opacity: 1; animation-play-state: running; transition: none;/)
+    expect(css).toContain('animation: beam-orbit 2.37s linear infinite;')
+    expect(css).not.toContain('.digest-frame')
   })
 
   it('retains accepted loading feedback on the unified comparison view only', () => {

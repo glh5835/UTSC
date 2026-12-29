@@ -12,12 +12,12 @@ import { usePageTitle } from '../usePageTitle'
 
 const sections = [
   { path: '/profile', label: 'nav.profile', detail: 'my.profileDetail', icon: 'profile', public: false },
-  { path: '/courses', label: 'nav.courses', detail: 'my.coursesDetail', icon: 'courses', public: true },
   { path: '/planner', label: 'plan.title', detail: 'plan.detail', icon: 'courses', public: true },
+  { path: '/course-map', label: 'course.map', detail: 'my.courseMapDetail', icon: 'courses', public: true },
   { path: '/pathways', label: 'nav.pathways', detail: 'my.pathwaysDetail', icon: 'pathways', public: true },
   { path: '/favorites', label: 'nav.favorites', detail: 'my.favoritesDetail', icon: 'favorites', public: false },
   { path: '/account', label: 'my.accountSettings', detail: 'my.accountDetail', icon: 'me', public: false },
-  { path: '/me/email', label: 'my.email', detail: 'my.emailDetail', icon: 'mail', public: true },
+  { path: '/weekly', label: 'my.weekly', detail: 'my.weeklyDetail', icon: 'calendar', public: true },
 ] as const
 
 type SpaceSection = typeof sections[number]
@@ -29,8 +29,8 @@ function SpaceNav({ publicOnly, onNavigate }: { publicOnly: boolean; onNavigate?
   return (
     <nav className="my-space-nav" aria-label={t('my.sections')}>
       <NavLink to="/me" end replace={!!onNavigate} onClick={onNavigate ? event => closeOverlayLink(event, pathname + search + hash, "/me", onNavigate) : undefined}>{t('my.overview')}</NavLink>
-      {visibleSections(publicOnly).filter(section => !isCourseSuitePath(section.path) || section.path === '/courses').map(section => (
-        section.path === '/courses' ? <CourseSuiteNavLink key={section.path} replace={!!onNavigate}
+      {visibleSections(publicOnly).filter(section => !isCourseSuitePath(section.path) || section.path === '/planner').map(section => (
+        section.path === '/planner' ? <CourseSuiteNavLink key={section.path} replace={!!onNavigate}
           onClick={onNavigate ? event => closeOverlayLink(event, pathname + search + hash, section.path, onNavigate) : undefined} /> :
         <NavLink key={section.path} to={section.path} end replace={!!onNavigate} onClick={onNavigate ? event => closeOverlayLink(event, pathname + search + hash, section.path, onNavigate) : undefined}>{t(section.label)}</NavLink>
       ))}
@@ -68,8 +68,7 @@ export function MySpaceLayout({ publicOnly = false }: { publicOnly?: boolean }) 
 
 function SectionCard({ section, publicOnly }: { section: SpaceSection; publicOnly: boolean }) {
   const { t } = useLanguage()
-  const detail = publicOnly && section.path === '/courses' ? 'my.publicCourses'
-    : publicOnly && section.path === '/pathways' ? 'my.publicPathways' : section.detail
+  const detail = publicOnly && section.path === '/pathways' ? 'my.publicPathways' : section.detail
   return (
     <li>
       <Link className="my-space-card" to={section.path}>
@@ -150,7 +149,7 @@ export function MyMenu({ publicOnly = false, compact = false }: { publicOnly?: b
   const { t } = useLanguage()
   const { pathname } = useLocation()
   const overview = pathname === '/me' || pathname === '/me/'
-  const inSpace = pathname === '/weekly' || (isCourseSuitePath(pathname) ? compact : visibleSections(publicOnly).some(section => section.path === pathname))
+  const inSpace = isCourseSuitePath(pathname) ? compact : visibleSections(publicOnly).some(section => section.path === pathname)
   return <Link to="/me" className="my-menu" aria-label={t('nav.me')}
     aria-current={overview ? 'page' : inSpace ? 'location' : undefined}>
     {compact ? <><Icon name="me" />{t('pocket.me')}</> : t('nav.me')}

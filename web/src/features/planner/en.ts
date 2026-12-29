@@ -18,7 +18,7 @@ const en = {
   calendar: 'UTSC Academic Calendar',
   degreeExplorer: 'Degree Explorer',
   timetable: 'Timetable Builder',
-  catalog: 'Course catalog',
+  catalog: 'Find and add courses',
   catalogAssist: 'Select a course to place it in a term.',
   dragAssist: 'Drag a course onto a term, or select it to open the term picker.',
   search: 'Find a course',

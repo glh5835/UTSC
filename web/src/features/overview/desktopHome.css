@@ -104,8 +104,6 @@
   .desktop-home .dh-data-source { color:rgb(224,234,255); font-size:.76rem; line-height:1.55; margin-top:20px; }
   .desktop-home .dh-data-source a { color:rgb(255,255,255); text-decoration:underline; }
   .desktop-home .dh-empty { min-height:72px; color:rgb(220,234,255); display:grid; place-items:center; }
-  .desktop-overview .digest-frame { margin-top:clamp(16px,2vw,28px); }
-  .desktop-overview .ov-week { margin-block:14px; }
   @media (max-width:1199px) {
     .dh-role-cards { grid-template-columns:repeat(3,minmax(0,1fr)); }
     .dh-market-detail { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; }

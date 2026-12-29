@@ -21,7 +21,7 @@ test('the release builder can load the Vite config directly with Node', () => {
   // Vite resolves extensionless TypeScript paths that Node's native loader rejects.
   execFileSync(process.execPath, [
     '--experimental-strip-types', '--input-type=module', '-e',
-    "import { websiteConfig } from './vite.config.ts'; import { digestIssues } from './src/features/market/marketHistory.ts'",
+    "import { websiteConfig } from './vite.config.ts'; import { publicBuildConfig } from './src/lib/publicConfig.ts'",
   ], { cwd: new URL('../', import.meta.url) })
 })
 for (const name of ['.env', 'user-records.json', 'assets/debug.js.map']) {

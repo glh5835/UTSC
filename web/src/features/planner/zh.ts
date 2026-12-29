@@ -20,7 +20,7 @@ const zh: PlannerMessages = {
   calendar: 'UTSC 校历',
   degreeExplorer: 'Degree Explorer',
   timetable: 'Timetable Builder',
-  catalog: '课程目录',
+  catalog: '查找并添加课程',
   catalogAssist: '点选课程，加入学期。',
   dragAssist: '拖动课程到学期，或点击课程选择学期。',
   search: '查找课程',

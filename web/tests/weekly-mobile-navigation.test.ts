@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { PocketNav } from '../src/components/Pocket'
-import { weeklyStrings } from '../src/features/email/weeklyStrings'
 import type { Lang } from '../src/i18n/lang'
 import en, { type TxKey } from '../src/i18n/en'
 import zh from '../src/i18n/zh'
@@ -26,18 +25,17 @@ function mobileHeader(path: string, lang: Lang) {
   return header!
 }
 
-describe('mobile weekly preview navigation', () => {
-  it.each(['en', 'zh', 'fr'] as const)('identifies the weekly preview in %s', lang => {
+describe('mobile activity updates navigation', () => {
+  it.each(['en', 'zh', 'fr'] as const)('identifies the activity weekly in %s', lang => {
     const header = mobileHeader('/weekly', lang)
-    expect(header).toContain(weeklyStrings[lang].pageTitle)
+    expect(header).toContain(({ en, zh, fr })[lang]['my.weekly'])
     expect(header).toContain('data-page="weekly"')
     expect(header).toContain('href="/"')
   })
 
   it.each([
-    ['/digest', 'digest', 'digest.title'],
     ['/account', 'account', 'my.accountSettings'],
-    ['/me/email', 'email', 'my.email'],
+    ['/me/email', 'email', 'my.weekly'],
     ['/market', 'market', 'nav.market'],
     ['/trends', 'trends', 'nav.trends'],
     ['/planner', 'planner', 'plan.title'],
