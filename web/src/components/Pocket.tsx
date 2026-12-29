@@ -50,7 +50,7 @@ const tabs = ['home','market','resources','opportunities'] as const
 const quick = ['compare','courses'] as const
 const personal = ['profile','favorites'] as const
 type Page = typeof tabs[number] | typeof quick[number] | typeof personal[number] | 'sample' | 'me' | 'pathways'
-const url = (id: Page) => id === 'home' ? '/' : id === 'compare' ? '/market?view=compare' : '/' + id
+const url = (id: Page) => id === 'home' ? '/' : id === 'compare' ? '/market?view=compare' : id === 'courses' ? '/planner' : '/' + id
 
 function Tiles({ pages, close }: { pages: readonly Page[]; close?: () => void }) {
   const { t } = useLanguage()
@@ -74,20 +74,22 @@ export function PocketNav({ publicOnly = false, myMenu }: { publicOnly?: boolean
     pages.push(...personal)
     if (config.mode !== 'published') pages.push('sample')
   }
-  const page = pathname === '/pathways' ? 'pathways' : pages.find(id => url(id) === pathname)
+  const page = pathname === '/pathways' ? 'pathways' : pathname === '/planner' ? undefined : pages.find(id => url(id) === pathname)
   const trends = pathname === '/trends'
   const digest = pathname === '/digest'
   const weekly = pathname === '/weekly'
   const courseMap = pathname === '/course-map'
   const planner = pathname === '/planner'
+  const completed = pathname === '/courses'
   const selected = ['/trends','/compare','/digest'].includes(pathname) ? 'market' : page
   const specialTitle = weekly ? weeklyStrings[lang].pageTitle
     : trends ? t('nav.trends') : courseMap ? t('course.map') : digest ? t('digest.title') : pathname === '/account' ? t('my.accountSettings')
+    : completed ? t('a3.profile.manageCourses')
     : pathname === '/me/email' ? t('my.email') : 'UTSC Navigator'
   const close = () => setOpen(false)
   useEffect(() => { setOpen(false) }, [pathname])
   return <>
-    <header className="pocket-top" data-page={page ?? (weekly ? 'weekly' : trends ? 'trends' : courseMap ? 'course-map' : planner ? 'planner' : digest ? 'digest' : pathname === '/account' ? 'account' : pathname === '/me/email' ? 'email' : undefined)}>
+    <header className="pocket-top" data-page={page ?? (weekly ? 'weekly' : trends ? 'trends' : courseMap ? 'course-map' : planner ? 'planner' : completed ? 'courses' : digest ? 'digest' : pathname === '/account' ? 'account' : pathname === '/me/email' ? 'email' : undefined)}>
       <button aria-label={t('app.primaryNav')} aria-haspopup="dialog" onClick={() => setOpen(true)}><Icon name="menu" /></button>
       <Link to="/">{pathname === '/planner' ? t('plan.title') : page && page !== 'home' ? t(`nav.${page}`) : specialTitle}</Link>
     </header>

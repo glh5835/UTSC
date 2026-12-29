@@ -2,7 +2,7 @@ import { useResultMotion } from '../../components/useResultMotion'
 import { ReadMore, Surface } from '../../components/Surface'
 import { displayDate } from '../../i18n/displayDate'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Navigate } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import { useAuth } from '../../auth/AuthContext'
 import { useProfile } from '../../auth/useProfile'
@@ -19,27 +19,16 @@ function skillName(skillId: string, skills: readonly Skill[]) {
   return skills.find((skill) => skill.skill_id === skillId)?.label
 }
 
+/** Reached from the profile only. The course catalog is no longer a public page,
+ * but students must still be able to change the completions they recorded. */
 export function CoursesPage() {
   const { t } = useLanguage()
-  usePageTitle(t('nav.courses'))
+  usePageTitle(t('a3.profile.manageCourses'))
   const auth = useAuth()
   const catalog = useCourseCatalog()
-  const user = auth.phase.kind === 'signedIn' ? auth.phase.user : null
-  const authNotice =
-    auth.phase.kind === 'unconfigured'
-      ? t('a3.course.unconfigured')
-      : auth.phase.kind === 'signedOut'
-        ? t('a3.course.signInHint')
-        : null
-  return (
-    <CoursesPageContent
-      key={user?.id ?? auth.phase.kind}
-      user={user}
-      catalog={catalog}
-      authNotice={authNotice}
-      showSignIn={auth.phase.kind === 'signedOut'}
-    />
-  )
+  if (auth.phase.kind === 'loading') return <p role="status">{t('public.loading')}</p>
+  if (auth.phase.kind !== 'signedIn') return <Navigate replace to="/planner" />
+  return <CoursesPageContent key={auth.phase.user.id} user={auth.phase.user} catalog={catalog} />
 }
 
 /** Entire form/action state is keyed by live account (never by language), so
@@ -48,18 +37,14 @@ export function CoursesPage() {
 function CoursesPageContent({
   user,
   catalog,
-  authNotice,
-  showSignIn,
 }: {
-  user: User | null
+  user: User
   catalog: ReturnType<typeof useCourseCatalog>
-  authNotice: string | null
-  showSignIn: boolean
 }) {
   const { t } = useLanguage()
   const profile = useProfile(user)
   const { config } = useDataVersion()
-  const personal = usePersonalSkills(user?.id ?? null)
+  const personal = usePersonalSkills(user.id)
   const [selected, setSelected] = useState<Record<string, string[]>>({})
   const [pendingRemoval, setPendingRemoval] = useState<string | null>(null)
   const [busyCourse, setBusyCourse] = useState<string | null>(null)
@@ -80,7 +65,7 @@ function CoursesPageContent({
   }
 
   async function saveCourseCompletion(courseId: string, complete: boolean) {
-    if (!user || profile.phase.kind !== 'ready') return
+    if (profile.phase.kind !== 'ready') return
     setBusyCourse(courseId)
     setError('')
     const nextIds = complete
@@ -122,7 +107,7 @@ function CoursesPageContent({
   }
 
   async function confirmCourseCandidates(courseId: string) {
-    if (!user || profile.phase.kind !== 'ready' || !completedCourses.includes(courseId)) return
+    if (profile.phase.kind !== 'ready' || !completedCourses.includes(courseId)) return
     const choices = selected[courseId] ?? []
     if (choices.length === 0) return
     setBusyCourse(courseId)
@@ -143,7 +128,7 @@ function CoursesPageContent({
 
   return (
     <>
-      <h1>{t('nav.courses')}</h1>
+      <h1>{t('a3.profile.manageCourses')}</h1>
       <p className="lead">{t('a3.course.intro')}</p>
       <p className="banner banner-warn" role="note">
         {t(config.mode === 'demo'
@@ -154,17 +139,10 @@ function CoursesPageContent({
       </p>
       <p className="note">{t('a3.course.historical')}</p>
 
-      {authNotice ? (
-        <section className="panel" aria-live="polite">
-          <p>{authNotice}</p>
-          {showSignIn ? <Link to="/account">{t('a3.course.signIn')}</Link> : null}
-        </section>
-      ) : null}
-
       {notice ? <p className="state state-ok" role="status">{notice}</p> : null}
       {error ? <p className="banner banner-error" role="alert">{error}</p> : null}
 
-      {user && profile.phase.kind === 'error' ? (
+      {profile.phase.kind === 'error' ? (
         <p className="banner banner-error" role="alert">
           {t('account.profileLoadFailed')}
         </p>
@@ -181,9 +159,8 @@ function CoursesPageContent({
                 key={course.course_id}
                 course={course}
                 skills={bundle.skills}
-                signedIn={Boolean(user)}
-                profileLoading={Boolean(user) && profile.phase.kind === 'loading'}
-                profileReady={!user || profile.phase.kind === 'ready'}
+                profileLoading={profile.phase.kind === 'loading'}
+                profileReady={profile.phase.kind === 'ready'}
                 completed={completedCourses.includes(course.course_id)}
                 candidates={selected[course.course_id] ?? []}
                 confirmedSkills={confirmedSkills}
@@ -207,7 +184,6 @@ function CoursesPageContent({
 function CourseCard({
   course,
   skills,
-  signedIn,
   profileLoading,
   profileReady,
   completed,
@@ -225,7 +201,6 @@ function CourseCard({
 }: {
   course: Course
   skills: readonly Skill[]
-  signedIn: boolean
   profileLoading: boolean
   profileReady: boolean
   completed: boolean
@@ -290,7 +265,7 @@ function CourseCard({
             })}
           </div>
         )}
-        {signedIn && course.candidate_skill_ids.length > 0 ? (
+        {course.candidate_skill_ids.length > 0 ? (
           <button
             type="button"
             disabled={!profileReady || !completed || busy || candidates.length === 0}
@@ -300,22 +275,20 @@ function CourseCard({
           </button>
         ) : null}
       </section>
-      {signedIn ? (
-        <div className="account-actions">
-          {profileLoading ? <span className="state">{t('a3.course.loadingProfile')}</span> : completed ? (
-            <>
-              <span className="chip chip-active-all">{t('a3.course.completed')}</span>
-              <button type="button" className="link-button" onClick={onRemove} disabled={busy || !profileReady}>
-                  {t('a3.course.remove')}
-                </button>
-            </>
-          ) : (
-            <button type="button" onClick={onMark} disabled={busy || !profileReady}>
-              {t('a3.course.markCompleted')}
-            </button>
-          )}
-        </div>
-      ) : null}
+      <div className="account-actions">
+        {profileLoading ? <span className="state">{t('a3.course.loadingProfile')}</span> : completed ? (
+          <>
+            <span className="chip chip-active-all">{t('a3.course.completed')}</span>
+            <button type="button" className="link-button" onClick={onRemove} disabled={busy || !profileReady}>
+                {t('a3.course.remove')}
+              </button>
+          </>
+        ) : (
+          <button type="button" onClick={onMark} disabled={busy || !profileReady}>
+            {t('a3.course.markCompleted')}
+          </button>
+        )}
+      </div>
       {pendingRemoval ? (
         <Surface kind="confirm" title={t('a3.course.remove')} subtitle={course.title} dismissible={!busy}
           onDismiss={onCancelRemoval} footer={<div className="account-actions">

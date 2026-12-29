@@ -27,7 +27,7 @@ describe('accepted interaction motion', () => {
     for (const examples of [true, false]) {
       const html = renderToStaticMarkup(createElement(MemoryRouter, {}, createElement(GuideStack, { examples })))
       expect(html).toContain(examples ? 'href="/planner?example=compare"' : 'href="/planner"')
-      expect(html).toContain('href="/courses"')
+      expect(html).toContain('href="/course-map"')
       expect(html).toContain('href="/opportunities"')
       expect(html).toContain('aria-label="Previous card"')
       expect(html).toContain('aria-label="Next card"')

@@ -9,7 +9,7 @@ describe('accepted page-section entrance motion', () => {
     expect(source('styles.css')).toContain("@import './components/pageMotion.css';")
     expect(css).toContain('@media screen and (prefers-reduced-motion: no-preference) {')
     expect(css).toContain(`.guide-deck article:not([inert]) > :is(h2,p,a), .dc-course, .planner-year,
-  .planner-catalog-list, .ph-list, .my-space-grid, .ov-week,
+  .planner-catalog-list, .ph-list, .my-space-grid,
   .site-main > :is(.mc-dataset, .mc-roles, .market-filter-summary, .fixture-picker:has([name="market-dataset"])),
   .site-main > .official-market > :is(h2, .official-controls),
   .market-filter-summary .cf-summary,
@@ -28,10 +28,8 @@ describe('accepted page-section entrance motion', () => {
     ['features/pathways/ResourcesPage.tsx', 'resources?.length ? filters.toString() : null', '<div ref={results} className="catalog-list">'],
     ['features/opportunities/OpportunitiesPage.tsx', 'groups.length ? params.toString() : null', '<div ref={results} className="catalog-list">'],
     ['features/profile/CoursesPage.tsx', 'courses.length ? query : null', '<div ref={results} className="catalog-list">'],
-    ['public/PublicCoursesPage.tsx', 'courses.length ? query : null', '<div ref={results} className="catalog-list">'],
     ['features/pathways/PathwaysPage.tsx', 'useResultMotion<HTMLOListElement>(targets)', '<ol ref={results} className="reason-list">'],
     ['public/PublicResourcesPage.tsx', 'useResultMotion<HTMLOListElement>(targets)', '<ol ref={results} className="reason-list">'],
-    ['public/DemoCourses.tsx', 'useResultMotion<HTMLParagraphElement>(params.toString())', '<p ref={resultCount} className="dc-count" role="status">'],
   ])('binds the existing result element without remounting it on %s', (file, revision, target) => {
     const code = source(file)
     expect(code).toContain(revision)

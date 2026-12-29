@@ -57,13 +57,13 @@ export default function App() {
         <Route element={<MySpaceLayout />}>
           <Route path="/me" element={<MySpace accountSummary={<MyAccountSummary />} />} />
           <Route path="/profile" element={<ProfileSkillsPage />} />
+          <Route path="/courses" element={<CoursesPage />} />
           <Route path="/favorites" element={<FavoritesPage />} />
           <Route path="/account" element={<AccountPage guestPlan={guestPlan}
             signedInHere={receipt?.key === location.key ? receipt.userId : undefined}
             onPlannerLogin={userId => setReceipt({ key: location.key, userId })} />} />
           <Route path="/me/email" element={<EmailPreferencesPage><AccountPreferences /></EmailPreferencesPage>} />
           <Route element={<CourseSuiteLayout />}>
-            <Route path="/courses" element={<CoursesPage />} />
             <Route path="/pathways" element={<PathwaysPage />} />
             <Route path="/planner" element={<Suspense fallback={<p role="status">…</p>}>
               <GuestSessionContext.Provider value={guestSession}>

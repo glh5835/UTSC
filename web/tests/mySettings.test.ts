@@ -74,7 +74,7 @@ describe('My space settings', () => {
           const anchor = html.match(/<a[^>]*class="my-menu"[^>]*>/)?.[0]
           expect(anchor).toContain('href="/me"')
           expect(anchor).not.toMatch(/aria-haspopup|aria-expanded/)
-          if (current && (compact || !['/planner', '/courses', '/course-map', '/pathways'].includes(path))) expect(anchor).toContain(`aria-current="${current}"`)
+          if (current && (compact || !['/planner', '/course-map', '/pathways'].includes(path))) expect(anchor).toContain(`aria-current="${current}"`)
           else expect(anchor).not.toContain('aria-current')
           expect(html).not.toContain('<dialog')
         }

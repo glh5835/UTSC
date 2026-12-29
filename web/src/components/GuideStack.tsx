@@ -9,7 +9,7 @@ const copy = {
     back: '上一张', next: '下一张',
     cards: [
       ['对比选课方案', '按学期对齐课程，看看每份方案覆盖哪些知识点。', '查看三份示例'],
-      ['从技能找课程', '输入工具名或知识点，查看相关课程和校历来源。', '浏览课程'],
+      ['看懂课程关系', '选一个专业方向，查看每门课的先修、共修和后续课。', '查看关系图'],
       ['关注实践机会', '按技能和日期筛选讲座、工作坊与校园活动。', '探索活动'],
     ],
   },
@@ -17,7 +17,7 @@ const copy = {
     back: 'Previous card', next: 'Next card',
     cards: [
       ['Compare course plans', 'Line up terms to see how courses and topics differ.', 'Compare examples'],
-      ['Find a course', 'Search by tool or topic and check the calendar source.', 'Browse courses'],
+      ['See how courses connect', 'Pick a program to see prerequisites, corequisites and next courses.', 'Open the course map'],
       ['Explore events', 'Filter workshops and campus events by skill or date.', 'Find events'],
     ],
   },
@@ -25,7 +25,7 @@ const copy = {
     back: 'Carte précédente', next: 'Carte suivante',
     cards: [
       ['Comparer les plans', 'Repérez les différences de cours et de thèmes par trimestre.', 'Voir les exemples'],
-      ['Chercher un cours', 'Filtrez par outil ou thème et consultez l’annuaire.', 'Voir les cours'],
+      ['Relier les cours', 'Choisissez un programme pour voir les préalables et les cours suivants.', 'Voir la carte'],
       ['Découvrir les activités', 'Trouvez des ateliers et des activités par date ou compétence.', 'Voir les activités'],
     ],
   },
@@ -73,7 +73,7 @@ export function GuideStack({ examples }: { examples: boolean }) {
   const [current, setCurrent] = useState(0)
   const start = useRef<{ id: number; x: number; y: number } | null>(null)
   const sample = examples && config.mode === 'demo'
-  const links = [sample ? '/planner?example=compare' : '/planner', '/courses', '/opportunities']
+  const links = [sample ? '/planner?example=compare' : '/planner', '/course-map', '/opportunities']
   function turn(step: 1 | -1) {
     const next = (current + step + 3) % 3
     setCurrent(next)

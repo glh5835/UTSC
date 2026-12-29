@@ -45,8 +45,9 @@ describe('responsive course chrome and desktop navigation', () => {
   })
   it('keeps the legacy compare/trends route in the market group and courses separate from My', () => {
     expect(['/market', '/compare', '/trends', '/digest'].map(desktopNavigationGroup)).toEqual(Array(4).fill('market'))
-    expect(['/courses', '/planner', '/course-map', '/pathways'].map(desktopNavigationGroup)).toEqual(Array(4).fill('courses'))
+    expect(['/planner', '/course-map', '/pathways'].map(desktopNavigationGroup)).toEqual(Array(3).fill('courses'))
     expect(desktopNavigationGroup('/me')).toBe('me')
+    expect(desktopNavigationGroup('/courses')).toBe('me')
     expect(desktopNavigationGroup('/resources')).toBeNull()
   })
   it('keeps one mounted route shell, hiding only its My chrome on desktop', () => {

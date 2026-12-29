@@ -9,38 +9,12 @@ import { useLanguage } from '../../i18n/LanguageContext'
 import { usePageTitle } from '../../usePageTitle'
 import { EMPTY_FILTER } from './criteria'
 import { serializeFilter } from './filterParams'
-import { digest, digestIssues, digestPresentation, type MarketDigest } from './marketHistory'
+import { digestIssues, digestPresentation, type MarketDigest } from './marketHistory'
 import { SMALL_SAMPLE_THRESHOLD } from './stats'
 import { DatasetStatePanels, useMarketBundle } from './useMarketBundle'
 
 function dateRange({ postedFrom, postedTo }: MarketDigest['period'], lang: Parameters<typeof displayDate>[1]) {
   return displayDate(postedFrom, lang) + ' – ' + displayDate(postedTo, lang)
-}
-
-export function DigestEntry({ bundle }: { bundle: UtscBundle | null }) {
-  const { t, lang } = useLanguage()
-  const { config } = useDataVersion()
-  const latest = useMemo(() => {
-    if (!bundle || bundle.manifest.run_status === 'failed') return undefined
-    if (config.marketDigests) return config.marketDigests[0]
-    return digest(bundle, bundle.manifest.generated_at.slice(0, 10))
-  }, [bundle, config.marketDigests])
-
-  return (
-    <Link className="ov-digest-entry" to="/digest">
-      <span className="ov-digest-icon"><Icon name="trends" /></span>
-      <div className="ov-digest-copy">
-        <h2>{t('digest.title')}</h2>
-        {latest && bundle ? <>
-          <p className="ov-digest-facts">
-            <span>{dateRange(latest.period, lang)}</span>
-            <span>{t('digest.count', { n: latest.count, d: latest.analyzable })}</span>
-          </p>
-        </> : <p>{t('digest.entryDescription')}</p>}
-      </div>
-      <span className="ov-digest-action"><span>{t('digest.view')}</span><Icon name="next" /></span>
-    </Link>
-  )
 }
 
 export function FiveDayDigest({ bundle }: { bundle: UtscBundle }) {

@@ -15,14 +15,14 @@ vi.mock('../src/i18n/LanguageContext', () => ({
   useLanguage: () => ({ lang: locale.current, t: (key: TxKey) => ({ en, zh, fr })[locale.current][key] }),
 }))
 
-const routes = ['/courses', '/planner', '/course-map', '/pathways']
+const routes = ['/planner', '/course-map', '/pathways']
 const source = (path: string) => readFileSync(new URL('../src/' + path, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 const makeRouter = (url: string) => createMemoryRouter([{ element: createElement(MySpaceLayout, { publicOnly: true }), children:
   [{ element: createElement(CourseSuiteLayout), children: routes.map(path => ({ path, element: createElement('h1', null, path) })) }] }], { initialEntries: [url] })
 const render = (router: ReturnType<typeof makeRouter>) => renderToStaticMarkup(createElement(RouterProvider, { router }))
 
 describe('common course-suite navigation', () => {
-  it.each(['en', 'zh', 'fr'] as const)('uses exactly three localized buttons and a catalog link in %s', lang => {
+  it.each(['en', 'zh', 'fr'] as const)('uses exactly three localized buttons and no catalog link in %s', lang => {
     locale.current = lang
     const messages = { en, zh, fr }[lang]
     const router = makeRouter('/course-map?program=stats-ml-ds&course=STAB57H3')
@@ -36,12 +36,12 @@ describe('common course-suite navigation', () => {
       expect(href).toContain(label.replaceAll('&', '&amp;'))
       expect(href).toContain(path === '/course-map' ? 'aria-current="page"' : 'href=')
     }
-    expect(html).toMatch(/href="\/courses"/)
+    expect(html).not.toContain('href="/courses"')
     expect(html).toContain('my-space-layout my-space-subpage my-course-suite')
     expect(html).toContain('my-space-back')
     const sidebar = html.match(/<nav class="my-space-nav"[^>]*>.*?<\/nav>/)?.[0]
     expect(sidebar).toContain('aria-current="location"')
-    expect(sidebar).not.toContain('href="/planner"')
+    expect(sidebar).toContain('href="/planner"')
     expect(sidebar).not.toContain('href="/pathways"')
     router.dispose()
   })
@@ -67,12 +67,13 @@ describe('common course-suite navigation', () => {
     expect(routes.every(isCourseSuitePath)).toBe(true)
     expect(isCourseSuitePath('/course-map/')).toBe(true)
     expect(isCourseSuitePath('/me')).toBe(false)
-    expect(isCourseSuitePath('/courses-other')).toBe(false)
+    expect(isCourseSuitePath('/courses')).toBe(false)
     for (const path of ['App.tsx', 'PublicApp.tsx']) {
       const code = source(path)
       expect(code).toContain('path="/jobs" element={<LegacyJobsPage />}')
       const group = code.match(/<Route element=\{<CourseSuiteLayout \/>\}>[\s\S]*?<\/Route>/)?.[0]
       expect(group).toBeDefined()
+      expect(group).not.toContain('path="/courses"')
       for (const route of routes) expect(group).toContain(`path="${route}"`)
       const myStart = code.indexOf('<Route element={<MySpaceLayout')
       const groupStart = code.indexOf('<Route element={<CourseSuiteLayout')

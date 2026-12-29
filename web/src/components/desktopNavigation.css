@@ -42,7 +42,6 @@
   .site .desktop-nav-column > a:hover, .site .desktop-nav-column > a[aria-current] {
     background: color-mix(in srgb, var(--accent) 11%, var(--panel)); color: var(--accent);
   }
-  .site .desktop-nav-column > a.desktop-nav-secondary { color: var(--ink-muted); font-weight: 550; border-top: 1px solid var(--line); }
   :root[data-theme=night] .site .desktop-nav-panel { background: var(--night-panel); border-color: var(--night-line); box-shadow: 0 10px 30px #0005; }
   :root[data-theme=night] .site .desktop-nav-panel a { color: var(--night-ink); }
   :root[data-theme=night] .site .desktop-nav-panel a:hover,

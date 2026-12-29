@@ -24,7 +24,7 @@ export function desktopMarketDestination(target: string, pathname: string, searc
 export function desktopNavigationGroup(pathname: string): Group | null {
   if (isCourseSuitePath(pathname)) return 'courses'
   if (['/market', '/compare', '/trends', '/digest'].includes(pathname)) return 'market'
-  if (['/me', '/profile', '/favorites', '/account', '/me/email', '/weekly'].includes(pathname)) return 'me'
+  if (['/me', '/profile', '/courses', '/favorites', '/account', '/me/email', '/weekly'].includes(pathname)) return 'me'
   return null
 }
 
@@ -79,7 +79,7 @@ export function DesktopNavigation({ publicOnly = false, signedIn = false }: { pu
   ]
   const courses: Column[] = [{ links: [
     { to: '/planner', label: 'plan.title' }, { to: '/course-map', label: 'course.map' },
-    { to: '/pathways', label: 'nav.pathways' }, { to: '/courses', label: 'desktop.catalog' },
+    { to: '/pathways', label: 'nav.pathways' },
   ] }]
   const me: Column[] = [{ links: [
     ...(!publicOnly && signedIn ? [{ to: '/profile', label: 'nav.profile' as const }, { to: '/favorites', label: 'nav.favorites' as const }] : []),
@@ -133,7 +133,6 @@ export function DesktopNavigation({ publicOnly = false, signedIn = false }: { pu
             const selected = to === current || (id === 'market' && marketView !== null &&
               new URLSearchParams(item.to.split('?')[1]).get('view') === marketView)
             return <Link key={item.to + itemIndex} to={to} aria-current={selected ? 'page' : undefined}
-              className={item.to === '/courses' ? 'desktop-nav-secondary' : undefined}
               onClick={event => closeOverlayLink(event, current, to, close)}>{t(item.label)}</Link>
           })}
         </div>)}

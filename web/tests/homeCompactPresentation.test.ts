@@ -7,8 +7,7 @@ import type { UtscBundle } from '../src/data/types'
 import en from '../src/i18n/en'
 import type { TxKey } from '../src/i18n/en'
 import { Overview } from '../src/features/overview/Overview'
-import { MarketEntry, Week } from '../src/features/overview/Market'
-import { overview } from '../src/features/overview/model'
+import { MarketEntry } from '../src/features/overview/Market'
 
 const loader = vi.hoisted(() => ({
   use: vi.fn(),
@@ -44,14 +43,13 @@ beforeEach(() => {
 })
 
 // Latest 12/25 source uses one compact direct MarketEntry, not an inline market report.
-// Keep the current weekly model and all loading/failed/partial states.
+// The five-day digest and weekly summary are not on the home page.
 describe('latest compact home market presentation', () => {
-  it('renders the exact market entry card in the home after the unchanged weekly summary', () => {
+  it('renders the exact market entry card in the home without the digest or weekly summary', () => {
     const html = home()
     const entry = render(createElement(MarketEntry))
-    const weekly = overview(bundle, true)!
-    const week = render(createElement(Week, { data: weekly, demo: true }))
-    expect(html).toContain(week)
+    expect(html).not.toContain('href="/digest"')
+    expect(html).not.toContain('href="/market?from=')
     expect(entry).toContain('class="ov-digest-entry ov-market-entry"')
     expect(entry).toContain('href="/market"')
     expect(entry.match(/<svg /g)).toHaveLength(2)
@@ -59,9 +57,7 @@ describe('latest compact home market presentation', () => {
     expect(html).toContain(entry)
     expect(html).not.toContain('class="ov-market"')
     expect(html).not.toContain('class="ov-skills"')
-    expect(html.indexOf(week)).toBeLessThan(html.indexOf(entry))
     expect(html.indexOf(entry)).toBeLessThan(html.indexOf('class="ov-weekly"'))
-    expect(html).toContain('href="/market?from=' + weekly.week.from + '&amp;to=' + weekly.week.to)
   })
 
   it('preserves source availability and warning states without adding the inline report', () => {
@@ -75,13 +71,11 @@ describe('latest compact home market presentation', () => {
       stale: null, reload: vi.fn() })
     const failedHtml = home()
     expect(failedHtml).toContain(en['market.failedRefusal'])
-    expect(failedHtml).not.toContain('class="ov-week"')
     expect(failedHtml).toContain('ov-market-entry')
     loader.use.mockReturnValue({ phase: { phase: 'loading' }, stale: null, reload: vi.fn() })
     const loading = home()
-    expect(loading).toContain('aria-busy="true"')
+    expect(loading).toContain(en['market.loading'])
     expect(loading).toContain('ov-market-entry')
-    expect(loading).not.toContain('class="ov-week"')
   })
 
   it('retains exact latest card styling and keeps the no-send guidance accessible to preview links', () => {

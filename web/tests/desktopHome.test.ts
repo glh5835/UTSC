@@ -24,7 +24,7 @@ describe('desktop homepage boundary and real-source display',()=>{
     expect(overview).toContain('compact ? <PocketHome examples={examples} /> : <Suspense')
     expect(overview).toContain('{compact && <MarketEntry />}')
     expect(overview.indexOf("params.has('job')")).toBeLessThan(overview.indexOf('<DesktopHome'))
-    for(const preserved of ['<DigestEntry','<DatasetStatePanels','<Weekly/>','public.home.scopeTitle','public.home.accounts']) {
+    for(const preserved of ['<DatasetStatePanels','<Weekly/>','public.home.scopeTitle','public.home.accounts']) {
       expect(overview).toContain(preserved)
     }
   })

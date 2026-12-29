@@ -1,4 +1,3 @@
-import { displayDate } from '../../i18n/displayDate'
 import { Icon } from '../../components/Pocket'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
@@ -7,27 +6,6 @@ import { labelFor, ROLE_LABELS } from '../../data/labels'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { formatPercent, SMALL_SAMPLE_THRESHOLD } from '../market/stats'
 import type { OverviewData } from './model'
-
-export function Week({ data, demo }: { data: OverviewData; demo: boolean }) {
-  const { t, lang } = useLanguage()
-  const { week: w } = data
-  const leader = w.leaders.length === 1 ? labelFor(ROLE_LABELS,w.leaders[0],lang)
-    : w.leaders.length ? w.leaders.length + ' · ' + t('overview.tie') : '—'
-  return <section className="ov-week">
-    <div className="ov-line"><h2>{t(demo ? 'overview.demoWeek' : w.lagging ? 'overview.latest' : 'overview.week')}</h2>
-      <Link to={'/market?from='+w.from+'&to='+w.to} aria-label={t('overview.weekInfo')} title={t('overview.weekInfo')}>
-        {displayDate(w.from, lang)} – {displayDate(w.to, lang)} <span aria-hidden="true">→</span>
-      </Link>
-    </div>
-    <dl>
-      <div><dt>{t('overview.posted')}</dt><dd>{!w.covered && !w.posted ? '—' : w.posted}</dd></div>
-      <div><dt>{t('overview.intern')}</dt><dd>{!w.covered && !w.internships ? '—' : w.internships}</dd></div>
-      <div><dt>{t('overview.top')}</dt><dd>{leader}</dd></div>
-    </dl>
-    {w.lagging && <p>{t('overview.delay')} {displayDate(w.posting_to ?? '', lang)}</p>}
-    {!w.covered && <p>{t('overview.partial')}</p>}
-  </section>
-}
 
 export function MarketEntry() {
   const { t } = useLanguage()
