@@ -1,13 +1,15 @@
 import data from '../../data/official_market.json'
 import type { Opportunity, UtscBundle } from '../../data/types'
 import type { OpportunityReviewDecision } from '../../data/sources'
-import { computeMarketStats, type MarketStats } from '../market/stats'
+import { computeMarketStats, SMALL_SAMPLE_THRESHOLD, type MarketStats } from '../market/stats'
 import { EMPTY_FILTER } from '../market/criteria'
 import { marketDay, viewFilter } from '../market/marketHistory'
-import { groupSessions } from '../opportunities/criteria'
+import { sourceLink } from '../../lib/sourceLink'
+import { groupSessions, localDay, opportunityState } from '../opportunities/criteria'
 import { reviewedEvents } from '../opportunities/reviewedEvents'
 import { COURSE_BY_ID } from '../planner/courseMap'
 import { PROGRAM_MAPS, programRoles, type CourseRole } from '../planner/programMaps'
+import { guideOf, HOME_ROLE_IDS, matchOpportunity, type HomeRoleId, type HomeSelection, type MatchReason } from './homeMatch'
 
 type Occupation = typeof data.occupations[number]
 export interface HomeQuarter { quarter: string; vacancies: number | null; quality: string | null }
@@ -30,15 +32,17 @@ function includesMajor(majors: readonly string[], major: string) {
   return majors.includes(major)
 }
 
-/** Official NOC occupation options only. "Direct" / "related" are the
- * reviewed fields recorded in the snapshot, not graduate hiring promises. */
-export function homeOccupations(major: string): Occupation[] {
-  const reviewed = data.occupations.filter(occupation => occupation.major_mapping_status === 'reviewed')
-  if (!major) return reviewed
-  return [
-    ...reviewed.filter(o => includesMajor(o.direct_majors, major)),
-    ...reviewed.filter(o => !includesMajor(o.direct_majors, major) && includesMajor(o.related_majors, major)),
-  ]
+export interface HomeRole { id: HomeRoleId; occupation: Occupation; relation: 'direct' | 'related' | null }
+
+/** Every searched role stays selectable; those that fit the major come first. */
+export function homeRoles(major: string): HomeRole[] {
+  const order = { direct: 0, related: 1, none: 2 }
+  return HOME_ROLE_IDS.map((id): HomeRole => {
+    const guide = guideOf(id)!
+    const occupation = data.occupations.find(o => o.noc_2021 === guide.noc)!
+    const relation = includesMajor(guide.direct, major) ? 'direct' : includesMajor(guide.related, major) ? 'related' : null
+    return { id, occupation, relation }
+  }).sort((a, b) => order[a.relation ?? 'none'] - order[b.relation ?? 'none'])
 }
 
 function quarterIndex(value: string): number {
@@ -99,7 +103,9 @@ interface HomeCourse {
   role: CourseRole
   alternatives: string[]
   openElective: boolean
+  careerMatch: boolean
 }
+type SkillBasis = 'role-sample' | 'starter' | 'course-candidates' | 'site-sample'
 interface HomeSkill {
   id: string
   label: string
@@ -107,7 +113,9 @@ interface HomeSkill {
   rate: number | null
   d: number
   resourceCount: number
-  basis: 'course-candidates' | 'site-sample'
+  /** role-sample: ranked by the role's own postings; starter: the editorial list. */
+  basis: SkillBasis
+  inCourses: boolean
 }
 interface HomeSources {
   courses?: UtscBundle | null
@@ -122,29 +130,49 @@ export interface HomeActions {
   programName: string | null
   skills: HomeSkill[]
   skillSampleD: number | null
-  skillBasis: 'course-candidates' | 'site-sample' | 'mixed' | 'none'
+  skillBasis: SkillBasis | 'mixed' | 'none'
+  /** Analyzable postings of the selected role, whether or not they are enough to rank. */
+  roleSampleD: number | null
   opportunities: Opportunity[]
+  opportunityReasons: Readonly<Record<string, MatchReason>>
   resourceCount: number | null
-  occupationMajorRelation: 'direct' | 'related' | null
 }
 
 const programIds: Record<string, string> = { mathematics: 'math-major', statistics: 'stats-major', computer_science: 'cs-major' }
-const levelIds: Record<string, string> = { '1': 'A', '2': 'B', '3': 'C', '4': 'D' }
+const levelIds: Record<string, string> = { '1': 'A', '2': 'B', '3': 'C', '4': 'D', '5': 'D' }
 // Reuse the small reviewed course map; never load the entire planner calendar on the homepage.
 const coursesById = COURSE_BY_ID
 const roleOrder: Record<CourseRole, number> = { required: 0, choose: 1, elective: 2 }
 const usable = (bundle: UtscBundle | null | undefined) => bundle && bundle.manifest.run_status !== 'failed' ? bundle : null
 const distinct = <T>(items: readonly T[]): T[] => [...new Set(items)]
 
-export function nextHomeOpportunities(bundle: UtscBundle | null, now: Date, reviews?: Readonly<Record<string, OpportunityReviewDecision>>): Opportunity[] {
-  return groupSessions(reviewedEvents(bundle, now, reviews)).slice(0, 3).map(sessions => sessions[0])
+/** The three best matches for the selection, listed in date order. Calls without an event
+ * date are held to the same evidence as events, appear only when they fit, and use their
+ * deadline; those without one come last. */
+export function nextHomeOpportunities(bundle: UtscBundle | null, now: Date, reviews?: Readonly<Record<string, OpportunityReviewDecision>>,
+  selection: HomeSelection = { major: '', year: '', role: '' }): Opportunity[] {
+  if (!usable(bundle)) return []
+  const score = (item: Opportunity) => matchOpportunity(item, selection).score
+  const calls = bundle!.opportunities.filter(item => item.kind === 'ongoing_opportunity' && score(item) > 0 &&
+    item.review_status === 'approved' && (reviews === undefined || reviews[item.opportunity_id] === 'human_approved') &&
+    opportunityState(item, now) === 'open' && sourceLink(item.source_url))
+  const day = (item: Opportunity) => {
+    const field = item.kind === 'event' ? 'start' : 'deadline'
+    const precision = item[`${field}_precision`]
+    return precision === 'date' ? item[`${field}_date`]!
+      : precision === 'datetime' ? localDay(new Date(item[`${field}_at`]!), 'America/Toronto') : '9999'
+  }
+  // Both sorts are stable, so sessions of one day keep the order of reviewedEvents.
+  const byDay = (a: Opportunity, b: Opportunity) => day(a).localeCompare(day(b))
+  return groupSessions([...reviewedEvents(bundle, now, reviews), ...calls].sort(byDay)).map(sessions => sessions[0])
+    .sort((a, b) => score(b) - score(a) || byDay(a, b)).slice(0, 3).sort(byDay)
 }
 
 /** Programme map examples are scoped to the student's selected field and
  * calendar course level. A/B/C/D are course levels, not enrolment eligibility
  * or proof of a specific student's course sequence/term availability. */
 export function homeActions(
-  bundle: UtscBundle | null, major: string, year: string, noc: string, demo: boolean,
+  bundle: UtscBundle | null, major: string, year: string, role: string, demo: boolean,
   now = new Date(), sources: HomeSources = {},
 ): HomeActions {
   const program = PROGRAM_MAPS.find(candidate => candidate.id === programIds[major])
@@ -159,26 +187,34 @@ export function homeActions(
   // mapped D-level examples, not a claim of required courses or eligibility.
   // Sources: https://utsc.calendar.utoronto.ca/major-program-computer-science-science-scmaj1688
   // https://utsc.calendar.utoronto.ca/section/Statistics
-  const openElective = level === 'D' && !availableCourses.length &&
-    (program?.id === 'cs-major' || program?.id === 'stats-major')
-  if (openElective) {
-    const excluded = new Set(['STAC32H3','STAC53H3','STAD29H3'])
-    for (const [id, course] of [...coursesById].sort(([a],[b]) => a.localeCompare(b))) {
-      if (id.startsWith(program!.subject + 'D') && !excluded.has(id) &&
-        !/\b(Topics|Readings|Project|Sandbox)\b/i.test(course.title)) {
-        availableCourses.push([id, 'elective'])
-      }
-    }
-  }
-  const courses: HomeCourse[] = availableCourses.slice(0,3).map(([id, role]) => {
+  const guide = guideOf(role)
+  const priority = (id: string) => guide?.courses.includes(id) ? guide.courses.indexOf(id) : Infinity
+  const electivesAllowed = (level === 'C' || level === 'D') && (program?.id === 'cs-major' || program?.id === 'stats-major')
+  // At C level only career-linked electives join the programme's own courses.
+  const openPool = electivesAllowed ? [...coursesById].filter(([id, course]) => id.startsWith(program!.subject + level) &&
+    !roles.has(id) && !['STAC32H3','STAC53H3','STAD29H3'].includes(id) &&
+    !/\b(Topics|Readings|Project|Sandbox)\b/i.test(course.title) &&
+    (level === 'D' || priority(id) < Infinity)).map(([id]) => id).sort() : []
+  const openElectives = new Set(openPool)
+  const ranked: [string, CourseRole][] = [...availableCourses, ...openPool.map((id): [string, CourseRole] => [id, 'elective'])]
+    .sort(([a, ar], [b, br]) => {
+      const pa = priority(a), pb = priority(b)
+      return (pa === pb ? 0 : pa < pb ? -1 : 1) || roleOrder[ar] - roleOrder[br] || a.localeCompare(b)
+    })
+  // A career choice never hides every required course of that year.
+  const required = ranked.find(([, role]) => role === 'required')
+  const picked = ranked.slice(0, 3)
+  if (required && !picked.includes(required)) picked.splice(-1, 1, required)
+  const courses: HomeCourse[] = picked.map(([id, role]) => {
     const c = coursesById.get(id)!
     const pair = program?.choices.find(group => group.credits === .5 && group.courses.length === 2 && group.courses.includes(id))
     return {
       id, title: c.title, officialUrl: 'https://utsc.calendar.utoronto.ca/course/' + id.toLowerCase(), role,
       alternatives: role === 'choose' && pair ? pair.courses.filter(other => other !== id) : [],
-      openElective,
+      openElective: openElectives.has(id), careerMatch: priority(id) < Infinity,
     }
   })
+  const openElective = courses.some(course => course.openElective)
   const courseSource = usable(Object.hasOwn(sources, 'courses') ? sources.courses : bundle)
   const pathwaySource = usable(Object.hasOwn(sources, 'pathways') ? sources.pathways : bundle)
   const opportunitySource = usable(Object.hasOwn(sources, 'opportunities') ? sources.opportunities : bundle)
@@ -187,23 +223,35 @@ export function homeActions(
   for (const skill of courseSource?.skills ?? []) if (!skillLabels.has(skill.skill_id)) skillLabels.set(skill.skill_id, skill.label)
   for (const skill of marketSource?.skills ?? []) if (!skillLabels.has(skill.skill_id)) skillLabels.set(skill.skill_id, skill.label)
   const resourceCountOf = (id: string) => pathwaySource?.resources.filter(resource => resource.skill_ids.includes(id)).length ?? 0
+  const rowsById = new Map((courseSource?.courses ?? []).map(course => [course.course_id, course]))
   const courseSkillCounts = new Map<string, number>()
-  const courseIds = new Set(courses.map(course => course.id))
-  const eligibleCourseRows = courseSource?.courses.filter(c => courseIds.has(c.course_id)) ?? []
+  const eligibleCourseRows = courses.flatMap(course => rowsById.get(course.id) ?? [])
   for (const course of eligibleCourseRows) {
     for (const skill of distinct(course.candidate_skill_ids)) {
       if (skillLabels.has(skill)) courseSkillCounts.set(skill, (courseSkillCounts.get(skill) ?? 0) + 1)
     }
   }
-  const skills: HomeSkill[] = [...courseSkillCounts]
-    .sort(([a, an], [b, bn]) => bn - an || resourceCountOf(b) - resourceCountOf(a) || a.localeCompare(b))
-    .slice(0, 3)
-    .map(([id, n]) => ({ id, label: skillLabels.get(id)!, n, rate: null, d: eligibleCourseRows.length, resourceCount: resourceCountOf(id), basis: 'course-candidates' as const }))
-  const courseCount = skills.length
+  // The role alone decides which skills come first. Major and year only add the note
+  // that a suggested course uses one; without a role, courses lead. The role's sample
+  // covers every published posting, because one month holds too few of them.
+  const roleStats = guide && marketSource
+    ? computeMarketStats(marketSource, { ...EMPTY_FILTER, roles: [role as HomeRoleId] }) : null
+  const rankedRole = roleStats && roleStats.d >= SMALL_SAMPLE_THRESHOLD ? roleStats : null
+  const sampled = new Map((rankedRole?.technical ?? []).filter(stat => stat.n > 0 && skillLabels.has(stat.skillId)).map(stat => [stat.skillId, stat]))
+  const roleSkills = [...sampled.keys(), ...(guide?.starter ?? []).filter(id => skillLabels.has(id))]
+  const courseSkills = [...courseSkillCounts]
+    .sort(([a, an], [b, bn]) => bn - an || resourceCountOf(b) - resourceCountOf(a) || a.localeCompare(b)).map(([id]) => id)
+  const skills: HomeSkill[] = distinct([...roleSkills, ...courseSkills])
+    .slice(0, 3).map(id => {
+      const stat = sampled.get(id), shared = { id, label: skillLabels.get(id)!, resourceCount: resourceCountOf(id), inCourses: courseSkillCounts.has(id) }
+      if (stat) return { ...shared, n: stat.n, rate: stat.rate, d: rankedRole!.d, basis: 'role-sample' as const }
+      return { ...shared, n: courseSkillCounts.get(id) ?? 0, rate: null, d: eligibleCourseRows.length,
+        basis: guide?.starter.includes(id) ? 'starter' as const : 'course-candidates' as const }
+    })
   let skillSampleD: number | null = null
   if (skills.length < 3 && marketSource) {
-    // No reviewed NOC-to-sample role crosswalk. Fill only the remaining
-    // places with distinct, explicitly labelled site-wide sample skills.
+    // Fill only the remaining places with distinct, explicitly labelled
+    // site-wide sample skills.
     const stats: MarketStats = computeMarketStats(marketSource, {
       ...EMPTY_FILTER, ...viewFilter(new URLSearchParams(), marketDay(marketSource, demo, now)),
     })
@@ -212,22 +260,19 @@ export function homeActions(
     skills.push(...stats.technical.filter(stat => stat.n > 0 && skillLabels.has(stat.skillId) && !known.has(stat.skillId))
       .slice(0,3-skills.length)
       .map(stat => ({ id: stat.skillId, label: skillLabels.get(stat.skillId)!, n: stat.n, rate: stat.rate, d: stats.d,
-        resourceCount: resourceCountOf(stat.skillId), basis: 'site-sample' as const })))
+        resourceCount: resourceCountOf(stat.skillId), inCourses: false, basis: 'site-sample' as const })))
   }
-  const skillBasis: HomeActions['skillBasis'] = !skills.length ? 'none'
-    : courseCount === skills.length ? 'course-candidates'
-      : courseCount > 0 ? 'mixed' : 'site-sample'
-  const occupation = data.occupations.find(candidate => candidate.noc_2021 === noc)
-  const relation = occupation && major
-    ? includesMajor(occupation.direct_majors, major) ? 'direct'
-      : includesMajor(occupation.related_majors, major) ? 'related' : null
-    : null
+  const bases = distinct(skills.map(skill => skill.basis))
+  const skillBasis: HomeActions['skillBasis'] = !bases.length ? 'none' : bases.length === 1 ? bases[0] : 'mixed'
+  const selection = { major, year, role }
+  const opportunities = nextHomeOpportunities(opportunitySource, now, sources.opportunityReviews, selection)
   // The opportunity page uses today's real date even for demo packages.
   // Never reinterpret a historical demo event as currently upcoming.
   return {
     courses, programId: program?.id ?? null, programUrl: openElective && program?.id === 'cs-major'
       ? 'https://utsc.calendar.utoronto.ca/major-program-computer-science-science-scmaj1688' : program?.url ?? null, programName: program?.name ?? null,
-    skills, skillSampleD, skillBasis, opportunities: nextHomeOpportunities(opportunitySource, now, sources.opportunityReviews),
-    resourceCount: pathwaySource?.resources.length ?? null, occupationMajorRelation: relation,
+    skills, skillSampleD, skillBasis, roleSampleD: roleStats?.d ?? null, opportunities,
+    opportunityReasons: Object.fromEntries(opportunities.map(item => [item.opportunity_id, matchOpportunity(item, selection).reason])),
+    resourceCount: pathwaySource?.resources.length ?? null,
   }
 }

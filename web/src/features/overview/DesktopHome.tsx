@@ -7,8 +7,11 @@ import { useLanguage } from '../../i18n/LanguageContext'
 import { displayDate } from '../../i18n/displayDate'
 import { useMarketBundle } from '../market/useMarketBundle'
 import { localDay } from '../opportunities/criteria'
+import { SMALL_SAMPLE_THRESHOLD } from '../market/stats'
 import { sourceLink } from './model'
-import { homeActions, homeMarket, homeOccupations, type HomeMarket } from './desktopHomeData'
+import { homeActions, homeMarket, homeRoles, type HomeMarket, type HomeRole } from './desktopHomeData'
+import { labelFor, ROLE_LABELS, TOPIC_LABELS } from '../../data/labels'
+import type { MatchReason } from './homeMatch'
 import './desktopHome.css'
 
 const words = {
@@ -31,17 +34,19 @@ const words = {
     average: '平均招聘时薪', entry: '入门招聘时薪', vacancy: '季度职位空缺',
     caution: 'D/E 数据质量较低，仅供参考；缺失值不连线。',
     officialBasis: '官方 NOC 2021 职业统计，与网站招聘样本独立。不是就业概率或录用保证。',
-    from: '起始', to: '最新', dataTable: '查看季度数字', direct: '职业说明列出的专业', related: '相关专业', exploreRole: '职业探索',
+    from: '起始', to: '最新', dataTable: '查看季度数字', direct: '对口专业', related: '相关专业', exploreRole: '职业探索',
     moreMarket: '查看完整市场概览', source: '来源', released: '发布',
     chooseMajor: '选择专业', chooseYear: '选择年级', chooseRole: '选择职业方向',
-    roleCards: '相关官方职业方向', chart: '季度职位空缺折线图', noDate: '日期待核实',
+    roleCards: '相关职业方向', chart: '季度职位空缺折线图', noDate: '日期待核实',
     samplePreview: '当前为模拟数据预览；课程校历与官方就业数据按各自来源标注。',
     electiveNote: "高年级开放选修参考；非必修，请核对校历与资格。",
     either: "与 {course} 二选一",
     sourceCourse: "推荐课程会用到",
+    careerCourse: '和这个方向相关', starterSkill: '常见入门技能', matchMajor: '你的专业社团', matchUpcoming: '近期活动', ongoing: '长期开放', until: '截止 ',
     sampleCount: "{d} 份岗位里 {n} 份提到",
     sourceSample: "全站招聘样本",
-    skillNote: "先看课程，再用全站岗位补充；不代表专业、年级或职业要求。",
+    skillNote: '根据推荐课程和全站招聘样本挑选，仅供参考。', roleSampleNote: '按本站收集的 {d} 份{role}岗位统计，不是职业要求。', starterNote: '由编辑挑选，不是统计结果。目前有 {d} 份可分析的{role}岗位，满 {min} 份后按岗位统计排序。',
+    officialClass: '官方归类：', officialNote: '官方数字统计的是整个官方职业类别，不只是这个岗位；同一类别的岗位数字相同。',
     deadline: "截止",
     eligibility: "适用人群",
     register: "报名链接",
@@ -68,17 +73,19 @@ const words = {
     average: 'Average offered hourly wage', entry: 'Entry-level offered hourly wage', vacancy: 'Quarterly vacancies',
     caution: 'D/E data are low-reliability estimates; gaps are not connected.',
     officialBasis: 'Official NOC 2021 statistics, separate from site-collected jobs. Not a hiring probability or guarantee.',
-    from: 'First', to: 'Latest', dataTable: 'View quarterly values', direct: 'Field listed in occupation description', related: 'Related field', exploreRole: 'Explore occupation',
+    from: 'First', to: 'Latest', dataTable: 'View quarterly values', direct: 'Good match for your major', related: 'Related field', exploreRole: 'Explore occupation',
     moreMarket: 'Open the full market overview', source: 'Source', released: 'Released',
     chooseMajor: 'Choose a major', chooseYear: 'Choose a year', chooseRole: 'Choose a career direction',
-    roleCards: 'Related official occupations', chart: 'Quarterly vacancies line chart', noDate: 'Date needs verification',
+    roleCards: 'Related career directions', chart: 'Quarterly vacancies line chart', noDate: 'Date needs verification',
     samplePreview: 'The current bundle is simulated. Calendar and official employment data have their own sources.',
     electiveNote: "Upper-level open electives; not required courses. Check the calendar and eligibility.",
     either: "Choose this course or {course}, not both",
     sourceCourse: "Used in suggested courses",
+    careerCourse: 'Fits this direction', starterSkill: 'Common starting skill', matchMajor: 'Club in your field', matchUpcoming: 'Coming up', ongoing: 'Open now', until: 'Due ',
     sampleCount: "In {n} of {d} postings",
     sourceSample: "Site-wide sample",
-    skillNote: "Courses first, then site-wide postings; not requirements for this major, year or career.",
+    skillNote: 'Chosen from suggested courses and the site-wide job sample, as a guide.', roleSampleNote: 'Ranked by {d} {role} postings collected by this site; not a job requirement.', starterNote: 'Chosen by our editors, not measured. There are {d} analyzable {role} postings so far; ranking starts at {min}.',
+    officialClass: 'Official category: ', officialNote: 'Official figures cover the whole official occupation, not this role alone; roles in one category share the same figures.',
     deadline: "Deadline",
     eligibility: "Eligibility",
     register: "Registration",
@@ -105,17 +112,19 @@ const words = {
     average: 'Salaire horaire moyen offert', entry: 'Salaire horaire débutant offert', vacancy: 'Postes vacants par trimestre',
     caution: 'Estimations D/E peu fiables; les lacunes restent visibles.',
     officialBasis: 'Statistiques officielles CNP 2021, distinctes des offres du site. Aucune probabilité ni garantie d’embauche.',
-    from: 'Premier', to: 'Dernier', dataTable: 'Voir les chiffres trimestriels', direct: 'Domaine cité par la profession', related: 'Domaine connexe', exploreRole: 'Explorer la profession',
+    from: 'Premier', to: 'Dernier', dataTable: 'Voir les chiffres trimestriels', direct: 'Bien adapté à votre domaine', related: 'Domaine connexe', exploreRole: 'Explorer la profession',
     moreMarket: 'Ouvrir le panorama complet du marché', source: 'Source', released: 'Publication',
     chooseMajor: 'Choisir un domaine', chooseYear: 'Choisir une année', chooseRole: 'Choisir une profession',
-    roleCards: 'Professions officielles connexes', chart: 'Courbe des postes vacants par trimestre', noDate: 'Date à vérifier',
+    roleCards: 'Projets professionnels connexes', chart: 'Courbe des postes vacants par trimestre', noDate: 'Date à vérifier',
     samplePreview: 'Le jeu actuel est simulé. Le calendrier et les statistiques officielles ont leurs propres sources.',
     electiveNote: "Cours au choix de niveau avancé, non obligatoires; vérifiez le calendrier et l’admissibilité.",
     either: "Choisir ce cours ou {course} (un seul)",
     sourceCourse: "Vu dans les cours proposés",
+    careerCourse: 'Lié à ce projet', starterSkill: 'Compétence de base courante', matchMajor: 'Club de votre domaine', matchUpcoming: 'À venir', ongoing: 'Ouvert', until: 'Avant le ',
     sampleCount: "Dans {n} offres sur {d}",
     sourceSample: "Échantillon global",
-    skillNote: "Cours d’abord, puis toutes les offres du site; ce ne sont pas des exigences.",
+    skillNote: 'Choix selon les cours proposés et l’échantillon global, à titre indicatif.', roleSampleNote: 'Classement selon {d} offres recueillies par le site ({role}); pas une exigence du métier.', starterNote: 'Choix de la rédaction, sans mesure. {d} offres analysables pour l’instant ({role}); le classement commence à {min}.',
+    officialClass: 'Catégorie officielle : ', officialNote: 'Les chiffres officiels couvrent toute la catégorie, pas seulement ce poste; les postes d’une même catégorie ont les mêmes chiffres.',
     deadline: "Date limite",
     eligibility: "Admissibilité",
     register: "Inscription",
@@ -128,9 +137,9 @@ type Copy = typeof words.en
 type Series = HomeMarket['series']
 const MAJORS = ['computer_science', 'statistics', 'mathematics']
 const YEARS = ['1', '2', '3', '4', '5']
-const SELECT_MAJOR = 'homeMajor', SELECT_YEAR = 'homeYear', SELECT_NOC = 'homeNoc'
+const SELECT_MAJOR = 'homeMajor', SELECT_YEAR = 'homeYear', SELECT_ROLE = 'homeRole'
 type BundleSource = { phase: string; bundle: UtscBundle | null; stale?: boolean }
-type Selection = { major: string; year: string; noc: string }
+type Selection = { major: string; year: string; role: string }
 
 function sourceOf(result: ReturnType<typeof useMarketBundle>): BundleSource {
   return { phase: result.phase.phase, bundle: result.phase.phase === 'ok' ? result.phase.bundle : null, stale: !!result.stale?.stale }
@@ -177,17 +186,19 @@ function GoldSelect({label,value,options,onChange}:{label:string;value:string;op
     {options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}
   </select><svg aria-hidden="true" viewBox="0 0 20 12" className="dh-chevron"><path d="M2 2 10 10 18 2" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></svg></span>
 }
-function MarketPreview({market,occupations,selection,selectedNoc,setNoc,copy}:{
-  market:HomeMarket|null;occupations:ReturnType<typeof homeOccupations>;selection:Selection
-  selectedNoc:string;setNoc:(v:string)=>void;copy:Copy
+function MarketPreview({market,roles,selection,selected,setRole,copy}:{
+  market:HomeMarket|null;roles:HomeRole[];selection:Selection;selected:HomeRole;setRole:(v:string)=>void;copy:Copy
 }) {
   const {lang}=useLanguage(), location=useLocation()
   const locale={zh:'zh-CN',en:'en-CA',fr:'fr-CA'}[lang]
-  const label=(o:HomeMarket['occupation'])=>lang==='zh'?o.name_zh:o.name_en
+  const label=(role:HomeRole)=>labelFor(ROLE_LABELS,role.id,lang)
+  const official=(o:HomeMarket['occupation'])=>copy.officialClass+(lang==='zh'?o.name_zh:o.name_en)
   const whole=(n:number|null)=>n==null?copy.missing:new Intl.NumberFormat(locale,{maximumFractionDigits:0}).format(n)
-  const occupationCards=occupations.slice(0,5)
-  const selected=occupations.find(o=>o.noc_2021===selectedNoc)
-  const cards=selected&&!occupationCards.some(o=>o.noc_2021===selectedNoc)?[...occupationCards.slice(0,4),selected]:occupationCards
+  // Roles of one official category would repeat the same chart, so one card stands for them.
+  const seen=new Set<string>()
+  const distinctCards=roles.map(role=>role.occupation.noc_2021===selected.occupation.noc_2021?selected:role)
+    .filter(role=>!seen.has(role.occupation.noc_2021)&&seen.add(role.occupation.noc_2021))
+  const cards=distinctCards.indexOf(selected)<5?distinctCards.slice(0,5):[...distinctCards.slice(0,4),selected]
   const values=market?.series.filter(q=>q.vacancies!==null)??[]
   const first=values[0],latest=values.at(-1)
   return <section className="dh-market dh-section" aria-labelledby="dh-market-heading">
@@ -195,10 +206,11 @@ function MarketPreview({market,occupations,selection,selectedNoc,setNoc,copy}:{
       <div><p className="dh-kicker">{copy.marketIntro}</p><h2 id="dh-market-heading">{copy.sectionMarket}</h2></div>
       <Link className="ov-market-entry dh-market-more" to="/market?view=official" onClick={e=>marketReturnFocus.remember(location,history.state?.idx,e,e.currentTarget.target)}>{copy.moreMarket} <span aria-hidden="true">↗</span></Link>
     </header>
-    {market?<div className="dh-market-detail dh-result" key={selectedNoc}>
+    {market?<div className="dh-market-detail dh-result" key={selected.id}>
       <div className="dh-metrics">
-        <p className="dh-micro">{selection.noc?copy.selectedRole:copy.preview} · NOC {market.occupation.noc_2021}</p>
-        <h3>{label(market.occupation)}</h3>
+        <p className="dh-micro">{selection.role?copy.selectedRole:copy.preview}</p>
+        <h3>{label(selected)}</h3>
+        <p className="dh-period">{official(market.occupation)} · NOC {market.occupation.noc_2021}</p>
         <strong className={'dh-change'+(market.change==null?' dh-change--empty':'')}>{formatChange(market.change,locale,copy.missing)}{market.change!==null&&market.lowQuality&&<sup>*</sup>}</strong>
         <p className="dh-change-label">{copy.change}</p>
         <p className="dh-period">{market.previousFrom&&market.previousTo&&market.changeFrom&&market.changeTo
@@ -211,17 +223,16 @@ function MarketPreview({market,occupations,selection,selectedNoc,setNoc,copy}:{
       </div>
       <figure className="dh-plot">
         <figcaption>{copy.vacancy} · {market.series[0]?.quarter??'—'} – {market.series.at(-1)?.quarter??'—'}</figcaption>
-        {values.length?<TrendChart series={market.series} label={copy.chart+': '+label(market.occupation)}/>:<p className="dh-empty">{copy.missing}</p>}
+        {values.length?<TrendChart series={market.series} label={copy.chart+': '+official(market.occupation)}/>:<p className="dh-empty">{copy.missing}</p>}
         {first&&latest&&<div className="dh-chart-caption"><span>{copy.from} · {first.quarter}<strong>{whole(first.vacancies)}</strong></span><span>{copy.to} · {latest.quarter}<strong>{whole(latest.vacancies)}</strong></span></div>}
         {market.series.length>0&&<details className="dh-quarter-details"><summary>{copy.dataTable}</summary><ul>{market.series.map(q=><li key={q.quarter}><span>{q.quarter}</span><b>{whole(q.vacancies)} {q.quality?' · '+q.quality:''}</b></li>)}</ul></details>}
       </figure>
     </div>:<p className="dh-empty" role="status">{copy.missing}</p>}
     <div className="dh-role-cards" role="group" aria-label={copy.roleCards}>
-      {cards.map(o=>{
-        const row=homeMarket(o.noc_2021)
-        const direct=selection.major&&(o.direct_majors as readonly string[]).includes(selection.major)
-        return <button type="button" key={o.noc_2021} aria-pressed={o.noc_2021===selectedNoc} onClick={()=>setNoc(o.noc_2021)} className="dh-role-card">
-          <small>{selection.major?direct?copy.direct:copy.related:copy.exploreRole}</small><strong>{label(o)}</strong>
+      {cards.map(role=>{
+        const row=homeMarket(role.occupation.noc_2021)
+        return <button type="button" key={role.id} aria-pressed={role===selected} onClick={()=>setRole(role.id)} className="dh-role-card">
+          <small>{role.relation==='direct'?copy.direct:role.relation==='related'?copy.related:copy.exploreRole}</small><strong>{label(role)}</strong><small>{official(role.occupation)}</small>
           {row&&<TrendChart series={row.series} label="" spark/>}
           <span className={'dh-role-change'+(row?.change!=null&&row.change<0?' dh-role-change--negative':'')}>{formatChange(row?.change??null,locale,copy.missing)}{row?.lowQuality?' *':''}</span>
         </button>
@@ -230,7 +241,7 @@ function MarketPreview({market,occupations,selection,selectedNoc,setNoc,copy}:{
     <div className="dh-data-source">
       {market&&<><p>{copy.source}: <a href={market.source.url} target="_blank" rel="noreferrer">Statistics Canada · 14-10-0443-01</a>{market.source.releasedOn&&' · '+copy.released+' '+displayDate(market.source.releasedOn,lang)}</p>
       <p>{lang==='zh'?market.occupation.major_note_zh:market.occupation.major_note_en}</p></>}
-      <p>{copy.officialBasis}</p>{cards.some(o=>homeMarket(o.noc_2021)?.lowQuality)&&<p>* {copy.caution}</p>}
+      <p>{copy.officialNote}</p><p>{copy.officialBasis}</p>{cards.some(role=>homeMarket(role.occupation.noc_2021)?.lowQuality)&&<p>* {copy.caution}</p>}
     </div>
   </section>
 }
@@ -245,22 +256,29 @@ function DesktopContent({marketSource,courseSource,pathwaySource,opportunitySour
   useEffect(()=>{const timer=window.setInterval(()=>setNow(new Date()),60000);return()=>window.clearInterval(timer)},[])
   const rawMajor=params.get(SELECT_MAJOR)??'statistics',rawYear=params.get(SELECT_YEAR)??'2'
   const major=MAJORS.includes(rawMajor)?rawMajor:'',year=YEARS.includes(rawYear)?rawYear:''
-  const occupations=useMemo(()=>homeOccupations(major),[major])
-  const rawNoc=params.get(SELECT_NOC)??'21211'
-  const noc=occupations.some(o=>o.noc_2021===rawNoc)?rawNoc:''
-  const previewNoc=noc||occupations[0]?.noc_2021||''
-  const selection={major,year,noc}
-  const market=useMemo(()=>homeMarket(previewNoc),[previewNoc])
-  const actions=useMemo(()=>homeActions(marketSource.bundle,major,year,noc,demo,now,{
+  const roles=useMemo(()=>homeRoles(major),[major])
+  const rawRole=params.get(SELECT_ROLE)??'data_scientist'
+  const chosen=roles.find(item=>item.id===rawRole)
+  const role=chosen?.id??'', preview=chosen??roles[0]
+  const selection={major,year,role}
+  const market=useMemo(()=>homeMarket(preview.occupation.noc_2021),[preview])
+  const actions=useMemo(()=>homeActions(marketSource.bundle,major,year,role,demo,now,{
     courses:courseSource.bundle,pathways:pathwaySource.bundle,opportunities:opportunitySource.bundle,opportunityReviews:config.opportunityReviews,
-  }),[marketSource.bundle,courseSource.bundle,pathwaySource.bundle,opportunitySource.bundle,config.opportunityReviews,major,year,noc,demo,now])
+  }),[marketSource.bundle,courseSource.bundle,pathwaySource.bundle,opportunitySource.bundle,config.opportunityReviews,major,year,role,demo,now])
   function update(key:string,value:string) {
     const next=new URLSearchParams(params)
     next.set(key,value)
-    if(key===SELECT_MAJOR&&!homeOccupations(value).some(o=>o.noc_2021===noc))next.set(SELECT_NOC,'')
     setParams(next,{replace:true})
   }
-  const actionKey=major+'|'+year+'|'+noc
+  const reasonLabel=(reason:MatchReason)=>reason==='major'?copy.matchMajor:reason==='upcoming'?copy.matchUpcoming:labelFor(TOPIC_LABELS,reason,lang)
+  const actionKey=major+'|'+year+'|'+role
+  const skillMeta=(skill:typeof actions.skills[number])=>[
+    skill.basis==='starter'?copy.starterSkill:skill.basis==='course-candidates'?copy.sourceCourse
+      :skill.d>0?copy.sampleCount.replace('{n}',String(skill.n)).replace('{d}',String(skill.d)):copy.sourceSample,
+    skill.inCourses&&skill.basis!=='course-candidates'?copy.sourceCourse:'',
+  ].filter(Boolean).join(' · ')
+  const skillNote=(actions.skills[0]?.basis==='role-sample'?copy.roleSampleNote:actions.skills[0]?.basis==='starter'?copy.starterNote:copy.skillNote)
+    .replace('{d}',String(actions.roleSampleD??0)).replace('{min}',String(SMALL_SAMPLE_THRESHOLD)).replace('{role}',labelFor(ROLE_LABELS,role,lang))
   const courseLink=actions.programId?'/course-map?'+new URLSearchParams({program:actions.programId}):'/course-map'
   const skillWithResource=actions.skills.find(s=>s.resourceCount>0)
   const skillLink=actions.resourceCount!==null&&skillWithResource?'/resources?'+new URLSearchParams({skill:skillWithResource.id}):'/resources'
@@ -289,7 +307,7 @@ function DesktopContent({marketSource,courseSource,pathwaySource,opportunitySour
         <h1 id="dh-hero-heading">
           <span>{copy.study} <GoldSelect label={copy.chooseMajor} value={major} onChange={v=>update(SELECT_MAJOR,v)} options={[...MAJORS.map((id,i)=>({value:id,label:copy.majors[i]})),{value:'',label:copy.unknownMajor}]}/></span>
           {' '}<span>{copy.now} <GoldSelect label={copy.chooseYear} value={year} onChange={v=>update(SELECT_YEAR,v)} options={[...YEARS.map((id,i)=>({value:id,label:copy.years[i]})),{value:'',label:copy.unknownYear}]}/></span>
-          <span className="dh-intent">{copy.want} <GoldSelect label={copy.chooseRole} value={noc} onChange={v=>update(SELECT_NOC,v)} options={[{value:'',label:copy.unknownRole},...occupations.map(o=>({value:o.noc_2021,label:lang==='zh'?o.name_zh:o.name_en}))]}/></span>
+          <span className="dh-intent">{copy.want} <GoldSelect label={copy.chooseRole} value={role} onChange={v=>update(SELECT_ROLE,v)} options={[{value:'',label:copy.unknownRole},...roles.map(item=>({value:item.id,label:labelFor(ROLE_LABELS,item.id,lang)}))]}/></span>
         </h1>
         <p className="dh-intro">{copy.intro}</p>
         </div>
@@ -300,6 +318,7 @@ function DesktopContent({marketSource,courseSource,pathwaySource,opportunitySour
               <h2>{copy.courses}</h2><div key={'courses'+actionKey} className="dh-result">
                 {actions.courses.length?<><ul className="dh-course-list dh-three-rows">{actions.courses.map(c=><li key={c.id}>
                   <a href={c.officialUrl} target="_blank" rel="noreferrer"><strong>{c.id}</strong><span>{c.title}</span></a>
+                  {c.careerMatch&&<small className="dh-row-meta">{copy.careerCourse}</small>}
                   {c.alternatives.length>0&&<small className="dh-row-meta">{copy.either.replace('{course}',c.alternatives.join(' / '))}</small>}
                 </li>)}</ul><p>{actions.courses.some(c=>c.openElective)?copy.electiveNote:copy.courseNote}{actions.programUrl&&<> <a href={actions.programUrl} target="_blank" rel="noreferrer">{copy.calendar}</a></>}</p></>:<p>{copy.courseEmpty}</p>}
               </div><div className="dh-course-actions"><Link className="dh-action-link" to={courseLink}>{copy.openCourses}<span aria-hidden="true">→</span></Link>
@@ -308,9 +327,9 @@ function DesktopContent({marketSource,courseSource,pathwaySource,opportunitySour
             <article className="dh-action">
               <h2>{copy.skills}</h2><div key={'skills'+actionKey} className="dh-result">
                 {loadingSkills?<p role="status">{t('market.loading')}</p>:actions.skills.length?<><ul className="dh-skill-list dh-three-rows">{actions.skills.map(s=><li key={s.id}>
-                  <strong>{s.label}</strong><small className="dh-row-meta">{s.basis==='course-candidates'?copy.sourceCourse:s.d>0?copy.sampleCount.replace('{n}',String(s.n)).replace('{d}',String(s.d)):copy.sourceSample}</small>
-                  {s.basis==='site-sample'&&s.d>0&&<span className="dh-skill-bar" aria-hidden="true"><span style={{width:s.n/s.d*100+'%'}}/></span>}
-                </li>)}</ul><p>{copy.skillNote}{actions.skillSampleD!==null&&actions.skillSampleD>0&&actions.skillSampleD<20?' '+copy.sampleCaution:''}</p>
+                  <strong>{s.label}</strong><small className="dh-row-meta">{skillMeta(s)}</small>
+                  {(s.basis==='site-sample'||s.basis==='role-sample')&&s.d>0&&<span className="dh-skill-bar" aria-hidden="true"><span style={{width:s.n/s.d*100+'%'}}/></span>}
+                </li>)}</ul><p>{skillNote}{actions.skillSampleD!==null&&actions.skillSampleD>0&&actions.skillSampleD<20?' '+copy.sampleCaution:''}</p>
                 </>:<p>{[marketSource,courseSource,pathwaySource].some(unavailable)?copy.dataUnavailable:copy.skillNone}</p>}
               </div><Link className="dh-action-link" to={skillLink}>{copy.openSkills}<span aria-hidden="true">→</span></Link>
             </article>
@@ -319,8 +338,8 @@ function DesktopContent({marketSource,courseSource,pathwaySource,opportunitySour
                 {opportunitySource.phase==='loading'?<p role="status">{t('market.loading')}</p>:actions.opportunities.length?<><ul className="dh-event-list dh-three-rows">{actions.opportunities.map(event=>{
                   const href=sourceLink(event.registration_url)??sourceLink(event.source_url), deadline=eventDate(event,'deadline')
                   return <li key={event.opportunity_id}>
-                    <a href={href!} target="_blank" rel="noreferrer" title={sourceLink(event.registration_url)?copy.register:copy.original}><strong>{eventDate(event,'start')??copy.noDate}</strong><span>{event.title}</span></a>
-                    {deadline&&<small className="dh-row-meta">{copy.deadline}: {deadline}</small>}
+                    <a href={href!} target="_blank" rel="noreferrer" title={sourceLink(event.registration_url)?copy.register:copy.original}><strong>{event.kind==='event'?eventDate(event,'start')??copy.noDate:deadline?copy.until+deadline:copy.ongoing}</strong><span>{event.title}</span></a>
+                    <small className="dh-row-meta">{reasonLabel(actions.opportunityReasons[event.opportunity_id])}{deadline&&event.kind==='event'?' · '+copy.deadline+': '+deadline:''}</small>
                     {event.eligibility_note&&<small className="dh-row-meta dh-event-eligibility">{copy.eligibility}: {event.eligibility_note.replace(/^Eligibility:\s*/i,'')}</small>}
                   </li>
                 })}</ul><p>{copy.opportunityNote}</p></>:<p>{unavailable(opportunitySource)?copy.dataUnavailable:copy.opportunityEmpty}</p>}
@@ -334,7 +353,7 @@ function DesktopContent({marketSource,courseSource,pathwaySource,opportunitySour
         {stale&&<p className="dh-demo-note" role="note">{t('overview.older')}</p>}
       </div>
     </section>
-    <MarketPreview market={market} occupations={occupations} selection={selection} selectedNoc={previewNoc} setNoc={v=>update(SELECT_NOC,v)} copy={copy}/>
+    <MarketPreview market={market} roles={roles} selection={selection} selected={preview} setRole={v=>update(SELECT_ROLE,v)} copy={copy}/>
 
   </div>
 }
