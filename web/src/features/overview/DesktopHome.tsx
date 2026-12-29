@@ -16,7 +16,7 @@ const words = {
     explore: '探索你的大学与职业路线', study: '我读', now: '现在', want: '以后想做',
     unknownMajor: '专业未确定', unknownYear: '年级未确定', unknownRole: '方向未确定',
     majors: ['计算机科学', '统计', '数学'], years: ['大一', '大二', '大三', '大四', '大五及以上'],
-    intro: '点击黄色文字，换成你的情况。初始选择仅作示例，不会修改个人资料。',
+    intro: '点击黄色文字，换成你的情况。',
     next: '你的下一步', courses: '课程探索', skills: "可以先了解的技能", opportunity: '近期实践',
     courseNote: "课程级别参考，非必修清单或选课保证。",
     courseEmpty: '未找到可确认的课程候选，先看看课程关系图。',
@@ -38,9 +38,10 @@ const words = {
     samplePreview: '当前为模拟数据预览；课程校历与官方就业数据按各自来源标注。',
     electiveNote: "高年级开放选修参考；非必修，请核对校历与资格。",
     either: "与 {course} 二选一",
-    sourceCourse: "课程映射",
+    sourceCourse: "推荐课程会用到",
+    sampleCount: "{d} 份岗位里 {n} 份提到",
     sourceSample: "全站招聘样本",
-    skillNote: "课程映射优先，全站样本仅为补充，不代表该专业、年级或职业要求。",
+    skillNote: "先看课程，再用全站岗位补充；不代表专业、年级或职业要求。",
     deadline: "截止",
     eligibility: "适用人群",
     register: "报名链接",
@@ -52,7 +53,7 @@ const words = {
     explore: 'Explore your university and career path', study: 'I study', now: 'I am in', want: 'I want to become',
     unknownMajor: 'Undecided major', unknownYear: 'Undecided year', unknownRole: 'Undecided career',
     majors: ['Computer science', 'Statistics', 'Mathematics'], years: ['Year 1', 'Year 2', 'Year 3', 'Year 4', 'Year 5 or later'],
-    intro: 'Change the gold words to fit your situation. The initial selection is an example, not a profile update.',
+    intro: 'Change the gold words to fit your situation.',
     next: 'Your next steps', courses: 'Explore courses', skills: "Skills worth exploring", opportunity: 'Upcoming opportunities',
     courseNote: "Calendar level examples, not required courses or enrolment guarantees.",
     courseEmpty: 'No confirmed course candidates. Explore the course map.',
@@ -74,9 +75,10 @@ const words = {
     samplePreview: 'The current bundle is simulated. Calendar and official employment data have their own sources.',
     electiveNote: "Upper-level open electives; not required courses. Check the calendar and eligibility.",
     either: "Choose this course or {course}, not both",
-    sourceCourse: "Course mapping",
+    sourceCourse: "Used in suggested courses",
+    sampleCount: "In {n} of {d} postings",
     sourceSample: "Site-wide sample",
-    skillNote: "Course mapping first; site-wide samples supplement, not requirements for this major, year or career.",
+    skillNote: "Courses first, then site-wide postings; not requirements for this major, year or career.",
     deadline: "Deadline",
     eligibility: "Eligibility",
     register: "Registration",
@@ -88,7 +90,7 @@ const words = {
     explore: 'Explorez votre parcours universitaire et professionnel', study: "J’étudie", now: 'je suis en', want: 'je veux devenir',
     unknownMajor: 'Domaine indécis', unknownYear: 'Année indécise', unknownRole: 'Projet indécis',
     majors: ['Informatique', 'Statistique', 'Mathématiques'], years: ['1re année', '2e année', '3e année', '4e année', '5e année ou plus'],
-    intro: 'Modifiez les mots dorés selon votre situation. La sélection initiale est un exemple, sans modification de votre profil.',
+    intro: 'Modifiez les mots dorés selon votre situation.',
     next: 'Vos prochaines étapes', courses: 'Explorer les cours', skills: "Compétences à découvrir", opportunity: 'Occasions à venir',
     courseNote: "Exemples par niveau; ni cours obligatoires ni inscription garantie.",
     courseEmpty: 'Aucun cours candidat confirmé. Consultez la carte des cours.',
@@ -110,9 +112,10 @@ const words = {
     samplePreview: 'Le jeu actuel est simulé. Le calendrier et les statistiques officielles ont leurs propres sources.',
     electiveNote: "Cours au choix de niveau avancé, non obligatoires; vérifiez le calendrier et l’admissibilité.",
     either: "Choisir ce cours ou {course} (un seul)",
-    sourceCourse: "Lien avec les cours",
+    sourceCourse: "Vu dans les cours proposés",
+    sampleCount: "Dans {n} offres sur {d}",
     sourceSample: "Échantillon global",
-    skillNote: "Cours d’abord, puis échantillon global; ni exigences du domaine, de l’année ou du métier.",
+    skillNote: "Cours d’abord, puis toutes les offres du site; ce ne sont pas des exigences.",
     deadline: "Date limite",
     eligibility: "Admissibilité",
     register: "Inscription",
@@ -281,6 +284,7 @@ function DesktopContent({marketSource,courseSource,pathwaySource,opportunitySour
   return <div className="desktop-home">
     <section className="dh-hero dh-section" aria-labelledby="dh-hero-heading">
       <div className="dh-hero-inner">
+        <div className="dh-lead">
         <p className="dh-kicker">{copy.explore}</p>
         <h1 id="dh-hero-heading">
           <span>{copy.study} <GoldSelect label={copy.chooseMajor} value={major} onChange={v=>update(SELECT_MAJOR,v)} options={[...MAJORS.map((id,i)=>({value:id,label:copy.majors[i]})),{value:'',label:copy.unknownMajor}]}/></span>
@@ -288,8 +292,9 @@ function DesktopContent({marketSource,courseSource,pathwaySource,opportunitySour
           <span className="dh-intent">{copy.want} <GoldSelect label={copy.chooseRole} value={noc} onChange={v=>update(SELECT_NOC,v)} options={[{value:'',label:copy.unknownRole},...occupations.map(o=>({value:o.noc_2021,label:lang==='zh'?o.name_zh:o.name_en}))]}/></span>
         </h1>
         <p className="dh-intro">{copy.intro}</p>
+        </div>
         <section className="dh-next" aria-label={copy.next}>
-          <svg viewBox="0 0 1200 105" preserveAspectRatio="none" aria-hidden="true" className="dh-trajectory"><path d="M0 95 C390 84 810 40 1200 8" stroke="#acc5f8" strokeWidth="2.5" fill="none" strokeDasharray="5 7"/><g fill="#114399" stroke="#f8d56d" strokeWidth="3"><circle cx="170" cy="89" r="6"/><circle cx="600" cy="58" r="6"/><circle cx="1020" cy="24" r="6"/></g></svg>
+          <svg viewBox="0 0 1000 320" preserveAspectRatio="none" aria-hidden="true" className="dh-trajectory"><path d="M-60 270C-30 267 -3 263 25.7 260C139 246 252 231 365 204C478 177 592 129 705 92C818 55 940 18 1060 -32" vectorEffect="non-scaling-stroke"/></svg>
           <div className="dh-action-grid">
             <article className="dh-action">
               <h2>{copy.courses}</h2><div key={'courses'+actionKey} className="dh-result">
@@ -303,7 +308,8 @@ function DesktopContent({marketSource,courseSource,pathwaySource,opportunitySour
             <article className="dh-action">
               <h2>{copy.skills}</h2><div key={'skills'+actionKey} className="dh-result">
                 {loadingSkills?<p role="status">{t('market.loading')}</p>:actions.skills.length?<><ul className="dh-skill-list dh-three-rows">{actions.skills.map(s=><li key={s.id}>
-                  <strong>{s.label}</strong><small className="dh-row-meta">{s.basis==='course-candidates'?copy.sourceCourse:copy.sourceSample}{s.basis==='site-sample'&&s.d>0?' · '+s.n+'/'+s.d:''}</small>
+                  <strong>{s.label}</strong><small className="dh-row-meta">{s.basis==='course-candidates'?copy.sourceCourse:s.d>0?copy.sampleCount.replace('{n}',String(s.n)).replace('{d}',String(s.d)):copy.sourceSample}</small>
+                  {s.basis==='site-sample'&&s.d>0&&<span className="dh-skill-bar" aria-hidden="true"><span style={{width:s.n/s.d*100+'%'}}/></span>}
                 </li>)}</ul><p>{copy.skillNote}{actions.skillSampleD!==null&&actions.skillSampleD>0&&actions.skillSampleD<20?' '+copy.sampleCaution:''}</p>
                 </>:<p>{[marketSource,courseSource,pathwaySource].some(unavailable)?copy.dataUnavailable:copy.skillNone}</p>}
               </div><Link className="dh-action-link" to={skillLink}>{copy.openSkills}<span aria-hidden="true">→</span></Link>
@@ -314,7 +320,7 @@ function DesktopContent({marketSource,courseSource,pathwaySource,opportunitySour
                   const href=sourceLink(event.registration_url)??sourceLink(event.source_url), deadline=eventDate(event,'deadline')
                   return <li key={event.opportunity_id}>
                     <a href={href!} target="_blank" rel="noreferrer" title={sourceLink(event.registration_url)?copy.register:copy.original}><strong>{eventDate(event,'start')??copy.noDate}</strong><span>{event.title}</span></a>
-                    <small className="dh-row-meta">{sourceLink(event.registration_url)?copy.register:copy.original}{deadline?' · '+copy.deadline+': '+deadline:''}</small>
+                    {deadline&&<small className="dh-row-meta">{copy.deadline}: {deadline}</small>}
                     {event.eligibility_note&&<small className="dh-row-meta dh-event-eligibility">{copy.eligibility}: {event.eligibility_note.replace(/^Eligibility:\s*/i,'')}</small>}
                   </li>
                 })}</ul><p>{copy.opportunityNote}</p></>:<p>{unavailable(opportunitySource)?copy.dataUnavailable:copy.opportunityEmpty}</p>}
