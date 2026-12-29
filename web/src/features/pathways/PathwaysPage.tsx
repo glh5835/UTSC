@@ -18,13 +18,14 @@ import {
   type BeginnerFit,
 } from '../../lib/recommend'
 import { PathwayRole, PathwaySkills } from './PathwayChoices'
-import type { CanonicalRoleId } from '../market/criteria'
+import { EMPTY_FILTER, type CanonicalRoleId } from '../market/criteria'
 import { DatasetStatePanels, useMarketBundle } from '../market/useMarketBundle'
 import { usePersonalSkills } from '../profile/usePersonalSkills'
 import type { UserSkillRecord } from '../profile/personalSkills'
 import type { PathItemInput, PathItemRecord, PathItemStatus } from './learningPaths'
 import { PATH_ITEM_STATUSES } from './learningPaths'
 import { useLearningPaths } from './useLearningPaths'
+import { SkillExploration } from './SkillExploration'
 
 const FIT_LABEL_KEY: Record<BeginnerFit, TxKey> = {
   beginner_friendly: 'a4.pathways.fit.beginner_friendly',
@@ -105,7 +106,16 @@ export function PathwaysPage() {
     }
     return map
   }, [personalData])
-
+  
+  const explorationFilter = useMemo(
+  () =>
+    bundle
+      ? quarterEnding(
+          marketDay(bundle, config.mode !== 'published'),
+        )
+      : undefined,
+  [bundle, config.mode],
+)
   const overview = useMemo(
     () => (bundle && roleId ? roleSkillOverview(bundle, roleId, quarterEnding(marketDay(bundle, config.mode !== 'published'))) : null),
     [bundle, roleId, config.mode],
@@ -281,6 +291,42 @@ export function PathwaysPage() {
     )
   }
 
+  function selectLearningTarget(skillId: string) {
+  clearFeedback()
+
+  setTargets((current) =>
+    current.includes(skillId)
+      ? current
+      : [...current, skillId],
+  )
+}
+
+function exploreSkillResources(skillId: string) {
+  selectLearningTarget(skillId)
+
+  requestAnimationFrame(() => {
+    document
+      .getElementById('a4-recs-heading')
+      ?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      })
+  })
+}
+
+function addSkillToLearningPlan(skillId: string) {
+  selectLearningTarget(skillId)
+
+  requestAnimationFrame(() => {
+    document
+      .getElementById('a4-paths-heading')
+      ?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      })
+  })
+}
+
   function toggleResourceCheck(resourceId: string) {
     setCheckedResources((current) =>
       current.includes(resourceId)
@@ -318,6 +364,27 @@ export function PathwaysPage() {
       </p>
 
       <DatasetStatePanels phase={catalog.phase} onRetry={catalog.reload} />
+
+      {bundle ? (
+  <SkillExploration
+    key={user?.id ?? 'guest'}
+    bundle={bundle}
+    roleId={roleId}
+    onRoleChange={(id) => {
+      clearFeedback()
+      setRoleId(id)
+    }}
+    onExploreResources={exploreSkillResources}
+    onAddToPlan={addSkillToLearningPlan}
+    roleName={(id) =>
+      labelFor(ROLE_LABELS, id, lang)
+    }
+    confirmedSkillIds={[...confirmedBySkill.keys()]}
+    plannedSkillIds={targets}
+    filter={{ ...EMPTY_FILTER, ...explorationFilter }}
+    lang={lang}
+  />
+) : null}
 
       <section className="panel" aria-labelledby="a4-role-heading">
         <h2 id="a4-role-heading">{t('a4.pathways.roleHeading')}</h2>
