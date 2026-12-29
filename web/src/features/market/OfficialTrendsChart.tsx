@@ -413,7 +413,7 @@ export function OfficialTrends() {
 
     const tickEvery = Math.max(
     1,
-    Math.ceil((width < 500 ? 100 : 67) / spacing)
+    Math.ceil(100 / spacing)
   )
 
   const activeIndex =

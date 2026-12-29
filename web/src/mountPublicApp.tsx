@@ -7,6 +7,7 @@ import { LanguageProvider } from './i18n/LanguageContext'
 import { DataVersionProvider } from './data/DataVersionContext'
 import type { DataVersionConfig } from './data/sources'
 import './styles.css'
+import './widePages.css'
 
 export function mountPublicApp(config?: DataVersionConfig) {
   createRoot(document.getElementById('root')!).render(

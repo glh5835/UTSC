@@ -49,7 +49,7 @@ export function OpportunitiesPage() {
 
   return (
     <>
-      <h1>{title}</h1>
+      <h1 className="wide-page-title">{title}</h1>
       <DatasetStatePanels phase={catalog.phase} onRetry={catalog.reload} loadingMotion />
       {bundle?.manifest.run_status === 'failed' ? (
         <p role="alert">{text('This dataset failed validation for use.', '该数据批次不可使用。', 'Ce lot a échoué à la validation.')}</p>
