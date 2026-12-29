@@ -162,8 +162,13 @@ describe('revised market navigation', () => {
       expect(html).toContain('market-sections')
       expect(html).not.toContain('class="panel mc-pairs"')
       expect(html).not.toContain('class="panel market-months"')
-      expect(html).toContain('class="market-official"')
+      // Official figures have their own tab, so nothing beside the sample looks official.
+      expect(html).not.toContain('class="market-official"')
+      expect(html).toContain('class="market-source"')
     }
+    const official = renderPage('/market?view=official')
+    expect(official).toContain('class="market-official"')
+    expect(official).not.toContain('class="market-source"')
     const overview = computeMarketOverview(bundle, EMPTY_FILTER)
     for (const row of overview.roleDistribution.filter(row => row.count))
       expect(report('roles')).toContain(row.d + '/' + row.count)

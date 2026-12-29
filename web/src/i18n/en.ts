@@ -406,6 +406,9 @@ const en = {
   'market.emptyPackage':
     'This package contains no records at all (empty dataset), so there is nothing to count. This is different from “no results under the current filters”.',
 
+  'market.sampleSource': "From public job postings collected by this site, not official statistics",
+  'market.sampleOrigin': 'The data comes from public Canadian job postings that this site collects weekly through JSearch. Only internship (including co-op), new-grad and entry-level jobs are counted.',
+  'market.sampleMeaning': 'A percentage is the share of analyzable postings that mention the skill. It does not describe the whole job market and is not a job requirement. For government data, see “Official employment trends”.',
   'market.scopeNote':
     'Statistics cover postings in this package with a confirmed role and a confirmed internship, new-grad or entry-level classification.',
 

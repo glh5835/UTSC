@@ -75,6 +75,8 @@ export function MarketPage() {
   const datasets = marketDatasets(config)
   const dataset = datasets.find(entry => entry.id === params.get('dataset')) ?? datasets[0]
   const { phase, stale, reload } = useMarketBundle(dataset.path)
+  // Postings that this site collected, as opposed to a synthetic demonstration.
+  const sample = config.mode === 'published' && !config.synthetic
   const bundle = phase.phase === 'ok' && phase.bundle.manifest.run_status !== 'failed' ? phase.bundle : null
   const end = bundle ? marketDay(bundle, config.mode !== 'published') : null
   const filter = useMemo(() => viewFilter(params, end), [params, end])
@@ -181,8 +183,9 @@ export function MarketPage() {
     <div className="market-tools">
       {view !== 'official' && bundle && <FilterPanel filter={comparing ? { ...sharedFilter, roles: selected } : filter} bundle={bundle} implicitRange={usesDefaultRange(params)}
         compareMode={comparing} onChange={applyFilter} />}
-      <OfficialMarket asPanel />
+      {view === 'official' ? <OfficialMarket asPanel /> : bundle && <p className="market-source">{t(sample ? 'market.sampleSource' : 'market.dataset.demo.note')}</p>}
       {view !== 'official' && bundle && overview && <DatasetPanel bundle={bundle} stale={stale}>
+        {sample && <><p>{t('market.sampleOrigin')}</p><p>{t('market.sampleMeaning')}</p></>}
         {!isFilterEmpty(reportFilter) && <p className="state state-ok" role="status" aria-live="polite">{t('market.filterActive')}</p>}
         <StatsSummary stats={overview.stats} formalTotal={overview.formalTotal} />
         {(filter.postedFrom || filter.postedTo) && <p className="note">

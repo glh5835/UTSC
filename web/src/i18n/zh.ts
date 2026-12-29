@@ -405,6 +405,9 @@ const zh: Dictionary = {
   'market.emptyPackage':
     '该数据包不含任何记录（空数据集），因此没有任何可统计内容。这与“当前筛选下无结果”是两种不同情况。',
 
+  'market.sampleSource': "来自本站收集的公开招聘信息，不是官方统计",
+  'market.sampleOrigin': '数据来自本站每周通过 JSearch 收集的加拿大公开招聘信息，只统计实习（含 Co-op）、应届和入门岗位。',
+  'market.sampleMeaning': '百分比表示有多少份可分析的岗位描述提到了这项技能，不代表整个就业市场，也不是职业要求。政府发布的数据请看“官方就业趋势”。',
   'market.scopeNote':
     '统计覆盖当前包中岗位方向已确认且职业阶段已确认为实习、应届或入门的岗位。',
 
