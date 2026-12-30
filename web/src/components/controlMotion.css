@@ -1,0 +1,75 @@
+/* The disclosure's direction also communicates state with motion disabled. */
+.desktop-nav-trigger > button[aria-expanded="true"] > svg { transform: rotate(180deg); }
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .site {
+    --control-motion: 200ms cubic-bezier(.22, 1, .36, 1);
+    --nav-motion: 150ms cubic-bezier(.4, 0, .2, 1);
+  }
+
+  .desktop-primary a, .desktop-nav-trigger > button, .my-space-nav a,
+  .my-space-card, .course-tabs a, .ov-market-entry, .event-row a {
+    transition: background-color var(--nav-motion), border-color var(--nav-motion), color var(--nav-motion);
+  }
+  .pocket-dock > a { transition: color var(--nav-motion); }
+  .desktop-nav-trigger > button > svg, .pocket-notice summary > svg:last-child {
+    transition: transform var(--nav-motion);
+  }
+
+  .settings-rows > button, .preference-options label, .surface-icon,
+  .opportunity-filter-buttons button, .opportunity-filter-checkboxes label,
+  .event-tag[aria-pressed], .event-tag__box, .cf-trigger > button, .cf-actions button {
+    transition: background-color var(--control-motion), border-color var(--control-motion), color var(--control-motion);
+  }
+  .event-tag__check { transition: scale var(--control-motion), opacity var(--nav-motion); }
+  .event-tag[aria-pressed="false"] .event-tag__check { scale: .72; }
+  .event-clear { transition: color var(--nav-motion), opacity var(--nav-motion); }
+
+  /* Move icons only, leaving labels, focus rings and touch targets still. */
+  :is(.my-space-card, .settings-rows > button, .ov-weekly a, .event-explore) > svg,
+  .ov-market-action > svg,
+  :is(.dh-action-link, .read-more, .event-links a) > span[aria-hidden] {
+    transition: transform var(--nav-motion);
+  }
+  :is(.my-space-card, .settings-rows > button, .ov-weekly a, .event-explore):focus-visible > svg,
+  .ov-market-entry:focus-visible .ov-market-action > svg,
+  :is(.dh-action-link, .read-more):focus-visible > span[aria-hidden] { transform: translateX(2px); }
+  .event-links a:focus-visible > span[aria-hidden] { transform: translate(1px, -1px); }
+  @media (hover: hover) and (pointer: fine) {
+    :is(.my-space-card, .settings-rows > button, .ov-weekly a, .event-explore):hover > svg,
+    .ov-market-entry:hover .ov-market-action > svg,
+    :is(.dh-action-link, .read-more):hover > span[aria-hidden] { transform: translateX(2px); }
+    .event-links a:hover > span[aria-hidden] { transform: translate(1px, -1px); }
+  }
+
+  .market-sections a > svg, .surface-icon > svg, .cf-trigger > button > svg,
+  .pocket-dock > a > svg, .pocket-tiles a > span, .pocket-top button > svg {
+    transition: scale var(--control-motion);
+  }
+  .market-sections a:active > svg, .surface-icon:enabled:active > svg, .cf-trigger > button:enabled:active > svg,
+  .pocket-dock > a:active > svg, .pocket-tiles a:active > span, .pocket-top button:active > svg {
+    scale: .92;
+  }
+
+  /* The five equal tracks already account for safe areas, wrapping and zoom.
+     Unsupported selectors and reduced motion keep the existing static highlight. */
+  @media (max-width: 820px) {
+    .pocket-dock:has(> :nth-child(5):last-child) > [aria-current] { background-color: transparent; }
+    .pocket-dock:has(> :nth-child(5):last-child):has(> [aria-current])::before {
+      content: '';
+      position: absolute;
+      grid-area: 1 / 1 / 2 / 2;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      border-radius: 23px;
+      background: #e7f1ff;
+      transform: translateX(var(--dock-offset, 0%));
+      transition: transform var(--nav-motion);
+    }
+    .pocket-dock:has(> :nth-child(2)[aria-current]) { --dock-offset: 100%; }
+    .pocket-dock:has(> :nth-child(3)[aria-current]) { --dock-offset: 200%; }
+    .pocket-dock:has(> :nth-child(4)[aria-current]) { --dock-offset: 300%; }
+    .pocket-dock:has(> :nth-child(5)[aria-current]) { --dock-offset: 400%; }
+  }
+}

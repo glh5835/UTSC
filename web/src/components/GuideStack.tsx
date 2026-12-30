@@ -9,7 +9,7 @@ const copy = {
     back: '上一张', next: '下一张',
     cards: [
       ['对比选课方案', '按学期对齐课程，看看每份方案覆盖哪些知识点。', '查看三份示例'],
-      ['从技能找课程', '输入工具名或知识点，查看相关课程和校历来源。', '浏览课程'],
+      ['理清选课顺序', '点一门课，查看先修要求和后续课程。', '查看关系图'],
       ['关注实践机会', '按技能和日期筛选讲座、工作坊与校园活动。', '探索活动'],
     ],
   },
@@ -17,7 +17,7 @@ const copy = {
     back: 'Previous card', next: 'Next card',
     cards: [
       ['Compare course plans', 'Line up terms to see how courses and topics differ.', 'Compare examples'],
-      ['Find a course', 'Search by tool or topic and check the calendar source.', 'Browse courses'],
+      ['Map your courses', 'Choose a course to see its prerequisites and what comes next.', 'Course map'],
       ['Explore events', 'Filter workshops and campus events by skill or date.', 'Find events'],
     ],
   },
@@ -25,7 +25,7 @@ const copy = {
     back: 'Carte précédente', next: 'Carte suivante',
     cards: [
       ['Comparer les plans', 'Repérez les différences de cours et de thèmes par trimestre.', 'Voir les exemples'],
-      ['Chercher un cours', 'Filtrez par outil ou thème et consultez l’annuaire.', 'Voir les cours'],
+      ['Ordre des cours', 'Choisissez un cours pour voir ses préalables et les cours qui suivent.', 'Voir la carte'],
       ['Découvrir les activités', 'Trouvez des ateliers et des activités par date ou compétence.', 'Voir les activités'],
     ],
   },
@@ -73,7 +73,7 @@ export function GuideStack({ examples }: { examples: boolean }) {
   const [current, setCurrent] = useState(0)
   const start = useRef<{ id: number; x: number; y: number } | null>(null)
   const sample = examples && config.mode === 'demo'
-  const links = [sample ? '/planner?example=compare' : '/planner', '/courses', '/opportunities']
+  const links = [sample ? '/planner?example=compare' : '/planner', '/course-map', '/opportunities']
   function turn(step: 1 | -1) {
     const next = (current + step + 3) % 3
     setCurrent(next)
@@ -85,8 +85,8 @@ export function GuideStack({ examples }: { examples: boolean }) {
     const dx = e.clientX - from.x
     if (Math.abs(dx) > 44 && Math.abs(dx) > 1.4 * Math.abs(e.clientY - from.y)) turn(dx < 0 ? 1 : -1)
   }
-  return <section className="guide-stack" aria-label={t('pocket.brand')}>
-    <h1 className="guide-brand">UTSC <span>{t('pocket.brand')}</span></h1>
+  return <section className="guide-stack" aria-label={t('app.title')}>
+    <h1 className="guide-brand">{t('app.tagline')}</h1>
     <div className="guide-deck" onPointerDown={e => {
       if (!e.isPrimary || e.button !== 0 || (e.target as Element).closest('a,button')) return
       start.current = { id: e.pointerId, x: e.clientX, y: e.clientY }

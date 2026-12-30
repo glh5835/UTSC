@@ -10,7 +10,7 @@ import {
 import type { Session, User } from '@supabase/supabase-js'
 import { createDeletionClient, getSupabase, SUPABASE_CONFIGURED } from '../lib/supabase'
 import type { MailCallback } from './emailCallback'
-import { clearPreferences } from '../features/email/preferences'
+import { clearEventPreferences } from '../features/weekly/eventPreferences'
 import { clearAccountDrafts } from '../features/planner/draft'
 
 /**
@@ -63,6 +63,12 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 
 function redirectToSite() {
   return new URL('/', window.location.origin).href
+}
+
+// A previous confirmation or invalid-link notice belongs to that callback.
+// Explicit form sign-in starts a new flow. Pending verification is left intact.
+function clearCompletedCallback(current: MailCallback | null) {
+  return current?.kind === 'invalid' || current?.kind === 'confirmation-redirect' ? null : current
 }
 
 export function AuthProvider({ children, callback = null }: { children: ReactNode; callback?: MailCallback | null }) {
@@ -128,6 +134,7 @@ export function AuthProvider({ children, callback = null }: { children: ReactNod
 
   const signUp = useCallback(async (email: string, password: string): Promise<SignUpResult> => {
     setAccountDeleted(false)
+    setMail(clearCompletedCallback)
     const supabase = getSupabase()
     if (!supabase) return { outcome: 'error', message: 'Supabase is not configured' }
     const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: redirectToSite() } })
@@ -142,6 +149,7 @@ export function AuthProvider({ children, callback = null }: { children: ReactNod
 
   const signIn = useCallback(async (email: string, password: string): Promise<SignInResult> => {
     setAccountDeleted(false)
+    setMail(clearCompletedCallback)
     const supabase = getSupabase()
     if (!supabase) return { outcome: 'error', message: 'Supabase is not configured' }
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
@@ -209,7 +217,7 @@ export function AuthProvider({ children, callback = null }: { children: ReactNod
         setRecoveryUserId(null)
       }
     } finally {
-      clearPreferences(user.id)
+      clearEventPreferences(user.id)
       clearAccountDrafts(user.id)
     }
     return true

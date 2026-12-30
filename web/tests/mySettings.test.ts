@@ -45,14 +45,25 @@ describe('system appearance', () => {
 })
 
 describe('My space settings', () => {
-  it('offers both settings to visitors and account users, separate from email preferences', () => {
+  it('links directly to each course tool without a separate catalog', () => {
+    for (const publicOnly of [true, false]) {
+      const html = render(createElement(MySpace, { publicOnly }))
+      for (const path of ['/planner', '/course-map', '/pathways']) {
+        expect(html.split('href="' + path + '"')).toHaveLength(2)
+      }
+      expect(html).not.toContain('href="/courses"')
+    }
+  })
+
+  it('offers both settings and a single activity weekly link to visitors and account users', () => {
     for (const publicOnly of [true, false]) {
       const html = render(createElement(MySpace, { publicOnly }))
       expect(html).toContain('System settings')
       expect(html).toContain('Language settings')
       expect(html).toContain('Use system setting')
       expect(html).toContain('English')
-      expect(html).toContain('/me/email')
+      expect(html).toContain('href="/weekly"')
+      expect(html).not.toContain('/me/email')
       expect(html).not.toContain('type="radio"')
     }
   })
