@@ -1,7 +1,9 @@
 import type { Lang } from '../../i18n/lang'
 
 const en = {
-  intro: 'See event updates on the site at sign-in. No emails are sent.',
+  intro: 'Choose the activities to follow in your weekly roundup.',
+  show: (n: number) => n === 1 ? 'Show 1 event' : 'Show ' + n + ' events',
+  full: 'Full roundup', apply: 'Apply filters',
   guest: 'Guest selections aren’t saved automatically.',
   eligibility: 'Eligibility',
   signIn: 'Sign in to set reminders',
@@ -29,7 +31,9 @@ const en = {
 export const eventCopy: Record<Lang, typeof en> = {
   en,
   zh: {
-    intro: '登录后在站内查看活动更新，暂不发送邮件。',
+    intro: '选择你想在首页周报中看到的活动类型和主题。',
+    show: n => '查看 ' + n + ' 项活动',
+    full: '查看完整周报', apply: '应用筛选',
     guest: '访客选择不会自动保存。',
     eligibility: '参与条件',
     signIn: '登录设置提醒',
@@ -54,7 +58,9 @@ export const eventCopy: Record<Lang, typeof en> = {
     openAll: '查看与筛选活动', dismiss: '知道了',
   },
   fr: {
-    intro: 'Les nouveautés s’affichent sur le site à la connexion. Aucun courriel ne sera envoyé.',
+    intro: 'Choisissez les activités à suivre dans votre hebdo.',
+    show: n => n === 1 ? 'Voir 1 activité' : 'Voir ' + n + ' activités',
+    full: 'Voir tout l’hebdo', apply: 'Appliquer les filtres',
     guest: 'En mode invité, vos choix ne sont pas enregistrés automatiquement.',
     eligibility: 'Admissibilité',
     signIn: 'Se connecter pour régler les rappels',

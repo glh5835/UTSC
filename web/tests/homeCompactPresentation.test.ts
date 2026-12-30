@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { UtscBundle } from '../src/data/types'
 import en from '../src/i18n/en'
 import type { TxKey } from '../src/i18n/en'
+import { WeeklySession } from '../src/features/weekly/WeeklyFeed'
 import { Overview } from '../src/features/overview/Overview'
 import { MarketEntry } from '../src/features/overview/Market'
 
@@ -28,7 +29,7 @@ vi.mock('../src/components/Pocket', async importOriginal => ({
   useCompact: () => loader.compact,
 }))
 vi.mock('../src/data/DataVersionContext', () => ({
-  useDataVersion: () => ({ config: { mode: 'demo', synthetic: true } }),
+  useDataVersion: () => ({ config: { mode: 'demo', synthetic: true, opportunitiesBundlePath: '/activity-data' } }),
 }))
 vi.mock('../src/features/market/useMarketBundle', async importOriginal => ({
   ...await importOriginal<typeof import('../src/features/market/useMarketBundle')>(),
@@ -37,7 +38,7 @@ vi.mock('../src/features/market/useMarketBundle', async importOriginal => ({
 
 const bundle: UtscBundle = JSON.parse(readFileSync(new URL('../public/demo/a2-market-demo.json', import.meta.url), 'utf8'))
 const render = (child: ReactElement) => renderToStaticMarkup(createElement(MemoryRouter, {}, child))
-const home = () => render(createElement(Overview, {}))
+const home = () => render(createElement(WeeklySession, { children: createElement(Overview, {}) }))
 
 beforeEach(() => {
   loader.compact = true
@@ -49,7 +50,8 @@ describe('home market presentation', () => {
   it('links directly to the market without downloading jobs for the retired summaries on mobile', () => {
     const html = home()
     const entry = render(createElement(MarketEntry))
-    expect(loader.use).not.toHaveBeenCalled()
+    expect(loader.use).toHaveBeenCalledTimes(1)
+    expect(loader.use).toHaveBeenCalledWith('/activity-data')
     expect(entry).toContain('class="ov-market-entry"')
     expect(entry).toContain('href="/market"')
     expect(entry.match(/<svg /g)).toHaveLength(2)
@@ -87,10 +89,10 @@ describe('home market presentation', () => {
     expect(css).toContain('.ov-market-entry h2 { color: var(--ink); }')
     expect(css).toMatch(/\.ov-market-icon \{[^}]*background: #e1f6ef; color: #04745c;/)
     const html = home()
-    expect(html).toContain('id="home-weekly-note"')
-    expect(html).toContain(en['weekly.soon'])
-    expect(html).toContain(en['overview.weekly'])
-    expect(html).toContain('aria-describedby="home-weekly-note"')
+    expect(html).toContain(en['weekly.monday'])
+    expect(html).toContain(en['weekly.thursday'])
+    expect(html).toContain(en['weekly.filter'])
+    expect(html).not.toContain('Coming soon')
     expect(html.match(/href="\/weekly"/g)).toHaveLength(1)
     expect(html).not.toMatch(/Career Navigator Weekly|\/me\/email/)
   })

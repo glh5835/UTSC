@@ -1,6 +1,7 @@
 import { MySpace, MySpaceLayout } from './pages/MySpace'
 import { CourseSuiteLayout } from './features/planner/CourseTabs'
 import { DemoStars } from './features/favorites/FavoritesContext'
+import { WeeklySession } from './features/weekly/WeeklyFeed'
 import { EventUpdatesPage } from './features/weekly/EventUpdatesPage'
 import { TrendsPage } from './features/market/TrendsPage'
 import { ResourcesPage as ResourceCatalog } from './features/pathways/ResourcesPage'
@@ -26,7 +27,7 @@ export default function App() {
   const { t } = useLanguage()
   const guestSession = useGuestSessionFactory()
   return (
-    <DemoStars><Layout>
+    <DemoStars><WeeklySession><Layout>
       <Suspense fallback={<p role="status">{t('public.loading')}</p>}>
         <Routes>
           <Route path="/" element={<PublicHomePage examples />} />
@@ -53,6 +54,6 @@ export default function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>
-    </Layout></DemoStars>
+    </Layout></WeeklySession></DemoStars>
   )
 }
