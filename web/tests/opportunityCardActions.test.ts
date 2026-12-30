@@ -25,6 +25,9 @@ it('keeps independent saved states and calendar eligibility inside one activity 
       sessions: [first, { ...second, change_pending: true }], now, organizers: new Map(), skillNames: new Map(),
     })))
   expect(html.match(/<article\b/g)).toHaveLength(1)
+  expect(html).toContain('<details class="opportunity-session-disclosure">')
+  expect(html).toContain('Show all 2 sessions')
+  expect(html.match(/class="opportunity-next-session"/g)).toHaveLength(1)
   expect(html.match(/aria-pressed="(true|false)"/g)).toEqual(['aria-pressed="false"', 'aria-pressed="true"'])
   const calendars = [...html.matchAll(/<button([^>]*)>[^<]*\.ics[^<]*<\/button>/g)]
   expect(calendars.map(match => match[1].includes('disabled'))).toEqual([false, true])

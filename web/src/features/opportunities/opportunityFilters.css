@@ -122,9 +122,20 @@
   outline-offset: 2px;
 }
 
-.opportunity-filters .cf-trigger {
-  border-top: 1px solid var(--line);
-  padding-top: .8rem;
+@media (min-width: 821px) {
+  .site .opportunity-filters {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .75rem;
+  }
+  .opportunity-filters > :is(.catalog-categories, .opportunity-filter-toolbar) { grid-column: 1 / -1; }
+  .opportunity-filters > .cf-trigger {
+    align-self: end;
+    justify-content: flex-end;
+    max-width: 15rem;
+  }
+  .opportunity-filters > .cf-trigger:has(.cf-summary) { align-self: start; }
+  .opportunity-filters > .catalog-categories .catalog-category-list { gap: .32rem; }
+  .opportunity-filters > .catalog-categories button { padding-inline: .42rem; gap: .26rem; }
 }
 
 .cf-fields .opportunity-filter-buttons button,
@@ -156,7 +167,13 @@
 }
 
 @media (max-width: 820px) {
+  .site .opportunity-filters {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: .65rem .5rem;
+  }
   .opportunity-filter-toolbar {
+    grid-column: 1 / -1;
     grid-template-columns: minmax(0, 1fr);
   }
   .opportunity-filter-search input[type=search] {
@@ -166,4 +183,14 @@
     border: 0;
     padding-top: 0;
   }
+  .opportunity-filters .cf-trigger > button {
+    min-height: 44px;
+    gap: .35rem;
+    padding: .3rem .4rem;
+    font-size: .875rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .opportunity-filters .cf-trigger svg { display: none; }
 }
