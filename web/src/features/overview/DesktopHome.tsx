@@ -7,6 +7,7 @@ import { useLanguage } from '../../i18n/LanguageContext'
 import { displayDate } from '../../i18n/displayDate'
 import { useMarketBundle } from '../market/useMarketBundle'
 import { localDay } from '../opportunities/criteria'
+import { opportunitySeriesId } from '../weekly/eventUpdates'
 import { sourceLink } from './model'
 import { homeActions, homeMarket, homeOccupations, type HomeMarket } from './desktopHomeData'
 import './desktopHome.css'
@@ -235,8 +236,9 @@ function MarketPreview({market,occupations,selection,selectedNoc,setNoc,copy}:{
   </section>
 }
 
-function DesktopContent({marketSource,courseSource,pathwaySource,opportunitySource,demo}:{
+function DesktopContent({marketSource,courseSource,pathwaySource,opportunitySource,demo,renderWeekly}:{
   marketSource:BundleSource;courseSource:BundleSource;pathwaySource:BundleSource;opportunitySource:BundleSource;demo:boolean
+  renderWeekly?: (recentSeriesIds: readonly string[]) => ReactNode
 }) {
   const {lang,t}=useLanguage(), {config}=useDataVersion()
   const copy=words[lang]
@@ -281,7 +283,7 @@ function DesktopContent({marketSource,courseSource,pathwaySource,opportunitySour
   const partial=relevant.some(s=>s.bundle?.manifest.run_status==='partial')
   const stale=relevant.some(s=>s.stale)
   const liveSummary=[copy.courses+': '+(actions.courses.length||copy.missing),copy.skills+': '+(actions.skills.length||copy.missing),copy.opportunity+': '+(actions.opportunities.length||copy.missing)].join(' · ')
-  return <div className="desktop-home">
+  return <><div className="desktop-home">
     <section className="dh-hero dh-section" aria-labelledby="dh-hero-heading">
       <div className="dh-hero-inner">
         <div className="dh-lead">
@@ -337,15 +339,18 @@ function DesktopContent({marketSource,courseSource,pathwaySource,opportunitySour
     <MarketPreview market={market} occupations={occupations} selection={selection} selectedNoc={previewNoc} setNoc={v=>update(SELECT_NOC,v)} copy={copy}/>
 
   </div>
+  {/* Dedupe against the cards actually rendered above, not another time-sorted list. */}
+  {opportunitySource.phase !== 'loading' && renderWeekly?.(actions.opportunities.map(opportunitySeriesId))}
+  </>
 }
-export function DesktopHome({market,demo}:{market:BundleSource;demo:boolean}) {
+export function DesktopHome({market,demo,renderWeekly}:{market:BundleSource;demo:boolean;renderWeekly?: (recentSeriesIds: readonly string[]) => ReactNode}) {
   const {config}=useDataVersion()
   const initial=new Map([[config.marketBundlePath,market]])
   const opportunityPath=config.opportunitiesBundlePath??config.pathwaysBundlePath
   return <Source url={config.courseBundlePath} known={initial}>{course=>
     <Source url={config.pathwaysBundlePath} known={new Map([...initial,[config.courseBundlePath,course]])}>{pathway=>
       <Source url={opportunityPath} known={new Map([...initial,[config.courseBundlePath,course],[config.pathwaysBundlePath,pathway]])}>{opportunity=>
-        <DesktopContent marketSource={market} courseSource={course} pathwaySource={pathway} opportunitySource={opportunity} demo={demo}/>
+        <DesktopContent marketSource={market} courseSource={course} pathwaySource={pathway} opportunitySource={opportunity} demo={demo} renderWeekly={renderWeekly}/>
       }</Source>
     }</Source>
   }</Source>

@@ -40,6 +40,10 @@ export interface DataVersionConfig {
   datasetVersion?: string
   runStatus?: Exclude<Manifest['run_status'], 'failed'>
   deploymentPath?: string
+  /** Trusted target from the release build, never browser storage or query parameters. */
+  eventEditionTarget?: 'staging' | 'production'
+  /** Actual pinned live bundle identity, independent of an edition's source pin. */
+  eventEditionLivePin?: { datasetVersion: string; contractCommit: string; bundleSha256: string; inventorySha256: string }
   opportunityReviews?: Readonly<Record<string, OpportunityReviewDecision>>
 }
 

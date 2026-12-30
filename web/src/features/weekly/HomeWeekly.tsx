@@ -9,10 +9,10 @@ import { useWeeklyFeed, WeeklySchedule } from './WeeklyFeed'
 
 const locales = { en: 'en-CA', zh: 'zh-CN', fr: 'fr-CA' }
 
-export function Weekly() {
+export function Weekly({ recentSeriesIds = [] }: { recentSeriesIds?: readonly string[] }) {
   const { t, lang } = useLanguage()
   const copy = eventCopy[lang]
-  const feed = useWeeklyFeed()
+  const feed = useWeeklyFeed(recentSeriesIds)
   const { ready, loading, selected, total, revision, issue } = feed
   const visible = issue.groups
   const results = useResultMotion<HTMLDivElement>(ready ? revision + issue.edition.start.toISOString() : null)
@@ -32,13 +32,16 @@ export function Weekly() {
     {feed.userId && <EventSyncStatus feed={feed} compact />}
     {loading && <p className="event-empty" role="status">{t('public.loading')}</p>}
     {!ready && !loading && <div className="event-empty" role="alert">
-      <p>{copy.unavailable}</p><button type="button" onClick={feed.reload}>{t('sample.retry')}</button>
+      <p>{feed.refreshNeeded ? copy.refreshNeeded : copy.unavailable}</p>
+      <button type="button" onClick={feed.refreshNeeded ? feed.refreshPage : feed.reload}>
+        {feed.refreshNeeded ? copy.refreshPage : t('sample.retry')}
+      </button>
     </div>}
     <div className="weekly-rows" ref={results}>
       {ready && visible.map(group => <EventRow key={group[0].id} sessions={group} compact />)}
     </div>
     {ready && !visible.length && <p role="status" className="event-empty">{total && selected.length ? copy.none : copy.empty}</p>}
-    <p className="event-hint">{copy.editionHelp} {feed.unknownCount > 0 && copy.editionUnknown}</p>
-    <Link className="event-explore" to="/opportunities">{copy.all} <Icon name="next" /></Link>
+    {ready && feed.excludedCount > 0 && <p className="event-hint">{copy.editionExcluded}</p>}
+    <Link className="event-explore" to="/opportunities">{copy.editionHelp} <Icon name="next" /></Link>
   </section>
 }

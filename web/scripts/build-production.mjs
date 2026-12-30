@@ -52,6 +52,9 @@ async function main() {
     datasetVersion: pin.datasetVersion, runStatus: 'complete',
     marketBundlePath: bundlePath, courseBundlePath: bundlePath, pathwaysBundlePath: bundlePath,
     opportunitiesBundlePath: bundlePath, opportunityReviews: release.opportunityReviews, deploymentPath,
+    eventEditionTarget: target,
+    eventEditionLivePin: { datasetVersion: pin.datasetVersion, contractCommit: pin.contractCommit,
+      bundleSha256: pin.bundleSha256, inventorySha256: pin.inventorySha256 },
   }
 
   const lock = join(root, '.production-build-lock')

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react'
 import { useDataVersion } from '../../data/DataVersionContext'
 import { labelFor, type BilingualLabel } from '../../data/labels'
 import { useLanguage } from '../../i18n/LanguageContext'
@@ -7,6 +7,7 @@ import { FilterSheet } from '../catalog/FilterSheet'
 import { useMarketBundle } from '../market/useMarketBundle'
 import { eventCopy } from './eventCopy'
 import { eventEditions } from './eventEdition'
+import { useEditionManifest } from './useEditionManifest'
 import { AccountEventSession, type EventStore } from './accountEventStore'
 import {
   EMPTY_EVENT_FILTER, eventUpdates, toggleEventTag, TOPIC_IDS, TOPIC_LABELS, TYPE_GROUPS, TYPE_LABELS,
@@ -15,11 +16,13 @@ import {
 import './events.css'
 
 // Scoped to the mounted app. The account shell remounts on identity changes.
-const WeeklyContext = createContext<ReturnType<typeof useEventPreferences> | null>(null)
+type WeeklyState = ReturnType<typeof useEventPreferences> & { editionSource: ReturnType<typeof useEditionManifest> }
+const WeeklyContext = createContext<WeeklyState | null>(null)
 
 export function WeeklySession({ children, userId = null, store }: { children: ReactNode; userId?: string | null; store?: EventStore }) {
   const preferences = useEventPreferences(userId, store)
-  return <WeeklyContext.Provider value={preferences}>{children}</WeeklyContext.Provider>
+  const editionSource = useEditionManifest()
+  return <WeeklyContext.Provider value={{ ...preferences, editionSource }}>{children}</WeeklyContext.Provider>
 }
 
 export function WeeklySchedule() {
@@ -101,41 +104,49 @@ export function useWeeklyAccount() {
   return preferences
 }
 
-export function useWeeklyFeed() {
+export function useWeeklyFeed(recentSeriesIds: readonly string[] = []) {
   const preferences = useContext(WeeklyContext)
   if (!preferences) throw new Error('useWeeklyFeed requires WeeklySession')
   const { filter } = preferences.value
   const { lang } = useLanguage()
   const { config } = useDataVersion()
   const { phase, reload, stale } = useMarketBundle(config.opportunitiesBundlePath ?? config.pathwaysBundlePath)
-  const [now, setNow] = useState(() => new Date())
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 60000)
-    return () => window.clearInterval(id)
-  }, [])
+  const { editionSource } = preferences
+  const { now, receiptStatus } = editionSource
+  // A newer approved live deployment can contain cancellations or revisions.
+  // Suppress weekly content instead of showing stale rows until deliberate reload.
+  const manifest = receiptStatus === 'current' ? editionSource.manifest : null
   const bundle = phase.phase === 'ok' && phase.bundle.manifest.run_status !== 'failed' &&
     (config.mode !== 'published' || (config.opportunityReviews && !stale?.stale && phase.bundle.manifest.run_status === 'complete'))
     ? phase.bundle : null
   const allLive = useMemo(() => eventUpdates(bundle, EMPTY_EVENT_FILTER, now, config.opportunityReviews),
     [bundle, now, config.opportunityReviews])
-  const allIssue = useMemo(() => eventEditions(allLive.groups, now, { selected: true }), [allLive, now])
+  const allIssue = useMemo(() => eventEditions(allLive.groups, now, manifest, { selected: true }), [allLive, now, manifest])
   // Count and preview only current-edition verified eligible sessions.
   const editionBundle = useMemo(() => {
-    if (!bundle) return null
+    if (!bundle || !manifest) return null
     const eligible = new Set(allIssue.groups.flatMap(group => group.map(item => item.id)))
     return { ...bundle, opportunities: bundle.opportunities.filter(item => eligible.has(item.opportunity_id)) }
-  }, [bundle, allIssue])
+  }, [bundle, manifest, allIssue])
   const { groups, total, facets } = useMemo(() => eventUpdates(editionBundle, filter, now, config.opportunityReviews),
     [editionBundle, filter, now, config.opportunityReviews])
-  const revision = JSON.stringify([filter.types, filter.topics, groups.map(group => group.map(item => item.revisionKey))])
 
   const selected = tagNames(filter, lang)
-  const issue = useMemo(() => eventEditions(groups, now, { selected: selected.length > 0,
-    recentGroups: selected.length ? [] : allLive.groups.slice(0, 3) }), [groups, now, selected.length, allLive])
+  const issue = useMemo(() => eventEditions(groups, now, manifest, { selected: selected.length > 0,
+    recentSeriesIds }), [groups, now, manifest, selected.length, recentSeriesIds])
+  const revision = JSON.stringify([issue.edition.id, filter.types, filter.topics, issue.groups.map(group => group.map(item => item.revisionKey))])
   return {
-    ...preferences, filter, selected, revision, groups, total, facets, issue, unknownCount: allIssue.unknownCount,
-    loading: phase.phase === 'loading', reload, ready: !!bundle,
-    preview: (draft: EventFilter) => eventUpdates(editionBundle, draft, now, config.opportunityReviews),
+    ...preferences, filter, selected, revision, groups: issue.groups, total, facets, issue,
+    excludedCount: allIssue.excludedCount,
+    loading: receiptStatus !== 'outdated' && (phase.phase === 'loading' || editionSource.phase === 'loading' || receiptStatus === 'checking'),
+    refreshNeeded: receiptStatus === 'outdated', refreshPage: editionSource.refreshPage,
+    reload: () => { reload(); editionSource.reload() }, ready: !!editionBundle,
+    preview: (draft: EventFilter) => {
+      const preview = eventUpdates(editionBundle, draft, now, config.opportunityReviews)
+      return { ...preview, groups: eventEditions(preview.groups, now, manifest, {
+        selected: draft.types.length + draft.topics.length > 0, recentSeriesIds,
+      }).groups }
+    },
   }
 }
 

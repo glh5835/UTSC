@@ -106,6 +106,16 @@ function lastDayOfWindow(today: string, days: number): string {
   return date.toISOString().slice(0, 10)
 }
 
+function matchesUpcomingWindow(item: Opportunity, now: Date, today: string, lastDay?: string): boolean {
+  const start = calendarDate(item, 'start')
+  if (start === null || (lastDay && start.day > lastDay)) return false
+  const end = calendarDate(item, 'end')
+  const endIsCurrentOrFuture = end !== null && (end.instant === null ? end.day >= today : end.instant > now.getTime())
+  if (end !== null && !endIsCurrentOrFuture) return false
+  const startsInWindow = start.instant === null ? start.day >= today : start.instant >= now.getTime()
+  return startsInWindow || endIsCurrentOrFuture
+}
+
 function matchesTimeWindow(item: Opportunity, time: OpportunityFilter['time'], now: Date, today: string, lastDay: string): boolean {
   if (time === 'all') return true
   if (time === 'deadline') {
@@ -113,14 +123,18 @@ function matchesTimeWindow(item: Opportunity, time: OpportunityFilter['time'], n
     return deadline !== null && deadline.day >= today && deadline.day <= lastDay &&
       (deadline.instant === null || deadline.instant > now.getTime())
   }
+  return matchesUpcomingWindow(item, now, today, lastDay)
+}
 
-  const start = calendarDate(item, 'start')
-  if (start === null || start.day > lastDay) return false
-  const end = calendarDate(item, 'end')
-  const endIsCurrentOrFuture = end !== null && (end.instant === null ? end.day >= today : end.instant > now.getTime())
-  if (end !== null && !endIsCurrentOrFuture) return false
-  const startsInWindow = start.instant === null ? start.day >= today : start.instant >= now.getTime()
-  return startsInWindow || endIsCurrentOrFuture
+export function closestSession(sessions: readonly Opportunity[], now: Date): Opportunity | undefined {
+  const dated = sessions.flatMap(item => {
+    const start = calendarDate(item, 'start')
+    return start ? [{ item, start }] : []
+  }).sort((a, b) => a.start.day.localeCompare(b.start.day) || (a.start.instant ?? 0) - (b.start.instant ?? 0))
+  const today = localDay(now, TORONTO)
+  const next = dated.find(({ item }) => opportunityState(item, now) !== 'ended' &&
+    matchesUpcomingWindow(item, now, today))
+  return next?.item ?? dated.at(-1)?.item ?? sessions[0]
 }
 
 function matchingScope(

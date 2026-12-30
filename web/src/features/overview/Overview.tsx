@@ -25,8 +25,7 @@ export function Overview({ examples = false }: { examples?: boolean }) {
 
   const demo = config.mode === 'demo' || !!config.synthetic
   return <div className={compact ? "overview" : "overview desktop-overview"}>
-    {compact ? <><PocketHome examples={examples} /><MarketEntry /></> : <DesktopOverview demo={demo} />}
-    <Weekly/>
+    {compact ? <><PocketHome examples={examples} /><MarketEntry /><Weekly/></> : <DesktopOverview demo={demo} />}
     <details className="ov-fold"><summary>{t('public.home.scopeTitle')}</summary>
       {demo && <p>{t('public.home.scope')}</p>}
       <p>{t('public.home.accounts')}</p>
@@ -42,7 +41,7 @@ function DesktopOverview({ demo }: { demo: boolean }) {
   const bundle = phase.phase === 'ok' ? phase.bundle : null
   return <>
     <Suspense fallback={<p className="state state-loading" role="status">{t('market.loading')}</p>}>
-      <DesktopHome market={{ phase: phase.phase, bundle, stale: !!stale?.stale }} demo={demo} />
+      <DesktopHome market={{ phase: phase.phase, bundle, stale: !!stale?.stale }} demo={demo} renderWeekly={recentSeriesIds => <Weekly recentSeriesIds={recentSeriesIds}/>} />
     </Suspense>
     {(phase.phase === 'error' || phase.phase === 'rejected') && <DatasetStatePanels phase={phase} onRetry={reload} />}
     {bundle?.manifest.run_status === 'failed' && <p role="alert">{t('market.failedRefusal')}</p>}

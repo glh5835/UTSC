@@ -1,53 +1,101 @@
 # Fixed activity editions (Monday / Thursday)
 
-The issue closes at 00:00 America/Toronto each Monday and Thursday, inclusive.
-This is a civil-time assumption, not a server job or an email schedule. DST
-changes do not change local midnight. The previous cutoff is exclusive for
-"new in this issue"; the current cutoff is inclusive.
+The issue seals at 00:00 America/Toronto each Monday and Thursday. The
+browser computes the Toronto civil date and handles DST. The release owner
+must seal from evidence and source pins available **before** the cutoff;
+equal second-resolution evidence is insufficient. A missing/late seal is
+not filled from the current list or by using the previous edition. The
+pending entries enter the next successfully sealed edition, if still eligible.
 
-## Upstream release dependency
+## Independent immutable edition manifest
 
-The future approved Opportunities schema may expose optional
-`first_published_at`: UTC ISO 8601 Z timestamp or null. It means the first
-evidenced public publication of that stable opportunity ID (not ingestion,
-source post, verification, or approval time). It is immutable across normal
-revisions. Unknown/absent publication is excluded from fixed editions and login
-notices, not assigned a fictional date. The current approved schema pins and
-old release packages remain untouched. The live Practice Opportunities page
-continues to show reviewed available events. Full behavior requires a future
-approved data publication whose corresponding schema and pin carry evidence.
-Never deploy unreviewed schemas or replace an approved data package just to
-populate the issue.
+The website consumes the same-origin, release-owned route
+`/event-editions/v1/<YYYY-MM-DD>.json`. The response must be HTTP 200,
+application/json, with the adapter's `X-Career-Prereq-Edition: sealed-v1`
+header. The endpoint must be served by the approved read-only delivery
+authority, not a client-generated file, SPA fallback, mutable release sidecar,
+or arbitrary public asset. The header alone is not a cryptographic proof.
+The pure handler in `web/worker/sealed-edition-adapter.mjs` verifies the
+trusted stored object creation time in the strict first-five-minute window,
+target/date, schema and member evidence. It serves only the current Toronto
+issue, with GET/HEAD; absent binding and invalid objects return 404, never a
+body pretending to be sealed. The production/staging Wrangler configurations
+remain assets-only (not-found handling none); the older Sites read-only
+`serve-public.mjs` route map is also unchanged. Neither calls this handler
+until the release owner approves a dedicated immutable read-only binding.
+This candidate does not configure a storage binding, scheduler, writer,
+deployment, or permissions. Without a trusted route the issue is unavailable
+and login notices do not fire; Practice Opportunities remains available.
 
-## Membership and current safety
+Manifest fields:
 
-Membership is reconstructed from current approved release records and the issue
-cutoff rather than storing historical record copies. This is not a historical
-archive. A new publication after cutoff waits until the next issue. Changed
-details, classification, cancellations, closing deadlines and expiry follow
-current reviewed records immediately. No stale cancelled event can remain in
-an issue merely to preserve the number ten.
+- `schema_version: 1`, `target: staging | production`, `edition_id`
+  (Toronto Monday/Thursday date), `cutoff_at` (canonical UTC seconds),
+  `previous_edition_id` (earlier sealed edition or null for bootstrap), `bootstrap`.
+- `source_pin`: datasetVersion, contractCommit, archiveSha256, bundleSha256,
+  inventorySha256 of the exact reviewed source; `source_code_commit`: 40-hex SHA.
+- `members`: unique stable opportunity IDs (1-256 UTF-8 bytes, no surrounding
+  whitespace/control characters); each carries `first_admitted_edition`,
+  `first_published_at`, and `evidence_available_at`.
+- Bootstrap historical members have all three fields null, and are never
+  announced. New admission stores the true evidenced first public appearance
+  and separately when that evidence became durably available. Both must be
+  ordered and strictly pre-cutoff for admission. Writer emits conservative
+  UTC seconds; reader checks genuine fractional evidence exactly as well.
+  Never equate approval/collection time with actual public publication.
 
-With labels selected, show all matching eligible groups; without labels, exclude
-the currently visible top three independent recent Practice groups by stable
-series identity, prefer new-in-issue groups, then rank the remaining groups by
-a deterministic hash of issue cutoff and stable ID. Show up to ten. The same
-issue and available input always produce the same result, even after refresh.
-An eligibility or top-three change may require a deterministic replacement,
-but cannot admit a publication after cutoff. Do not duplicate sessions from a
-single source series.
+The publication writer must verify actual target deployment receipt, approved
+bundle/archive/hash, reviewed activity IDs and trusted independent availability
+metadata; it must preserve previous membership/admission across issues and
+cannot rewrite old manifests. An event observed Friday but whose evidence
+only becomes available Tuesday must not enter Monday's issue; Thursday may
+admit it exactly once. Source pin is historical by design, not required to
+equal the current live data pin. The shared synthetic fixture is
+`web/tests/fixtures/event-edition-contract.json`.
 
-Login notices use only this issue's newly published sessions and retain the account filter,
-stable issue/ID confirmation key, and urgency logic. Prior numeric revision acknowledgments also suppress the corresponding stable ID. They do not notify
-between issues about newly published opportunities or content revisions to existing members. No email job or real
-database migration is included here.
+## Membership, live updates and UI
 
-## Release / acceptance
+Current reviewed rows intersect the manifest session IDs **before grouping**.
+Changed title/date/deadlines, cancellations, closed registration and expiry
+follow the current reviewed records, not historical copies. Membership is
+frozen but facts are live; a new ID cannot enter mid-issue even if its
+first-publication time is backfilled. Current time-based expiry/deadlines
+reevaluate about once a minute and on foreground/reconnect.
 
-The online website change and upstream release are separate approval steps.
-Retain its current real dataset, test only synthetic known-time fixtures and
-the old missing-field dataset locally. Verify same issue across devices,
-Toronto winter/summer and DST boundaries, cutoff ties, future newcomers, old
-unknown timestamps, cancellations/deadlines, same-source groups, and tagged
-versus unfiltered behavior. Use the existing account-sync runbook for
-isolated real-account testing, never production by default.
+A new website deployment supplies the new approved live pin on page load.
+For a long-open tab, the shared session checks the same-origin deployment
+receipt without cookies/cache on initial load, foreground/reconnect and
+every 60 seconds while visible. If the approved live pin changes, the old
+weekly list and popup are suppressed and a deliberate page reload is offered.
+There is no automatic reload or false claim of push-instant cancellation.
+The live practice catalogue, like all pinned data pages, receives new
+approved data on reload. If receipt or edition cannot be verified, the weekly
+list and notices fail closed. The current edition refetches at the exact
+boundary, with bounded retry when sealing is pending.
+
+With labels selected, show all eligible matching groups, including overlap
+with Recent Practice. Without labels, show at most ten; home excludes the
+source-series IDs actually displayed in the desktop Recent Practice card
+(no phantom exclusion on compact layouts). First-admitted groups come first;
+remaining groups use a stable hash seeded by the edition and group ID.
+Changed availability or actual recent-card selection may replace an entry,
+but never with an ID outside the seal. Filters live only under My/activities.
+
+Login notices use only unseen sessions first admitted to the current edition
+matching account preferences, with stable issue/ID keys and existing urgency,
+eligibility and waitlist wording. Legacy numeric revision acknowledgments
+suppress the stable ID. No content revision or mid-issue addition triggers
+a new popup. No real email job or database migration is included.
+
+## Activation gate and acceptance
+
+Do not merge/activate solely on the website's local tests. The data-side
+immutable ledger and seal producer, read-only trusted route and real approved
+target need independent release-owner approval and integration verification.
+Do not modify or publish the current data pin merely to fill the UI.
+Use the shared fixture and real current approved bundle in an isolated
+browser to verify DST, late evidence, exact cutoff, immutable IDs, same-post
+sessions, cancellation/reschedule/deadline, fallback link, fixed picks, tagged
+overlap, actual top-card exclusion and no unsolicited mid-issue notices.
+Use existing account-sync runbook for isolated account A/B, never production
+by default. The upstream source/review process remains the authority.

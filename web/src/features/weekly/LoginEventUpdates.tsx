@@ -40,7 +40,8 @@ function PendingNotice({ finish }: { finish: () => void }) {
   const { lang } = useLanguage()
   const copy = eventCopy[lang], sync = eventSyncCopy[lang]
   const navigate = useNavigate()
-  const { state, model } = useWeeklyAccount()
+  const { state, model, editionSource } = useWeeklyAccount()
+  const [entryEdition] = useState(editionSource.id)
   const { config } = useDataVersion()
   const { phase, stale } = useMarketBundle(config.opportunitiesBundlePath ?? config.pathwaysBundlePath)
   const [updates, setUpdates] = useState<EventUpdate[][]>([])
@@ -49,16 +50,22 @@ function PendingNotice({ finish }: { finish: () => void }) {
   const pending = useRef(false), mounted = useRef(true)
   useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
   useEffect(() => {
-    if (phase.phase === 'loading' || pending.current || document.hidden) return
+    if (pending.current) return
+    if (editionSource.id !== entryEdition) { setUpdates([]); return finish() }
+    if (phase.phase === 'loading' || editionSource.phase === 'loading' || editionSource.phase === 'waiting' || editionSource.receiptStatus === 'checking' || document.hidden) {
+      setUpdates([]); return
+    }
     if (phase.phase !== 'ok' || stale?.stale || phase.bundle.manifest.run_status !== 'complete' ||
+      !config.opportunityReviews || editionSource.phase !== 'ok' || !editionSource.manifest || editionSource.receiptStatus !== 'current' ||
       !state.remote?.notify || state.failed || document.querySelector('dialog[open]:not(.event-notice)')) return finish()
     if (state.saving) return
-    const now = new Date()
+    const now = editionSource.now
     const { groups } = eventUpdates(phase.bundle, state.remote.filter, now, config.opportunityReviews)
-    const remaining = editionNoticeGroups(groups, now, state.remote.seen)
-    if (!remaining.length) return finish()
+    const remaining = editionNoticeGroups(groups, now, editionSource.manifest, state.remote.seen)
+    if (!remaining.length) { setUpdates([]); return finish() }
     setUpdates(sortNoticeGroups(remaining, now))
-  }, [phase, stale, state.remote, state.failed, state.saving, config.opportunityReviews, finish])
+  }, [phase, stale, state.remote, state.failed, state.saving, config.opportunityReviews, editionSource.id,
+      editionSource.phase, editionSource.receiptStatus, editionSource.manifest, editionSource.now, entryEdition, finish])
   async function confirm(open: boolean) {
     if (pending.current) return
     pending.current = true; setBusy(true); setFailed(false)
@@ -69,7 +76,7 @@ function PendingNotice({ finish }: { finish: () => void }) {
     if (open) navigate('/weekly', { replace: true })
     finish()
   }
-  if (!updates.length) return null
+  if (!updates.length || editionSource.id !== entryEdition || editionSource.phase !== 'ok' || editionSource.receiptStatus !== 'current') return null
   return <Surface title={copy.newTitle} subtitle={copy.newCount(updates.length)}
     kind="confirm" className="event-notice" onDismiss={() => { void confirm(false) }} dismissible={!busy}
     footer={<div><p>{copy.confirmBatchHint}</p>

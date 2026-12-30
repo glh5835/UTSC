@@ -22,9 +22,10 @@ describe('desktop homepage boundary and real-source display',()=>{
   it('mounts the established phone homepage only on the existing compact breakpoint; legacy redirects precede it',()=>{
     const overview=file('features/overview/Overview.tsx')
     expect(overview).toContain('const compact = useCompact()')
-    expect(overview).toContain('compact ? <><PocketHome examples={examples} /><MarketEntry /></> : <DesktopOverview')
+    expect(overview).toContain('compact ? <><PocketHome examples={examples} /><MarketEntry /><Weekly/></> : <DesktopOverview')
     expect(overview).not.toMatch(/<DigestEntry|<Week\b|digest-frame/)
     expect(overview.indexOf("params.has('job')")).toBeLessThan(overview.indexOf('<DesktopHome'))
+    expect(file('features/overview/DesktopHome.tsx')).toContain('renderWeekly?.(actions.opportunities.map(opportunitySeriesId))')
     for(const preserved of ['<DatasetStatePanels','<Weekly/>','public.home.scopeTitle','public.home.accounts']) {
       expect(overview).toContain(preserved)
     }
