@@ -347,7 +347,11 @@ export function NextSkillPanel({
             </div>
 
             <p>
-              {text(
+              {conditionalCount < MIN_COMBINATION_COUNT ? text(
+                `Fewer than ${MIN_COMBINATION_COUNT} of ${sample.d} analyzable postings contain all selected skills.`,
+                `${sample.d} 个可分析岗位中，同时包含全部已选技能的少于 ${MIN_COMBINATION_COUNT} 个。`,
+                `Moins de ${MIN_COMBINATION_COUNT} offres sur ${sample.d} contiennent toutes les compétences sélectionnées.`,
+              ) : text(
                 `${conditionalCount} of ${sample.d} analyzable postings contain all selected skills.`,
                 `${sample.d} 个可分析岗位中，有 ${conditionalCount} 个同时包含全部已选技能。`,
                 `${conditionalCount} offres sur ${sample.d} contiennent toutes les compétences sélectionnées.`,
