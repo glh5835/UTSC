@@ -922,7 +922,7 @@ select {
 .monthly-bars .bar-fill { display: block; height: .55rem; }
 .note, .provenance { color: #52616d; font-size: .88rem; }
 
-.site-nav .my-menu { padding: .4rem .7rem; border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; border-radius: .4rem; cursor: pointer; }
+.site-nav .my-menu { padding: .4rem .7rem; border: 1px solid transparent; background: transparent; color: inherit; font: inherit; border-radius: .4rem; cursor: pointer; }
 .site-nav .my-menu[aria-current="location"] { background: #eaf1fb; color: #17365d; }
 .role-strip ul { flex-wrap: nowrap; overflow-x: auto; padding-bottom: .4rem; }
 .role-strip li { flex: none; }
