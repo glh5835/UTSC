@@ -5,11 +5,12 @@ import { GuestSessionContext, useGuestSessionFactory } from './features/planner/
 import { useAuth } from './auth/AuthContext'
 import { MySpace, MySpaceLayout } from './pages/MySpace'
 import { CourseSuiteLayout } from './features/planner/CourseTabs'
+import { cloudEventStore } from './features/weekly/eventRpc'
+import { WeeklySession } from './features/weekly/WeeklyFeed'
 import { EventUpdatesPage } from './features/weekly/EventUpdatesPage'
 import { LoginEventUpdates } from './features/weekly/LoginEventUpdates'
 import type { EventFilter } from './features/weekly/eventUpdates'
 import { MyAccountSummary } from './pages/MyAccountSummary'
-import { TrendsPage } from './features/market/TrendsPage'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { useDataVersion } from './data/DataVersionContext'
@@ -54,7 +55,7 @@ export default function App() {
     if (!signingIn || !location.state?.fromPlanner) setGuestPlan(null)
     if (!signingIn || !(location.state?.fromPlanner || location.state?.fromWeekly)) setReceipt(null)
   }, [location, receipt])
-  return <FavoritesProvider>
+  return <FavoritesProvider><WeeklySession store={cloudEventStore} userId={phase.kind === 'signedIn' && published && !config.synthetic && !recovery && !mailState && !accountDeleted ? phase.user.id : null}>
     <Layout>
       <Routes>
         <Route path="/" element={<HomePage published={published} />} />
@@ -69,7 +70,7 @@ export default function App() {
             onHandoverLogin={userId => setReceipt({ key: location.key, userId,
               tags: location.state?.fromWeekly ? guestTags : null })} />} />
           <Route path="/weekly" element={phase.kind === 'loading' ? <p role="status">…</p> :
-            <EventUpdatesPage userId={phase.kind === 'signedIn' ? phase.user.id : null}
+            <EventUpdatesPage
               guestTags={location.state?.fromWeekly && phase.kind === 'signedIn' &&
                 receipt?.userId === phase.user.id ? receipt.tags : null}
               onSignIn={phase.kind === 'signedOut' ? setGuestTags : undefined} />} />
@@ -86,7 +87,7 @@ export default function App() {
             <Route path="/course-map" element={<Suspense fallback={<p role="status">…</p>}><AccountCourseGuide /></Suspense>} />
           </Route>
         </Route>
-        <Route path="/trends" element={<TrendsPage />} />
+        <Route path="/trends" element={<Navigate replace to="/market?view=official" />} />
         <Route path="/digest" element={<Navigate replace to="/market" />} />
         <Route path="/me/email" element={<Navigate replace to="/weekly" />} />
         <Route path="/market" element={<MarketPage />} />
@@ -99,5 +100,5 @@ export default function App() {
         <LoginEventUpdates key={phase.user.id} userId={phase.user.id}
           skip={recovery || !!mailState || accountDeleted} />}
     </Layout>
-  </FavoritesProvider>
+  </WeeklySession></FavoritesProvider>
 }

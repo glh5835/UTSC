@@ -85,8 +85,8 @@ export function GuideStack({ examples }: { examples: boolean }) {
     const dx = e.clientX - from.x
     if (Math.abs(dx) > 44 && Math.abs(dx) > 1.4 * Math.abs(e.clientY - from.y)) turn(dx < 0 ? 1 : -1)
   }
-  return <section className="guide-stack" aria-label={t('pocket.brand')}>
-    <h1 className="guide-brand">UTSC <span>{t('pocket.brand')}</span></h1>
+  return <section className="guide-stack" aria-label={t('app.title')}>
+    <h1 className="guide-brand">{t('app.tagline')}</h1>
     <div className="guide-deck" onPointerDown={e => {
       if (!e.isPrimary || e.button !== 0 || (e.target as Element).closest('a,button')) return
       start.current = { id: e.pointerId, x: e.clientX, y: e.clientY }

@@ -1,0 +1,32 @@
+export const eventSyncCopy = {
+  zh: {
+    loading: '正在读取账号的活动设置…', saving: '正在同步，请稍候…',
+    unavailable: '无法读取账号设置。仍可临时筛选，不会保存或弹出提醒。',
+    failed: '更改尚未同步到账号。请重试。', retry: '重试', synced: '设置和已提示记录随当前账号同步。',
+    legacy: '发现此账号在这台设备上的旧设置。账号尚无设置；是否导入标签、提醒开关及最近最多 512 条已提示记录？',
+    superseded: '另一台设备已先保存账号设置。已保留账号设置，没有覆盖本机旧记录。',
+    oldLink: '处理旧设置', use: '导入此账号的旧设置', fresh: '使用新的账号默认设置',
+    choose: '请先在活动设置中选择是否沿用此设备上的旧设置。', ackError: '未能确认这批更新，其他设备可能再次提示。',
+    leave: '暂时关闭，不确认', retryAck: '重试确认', ready: '正在确认本批更新…',
+  },
+  en: {
+    loading: 'Loading account event settings…', saving: 'Syncing changes…',
+    unavailable: 'Account settings could not be loaded. You can filter temporarily; changes are not saved and notices stay off.',
+    failed: 'Changes have not synced to your account. Try again.', retry: 'Retry', synced: 'Settings and acknowledged updates sync with this account.',
+    legacy: 'This device has older settings for this account. Import its tags, reminder preference and up to 512 recent acknowledgements?',
+    superseded: 'Another device already saved settings for this account. Its settings and the older local copy were kept.',
+    oldLink: 'Review older settings', use: 'Import these settings', fresh: 'Start with account defaults',
+    choose: 'Choose whether to keep this device’s older settings on the events page.', ackError: 'Could not confirm these updates. They may appear again on another device.',
+    leave: 'Close without confirming', retryAck: 'Retry confirmation', ready: 'Confirming these updates…',
+  },
+  fr: {
+    loading: 'Chargement des réglages du compte…', saving: 'Synchronisation en cours…',
+    unavailable: 'Réglages du compte indisponibles. Le filtre reste temporaire et les rappels sont suspendus.',
+    failed: 'Les changements ne sont pas synchronisés avec le compte. Réessayez.', retry: 'Réessayer', synced: 'Les réglages et les nouveautés confirmées sont synchronisés avec ce compte.',
+    legacy: 'Cet appareil conserve des réglages pour ce compte. Importer les étiquettes, le choix de rappel et jusqu’à 512 confirmations récentes ?',
+    superseded: 'Un autre appareil a déjà enregistré les réglages du compte. Ils ont été conservés, sans effacer la copie locale.',
+    oldLink: 'Examiner les anciens réglages', use: 'Importer ces réglages', fresh: 'Utiliser les réglages par défaut',
+    choose: 'Ouvrez les activités pour choisir si vous gardez les anciens réglages.', ackError: 'Échec de la confirmation. Ces nouveautés peuvent réapparaître sur un autre appareil.',
+    leave: 'Fermer sans confirmer', retryAck: 'Réessayer la confirmation', ready: 'Confirmation des nouveautés…',
+  },
+}

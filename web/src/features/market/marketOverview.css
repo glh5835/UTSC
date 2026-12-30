@@ -13,6 +13,7 @@
   display: flex; align-items: center; justify-content: space-between;
   gap: .5rem 1rem; flex-wrap: wrap;
 }
+.market-explorer > .lead { margin: 0; }
 .market-explorer > h1, .market-report-title h2, .market-report .market-months h2 { margin: 0; }
 .market-explorer > h1 { font-size: clamp(1.4rem, 3.4vw, 1.9rem); letter-spacing: -.03em; }
 .market-official {
@@ -49,6 +50,7 @@
 }
 .market-explorer .mc-dataset > .read-more { font-size: .87rem; width: auto; }
 .market-tools .market-official { margin-inline-start: auto; }
+.market-tools .market-source { margin: 0; color: var(--ink-muted); font-size: .875rem; }
 .market-tools .cf-trigger > button { width: auto; background: var(--panel); font-size: .91rem; }
 .market-tools .cf-summary { font-size: .875rem; flex: 1 1 12rem; }
 .market-tools .mc-dataset > .banner { order: 3; flex-basis: 100%; }
@@ -92,6 +94,8 @@
   .market-explorer { gap: .7rem; }
   .market-tools { gap: .45rem; }
   .market-tools .cf-summary { order: 2; flex-basis: 100%; }
+  .market-tools .market-source { order: 2; flex-basis: 100%; }
+  .market-tools .mc-dataset > .read-more { margin-inline-start: auto; }
   .market-tools .cf-trigger > button, .market-tools .market-official {
     font-size: .85rem; padding: .5rem .65rem; gap: .38rem;
   }

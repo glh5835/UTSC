@@ -43,8 +43,8 @@ const zh: Dictionary = {
   "overview.less": "收起",
   "overview.pairs": "技能组合",
   "overview.trends": "查看技能趋势",
-  "overview.weekly": "按类型和主题选活动，登录时查看更新。",
-  "weekly.soon": "即将推出",
+  "weekly.monday": "计划周一更新",
+  "weekly.thursday": "计划周四更新",
   "weekly.filter": "筛选活动",
   "overview.older": "历史快照",
   "overview.details": "岗位详情",
@@ -58,7 +58,6 @@ const zh: Dictionary = {
   "pocket.resources": "资源",
   "pocket.opportunities": "机会",
   "pocket.me": "我的",
-  "pocket.trends": "历史趋势",
   "pocket.compare": "方向比较",
   "pocket.courses": "课程技能",
   "pocket.pathways": "技能组合与路径",
@@ -67,7 +66,6 @@ const zh: Dictionary = {
   "pocket.sample": "样例数据",
   "pocket.more": "全部工具",
   "pocket.less": "收起",
-  "pocket.brand": "职业与实践导航",
   "pocket.search": "按技能搜索学习资源",
   "pocket.quick": "快捷入口",
   "pocket.explore": "常用工具",
@@ -84,7 +82,7 @@ const zh: Dictionary = {
   "my.theme.day": "日间",
   "my.theme.night": "夜晚",
   "my.theme.system": "跟随系统",
-  "my.weekly": "活动周报",
+  "my.weekly": "近期活动",
   "plan.title": "课程规划",
   "course.map": "课程关系图",
   "desktop.official": "官方数据",
@@ -137,15 +135,8 @@ const zh: Dictionary = {
   "market.noneMentioned": "这些岗位描述中没有相关提及。",
   "market.distributionKey": "可分析岗位数 / 岗位总数",
   "trends.posted": "每月岗位数",
-  "trends.scope": "按样本中的岗位发布日期统计。无记录的月份显示为「—」。",
-  "trends.topTechnical": "技术技能前五名",
-  "trends.topSoft": "软技能前五名",
-  "trends.overall": "所选期间占比",
-  "trends.more": "查看历史趋势",
-  "trends.coverage": "数据包标注的发布日期范围：{from} 至 {to}",
-  "resources.intro": "按技能和难度查找学习资源。",
+  "resources.intro": "缺哪项技能，就从这里开始学。",
   "public.preview": "SYNTHETIC 模拟 · 公开体验版",
-  "public.tagline": "比较数据职业方向，查找课程与实践机会。",
   "public.loading": "正在加载页面……",
   "public.home.title": "探索职业方向，找到想学的技能。",
   "public.home.intro": "从数据职业方向比较出发，浏览课程和学习资源。无需登录，自主选择你想了解的技能，体验完整的公开浏览流程。",
@@ -169,8 +160,10 @@ const zh: Dictionary = {
   "fav.save": "加入收藏",
   "fav.remove": "移除收藏",
 
-  'app.title': 'UTSC 职业与实践导航',
-  'app.tagline': '比较数据职业方向、确认自己的技能，找到课程与社团实践机会。',
+  'app.title': "Career Prereq",
+  'app.tagline': "想做这份工作，先学什么？",
+  "opportunities.intro": "参加校内外的活动和比赛，把学到的用起来。",
+  "footer.about": "Career Prereq 是面向 UTSC 学生的独立项目，不是多伦多大学官方网站。",
   'app.syntheticBanner':
     "公开样例均为 SYNTHETIC 合成演示数据，不代表真实招聘、官方课程或真实活动。云端账户与保存尚未接通。",
   'app.integrationBanner': 'D7 内部联调预览',
@@ -325,8 +318,7 @@ const zh: Dictionary = {
   'ph.noFake':
     '此页面刻意没有内容：不模拟登录、收藏、提交或任何结果。保留导航入口是为了让站点结构可见。',
 
-  'market.intro':
-    '按岗位方向、地区、职业阶段和发布日期筛选市场样本，查看技能提及率。',
+  'market.intro': "看看雇主在招哪些岗位，常提到哪些技能。",
   'market.upstreamNote':
     '合同 schema 为上游提交 {commit} 的按字节原样副本。数据包来源记录见 public/contracts/。',
   'market.integrationSchemaNote': '候选合同 1.1.0 使用上游提交 {commit} 的固定 schema。',
@@ -405,6 +397,9 @@ const zh: Dictionary = {
   'market.emptyPackage':
     '该数据包不含任何记录（空数据集），因此没有任何可统计内容。这与“当前筛选下无结果”是两种不同情况。',
 
+  'market.sampleSource': "来自本站收集的公开招聘信息，不是官方统计",
+  'market.sampleOrigin': '数据来自本站每周通过 JSearch 收集的加拿大公开招聘信息，只统计实习（含 Co-op）、应届和入门岗位。',
+  'market.sampleMeaning': '百分比表示有多少份可分析的岗位描述提到了这项技能，不代表整个就业市场，也不是职业要求。政府发布的数据请看“官方就业趋势”。',
   'market.scopeNote':
     '统计覆盖当前包中岗位方向已确认且职业阶段已确认为实习、应届或入门的岗位。',
 

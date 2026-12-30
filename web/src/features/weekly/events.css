@@ -1,4 +1,4 @@
-.event-page, .event-notice {
+.event-page, .event-notice, .ov-weekly {
   --event-border: var(--night-line, #dfe6f1);
   --event-blue: #195bc4;
   --event-tint: var(--night-blue-bg, #eaf2ff);
@@ -11,12 +11,15 @@
 .event-page { container: updates / inline-size; }
 .event-header { margin: 6px 0 20px; }
 .event-header h1 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0; line-height: 1.35; }
-.event-soon {
-  display: inline-flex; align-items: center;
-  padding: 4px 10px; border-radius: 999px;
-  color: #154fa6; background: #d9e9ff;
-  font-size: .8rem; font-weight: 650; line-height: 1.4; letter-spacing: normal;
+.weekly-schedule {
+  display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 12px;
+  color: var(--event-muted); font-size: .875rem; font-weight: 550; letter-spacing: normal;
 }
+.weekly-schedule > span { display: inline-flex; align-items: center; gap: 6px; }
+.weekly-schedule > span::before {
+  content: ''; width: 7px; height: 7px; border-radius: 50%; background: #246bda;
+}
+.weekly-schedule > span + span::before { background: #0f997e; }
 .event-header p { margin: 7px 0 0; color: var(--event-muted); font-size: .95rem; }
 .event-suggestion {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 12px 16px;

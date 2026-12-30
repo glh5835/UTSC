@@ -74,18 +74,17 @@ export function PocketNav({ publicOnly = false, myMenu }: { publicOnly?: boolean
     if (config.mode !== 'published') pages.push('sample')
   }
   const page = pathname === '/pathways' ? 'pathways' : pages.find(id => url(id) === pathname)
-  const trends = pathname === '/trends'
   const weekly = pathname === '/weekly'
   const courseMap = pathname === '/course-map'
   const planner = pathname === '/planner'
-  const selected = ['/trends','/compare'].includes(pathname) ? 'market' : page
+  const selected = pathname === '/compare' ? 'market' : page
   const specialTitle = weekly ? t('my.weekly')
-    : trends ? t('nav.trends') : courseMap ? t('course.map') : pathname === '/account' ? t('my.accountSettings')
-    : pathname === '/me/email' ? t('my.weekly') : 'UTSC Navigator'
+    : courseMap ? t('course.map') : pathname === '/account' ? t('my.accountSettings')
+    : pathname === '/me/email' ? t('my.weekly') : t('app.title')
   const close = () => setOpen(false)
   useEffect(() => { setOpen(false) }, [pathname])
   return <>
-    <header className="pocket-top" data-page={page ?? (weekly ? 'weekly' : trends ? 'trends' : courseMap ? 'course-map' : planner ? 'planner' : pathname === '/account' ? 'account' : pathname === '/me/email' ? 'email' : undefined)}>
+    <header className="pocket-top" data-page={page ?? (weekly ? 'weekly' : courseMap ? 'course-map' : planner ? 'planner' : pathname === '/account' ? 'account' : pathname === '/me/email' ? 'email' : undefined)}>
       <button aria-label={t('app.primaryNav')} aria-haspopup="dialog" onClick={() => setOpen(true)}><Icon name="menu" /></button>
       <Link to="/">{pathname === '/planner' ? t('plan.title') : page && page !== 'home' ? t(`nav.${page}`) : specialTitle}</Link>
     </header>

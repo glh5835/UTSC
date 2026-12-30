@@ -4,6 +4,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { UtscBundle } from '../src/data/types'
+import { WeeklySession } from '../src/features/weekly/WeeklyFeed'
+import { Weekly } from '../src/features/weekly/HomeWeekly'
 import { EventUpdatesPage } from '../src/features/weekly/EventUpdatesPage'
 import { TYPE_LABELS, TOPIC_LABELS } from '../src/features/weekly/eventUpdates'
 import { eventCopy } from '../src/features/weekly/eventCopy'
@@ -38,7 +40,7 @@ const bundle = { ...sample, opportunities: [activity, { ...activity, opportunity
 const saved = new Map<string, string>()
 function page(userId?: string) {
   return renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: ['/weekly'] },
-    createElement(EventUpdatesPage, { userId })))
+    createElement(WeeklySession, { userId, children: createElement(EventUpdatesPage, {}) })))
 }
 
 beforeEach(() => {
@@ -54,12 +56,14 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
 
 describe('activity weekly', () => {
-  it.each(['en', 'zh', 'fr'] as const)('shows the real event-only controls with an explicit upcoming status in %s', lang => {
+  it.each(['en', 'zh', 'fr'] as const)('shows the real event-only controls with a twice-weekly schedule in %s', lang => {
     test.lang = lang
     const html = page()
     const visible = html.replace(/<[^>]+>/g, ' ').replaceAll('&amp;', '&').replaceAll('&#x27;', "'")
     expect(test.load).toHaveBeenCalledWith('/activity-data')
-    expect(visible).toContain(({ en, zh, fr })[lang]['weekly.soon'])
+    expect(visible).toContain(({ en, zh, fr })[lang]['weekly.monday'])
+    expect(visible).toContain(({ en, zh, fr })[lang]['weekly.thursday'])
+    expect(html).not.toContain('event-soon')
     expect(visible).toContain(activity.title)
     expect(visible).not.toContain('Unreviewed event')
     expect(visible).toContain('Open to students')
@@ -71,16 +75,29 @@ describe('activity weekly', () => {
     expect(html).not.toMatch(/iframe|[\/]digest|[\/]market|[\/]account|[\/]me[\/]email|role="switch"|weekly-enabled|weekly-language|Career Navigator Weekly/)
   })
 
-  it('uses account tags only for the active identity and still offers filters with zero results', () => {
+  it('shows the ten earliest approved event groups on the home page, including beyond this week', () => {
+    const opportunities = Array.from({ length: 13 }, (_, index) => {
+      const day = String(20 - index).padStart(2, '0')
+      return { ...activity, opportunity_id: 'day' + day, title: 'Activity ' + day,
+        start_precision: 'date', start_date: '2027-01-' + day, start_at: null,
+        end_precision: 'unknown', end_date: null, end_at: null, deadline_precision: 'unknown', deadline_at: null }
+    })
+    test.reviews = Object.fromEntries(opportunities.slice(0, 12).map(item => [item.opportunity_id, 'human_approved']))
+    test.load.mockReturnValue({ phase: { phase: 'ok', bundle: { ...bundle, opportunities } } })
+    const html = renderToStaticMarkup(createElement(MemoryRouter, {},
+      createElement(WeeklySession, { children: createElement(Weekly) })))
+    expect(html.match(/Activity \d+/g)).toEqual(Array.from({ length: 10 }, (_, i) => 'Activity ' + String(i + 9).padStart(2, '0')))
+    expect(html).toContain('aria-haspopup="dialog"')
+    expect(html).toContain('href="/weekly"')
+  })
+
+  it('does not claim unverified browser preferences as synchronized on initial render', () => {
     saved.set(eventKey('a', 'filter'), JSON.stringify({ types: ['research'], topics: ['finance'] }))
     saved.set(eventKey('a', 'notify'), 'false')
     const filtered = page('a')
-    expect(filtered).not.toContain(activity.title)
-    expect(filtered).toContain(eventCopy.en.none)
-    expect(filtered.match(/aria-pressed="true"/g)).toHaveLength(2)
-    expect(filtered).toMatch(/role="switch"/)
-    expect(filtered).not.toMatch(/checked=""/)
-    expect(page('ab')).toContain(activity.title)
+    expect(filtered).toContain('Loading account event settings')
+    expect(filtered).not.toContain('role="switch"')
+    expect(filtered).not.toContain('aria-pressed="true"')
     expect(page()).toContain(activity.title)
   })
 
@@ -118,14 +135,10 @@ describe('activity weekly', () => {
     expect(test.load).not.toHaveBeenCalled()
   })
 
-  it('defers loading when muted, and uses the opportunity source at a regular sign-in', () => {
-    const render = () => renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: ['/account'] },
-      createElement(LoginEventUpdates, { userId: 'a' })))
-    saved.set(eventKey('a', 'notify'), 'false')
-    render()
+  it('does not evaluate login notices before verified account settings load', () => {
+    const html = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: ['/account'] },
+      createElement(WeeklySession, { userId:'a', children:createElement(LoginEventUpdates, {userId:'a'}) })))
+    expect(html).toBe('')
     expect(test.load).not.toHaveBeenCalled()
-    saved.delete(eventKey('a', 'notify'))
-    render()
-    expect(test.load).toHaveBeenCalledWith('/activity-data')
   })
 })

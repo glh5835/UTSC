@@ -23,7 +23,7 @@ export function desktopMarketDestination(target: string, pathname: string, searc
 
 export function desktopNavigationGroup(pathname: string): Group | null {
   if (isCourseSuitePath(pathname)) return 'courses'
-  if (['/market', '/compare', '/trends'].includes(pathname)) return 'market'
+  if (['/market', '/compare'].includes(pathname)) return 'market'
   if (['/me', '/profile', '/favorites', '/account', '/me/email', '/weekly'].includes(pathname)) return 'me'
   return null
 }
@@ -141,7 +141,7 @@ export function DesktopNavigation({ publicOnly = false, signedIn = false }: { pu
   }
 
   return <div className="desktop-navigation" ref={nav}>
-    <Link className="site-title desktop-brand" to="/" aria-label={t('app.title')}>UTSC Navigator</Link>
+    <Link className="site-title desktop-brand" to="/" aria-label={t('app.title')}>{t('app.title')}</Link>
     <nav aria-label={t('app.primaryNav')} className="site-nav desktop-primary">
       <ul>
         <li><PlainLink item={{ to: '/', label: 'nav.home' }} short="pocket.home" /></li>

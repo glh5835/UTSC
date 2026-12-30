@@ -37,7 +37,6 @@ describe('mobile activity updates navigation', () => {
     ['/account', 'account', 'my.accountSettings'],
     ['/me/email', 'email', 'my.weekly'],
     ['/market', 'market', 'nav.market'],
-    ['/trends', 'trends', 'nav.trends'],
     ['/planner', 'planner', 'plan.title'],
     ['/pathways', 'pathways', 'nav.pathways'],
   ])('keeps the existing header for %s', (route, page, title) => {
@@ -52,7 +51,7 @@ describe('mobile activity updates navigation', () => {
       expect(header).toContain(({ en, zh, fr })[lang]['course.map'])
       expect(header).toContain('data-page="course-map"')
       expect(header).toContain('href="/"')
-      expect(header).not.toContain('UTSC Navigator')
+      expect(header).not.toContain('Career Prereq')
     }
   })
 })

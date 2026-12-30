@@ -61,7 +61,7 @@ describe('navigation and filter feedback', () => {
     expect(value(indicator, 'pointer-events')).toBe('none')
     expect(value(indicator, 'grid-area')).toBe('1 / 1 / 2 / 2')
     expect(value(indicator, 'transform')).toBe('translateX(var(--dock-offset, 0%))')
-    const routes = [['/'], ['/market', '/trends'], ['/resources'], ['/opportunities'], ['/me', '/weekly', '/planner']]
+    const routes = [['/'], ['/market', '/compare'], ['/resources'], ['/opportunities'], ['/me', '/weekly', '/planner']]
     routes.forEach((destinations, index) => {
       const myMenu = createElement(MyMenu, { publicOnly: true, compact: true })
       for (const route of destinations) {
