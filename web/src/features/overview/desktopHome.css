@@ -126,16 +126,26 @@
     .desktop-home :is(button.dh-role-card):hover { transform:translateY(-4px); }
     .desktop-home :is(button.dh-role-card,.dh-market-more,.dh-action-link):active { transform:scale(.985); }
   }
-  :root[data-theme=night] .desktop-overview .desktop-home { --dh-panel:rgb(28,44,70); --dh-text:rgb(234,241,255); --dh-muted:rgb(180,199,228); --dh-soft:rgb(38,55,79); --dh-border:rgb(64,83,109); --dh-blue:rgb(168,201,255); }
-  :root[data-theme=night] .desktop-home .dh-hero { background:radial-gradient(ellipse at 84% 2%,rgb(29,79,157) 0%,transparent 42%),linear-gradient(135deg,rgb(16,35,68),rgb(21,59,120)); }
-  :root[data-theme=night] .desktop-home .dh-market { background:radial-gradient(ellipse at 80% 28%,rgb(32,75,133) 0%,transparent 57%),linear-gradient(130deg,rgb(21,43,76),rgb(21,66,124)); }
+  :root[data-theme=night] .desktop-overview .desktop-home {
+    --dh-panel:var(--night-panel); --dh-text:var(--night-ink); --dh-muted:var(--night-muted);
+    --dh-soft:var(--night-layer); --dh-border:var(--night-line); --dh-blue:var(--night-blue);
+  }
+  :root[data-theme=night] .desktop-home :is(.dh-hero,.dh-market) {
+    background:radial-gradient(ellipse at 84% 0%,var(--night-layer),transparent 65%),var(--night-paper);
+    box-shadow:inset 0 0 0 1px var(--night-line);
+  }
+  :root[data-theme=night] .desktop-home .dh-action { box-shadow:inset 0 0 0 1px var(--night-line); }
+  :root[data-theme=night] .desktop-home .dh-action::before { border-color:var(--night-panel); }
+  :root[data-theme=night] .desktop-home .dh-role-card[aria-pressed=false] { border-color:var(--night-line); }
+  :root[data-theme=night] .desktop-home .dh-select-wrap select option { background:var(--night-panel); color:var(--night-ink); }
+  :root[data-theme=night] .desktop-home :is(.dh-kicker,.dh-intro,.dh-micro,.dh-period,.dh-data-source) { color:var(--night-muted); }
   :root[data-theme=night] .site .desktop-home .dh-course-list a { color:rgb(241,245,254); }
   :root[data-theme=night] .site .desktop-home .dh-course-list a:hover { color:rgb(255,255,255); }
   :root[data-theme=night] .desktop-home .dh-action h2 { color:rgb(165,201,255); }
   :root[data-theme=night] .desktop-home .dh-action:nth-child(2) h2 { color:rgb(131,212,193); }
   :root[data-theme=night] .desktop-home .dh-action:nth-child(3) h2 { color:rgb(199,179,247); }
   :root[data-theme=night] .desktop-home .dh-event-list a strong { color:rgb(199,179,247); }
-  :root[data-theme=night] .desktop-home { --dh-skill-track:rgb(44,72,86); }
+  :root[data-theme=night] .desktop-home { --dh-skill-track:var(--night-line); }
   :root[data-theme=night] .dh-skill-bar > span { background:rgb(94,196,170); }
   :root[data-theme=night] .desktop-home .dh-role-change { color:rgb(140,221,196); }
   :root[data-theme=night] .desktop-home .dh-role-change--negative { color:rgb(255,184,195); }

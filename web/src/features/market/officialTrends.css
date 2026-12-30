@@ -553,6 +553,13 @@
   overflow-wrap: anywhere;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
+@media screen {
+  :root[data-theme=night] .ot-tooltip {
+    background: var(--night-layer);
+    border-color: var(--night-line);
+    color: var(--night-ink);
+  }
+}
 /* Mobile chart layout fix */
 
 .ot-dashboard .ot-plot > svg {
