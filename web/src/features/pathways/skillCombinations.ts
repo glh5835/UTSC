@@ -9,9 +9,8 @@ import {
 } from '../market/criteria'
 
 // B-specific statistical thresholds.
-export const MIN_ROLE_SAMPLE = 30
+export const MIN_ROLE_SAMPLE = 20
 export const MIN_COMBINATION_COUNT = 5
-export const MIN_CONDITIONAL_SAMPLE = 30
 
 export type SkillCategory = 'technical' | 'soft'
 export type CombinationSize = 2 | 3
@@ -35,9 +34,9 @@ export interface NextSkill {
   id: string
   n: number
   d: number
-  conditionalRate: number
+  rate: number
   overallRate: number
-  lift: number
+  basis: 'joint' | 'popular'
 }
 
 export interface OverlapSegment {
@@ -54,6 +53,8 @@ export interface CareerDiscoveryResult {
   fullRate: number | null
   anyRate: number | null
   distribution: OverlapSegment[]
+  skillCounts: { id: string; n: number; rate: number }[]
+  sortRate: number
 }
 
 // Shared helpers
@@ -279,7 +280,6 @@ export function getNextSkills(
   const overall = new Map<string, number>()
   const conditional = new Map<string, number>()
 
-  let selectedCount = 0
 
   for (const job of sample.jobs) {
     const skills = skillSet(job, category, bundle)
@@ -293,7 +293,6 @@ export function getNextSkills(
 
     if (!containsAll(skills, selected)) continue
 
-    selectedCount++
 
     for (const id of skills) {
       if (selected.includes(id)) continue
@@ -305,34 +304,13 @@ export function getNextSkills(
     }
   }
 
-  if (selectedCount < MIN_CONDITIONAL_SAMPLE) {
-    return []
-  }
-
-  return [...conditional.entries()]
-    .filter(([, n]) => n >= MIN_COMBINATION_COUNT)
-    .map(([id, n]) => {
-      const conditionalRate = n / selectedCount
-
-      const overallRate =
-        (overall.get(id) ?? 0) / sample.d
-
-      return {
-        id,
-        n,
-        d: selectedCount,
-        conditionalRate,
-        overallRate,
-        lift: conditionalRate / overallRate,
-      }
-    })
-    .sort(
-      (a, b) =>
-        b.conditionalRate - a.conditionalRate ||
-        b.lift - a.lift ||
-        a.id.localeCompare(b.id),
-    )
-    .slice(0, limit)
+  const joint = [...conditional.entries()].filter(([, n]) => n >= MIN_COMBINATION_COUNT)
+  const basis = joint.length ? 'joint' : 'popular'
+  const candidates = joint.length ? joint : [...overall.entries()].filter(([id, n]) => !selected.includes(id) && n >= MIN_COMBINATION_COUNT)
+  return candidates.map(([id, n]) => ({
+    id, n, d: sample.d, rate: n / sample.d,
+    overallRate: (overall.get(id) ?? 0) / sample.d, basis: basis as NextSkill['basis'],
+  })).sort((a, b) => b.n - a.n || a.id.localeCompare(b.id)).slice(0, limit)
 }
 
 // B3 — Skill overlap distribution
@@ -413,6 +391,7 @@ export function discoverCareers(
           fullRate: null,
           anyRate: null,
           distribution: [],
+          skillCounts: [], sortRate: -1,
         }
       }
 
@@ -426,13 +405,15 @@ export function discoverCareers(
       const full = distribution[selected.length]
       const zero = distribution[0]
 
-      const suppressed =
-        full?.rate == null || zero?.rate == null
+      const skillCounts = selected.map(id => {
+        const n = sample.jobs.filter(job => skillSet(job, category, bundle).has(id)).length
+        return { id, n, rate: n / sample.d }
+      })
 
       return {
         roleId,
         d: sample.d,
-        status: suppressed ? 'suppressed' : 'ready',
+        status: 'ready',
         fullCount: full?.n ?? null,
         fullRate: full?.rate ?? null,
         anyRate:
@@ -440,13 +421,13 @@ export function discoverCareers(
             ? null
             : 1 - zero.rate,
         distribution,
+        skillCounts, sortRate: skillCounts.reduce((sum, skill) => sum + skill.rate, 0) / selected.length,
       }
     })
 
   return results.sort(
     (a, b) =>
-      (b.fullRate ?? -1) - (a.fullRate ?? -1) ||
-      (b.anyRate ?? -1) - (a.anyRate ?? -1) ||
+      b.sortRate - a.sortRate ||
       a.roleId.localeCompare(b.roleId),
   )
 }

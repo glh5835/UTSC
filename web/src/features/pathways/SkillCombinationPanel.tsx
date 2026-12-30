@@ -18,7 +18,6 @@ interface SkillCombinationPanelProps {
   bundle: UtscBundle
   roleId: CanonicalRoleId
   category: SkillCategory
-  onCategoryChange: (category: SkillCategory) => void
   onExploreCombination: (ids: string[]) => void
   filter?: MarketFilter
   lang?: string
@@ -28,7 +27,6 @@ export function SkillCombinationPanel({
   bundle,
   roleId,
   category,
-  onCategoryChange,
   onExploreCombination,
   filter = EMPTY_FILTER,
   lang = 'en',
@@ -36,6 +34,7 @@ export function SkillCombinationPanel({
   const [size, setSize] = useState<CombinationSize>(2)
   const [requiredSkills, setRequiredSkills] = useState<string[]>([])
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
+  const [view, setView] = useState<'rank' | 'network'>('rank')
   const [search, setSearch] = useState('')
 
   const text = (en: string, zh: string, fr: string) =>
@@ -92,12 +91,6 @@ export function SkillCombinationPanel({
     skill.label.toLowerCase().includes(search.toLowerCase()),
   )
 
-  function changeCategory(next: SkillCategory) {
-    onCategoryChange(next)
-    setRequiredSkills([])
-    setExpandedKey(null)
-    setSearch('')
-  }
 
   function changeSize(next: CombinationSize) {
     setSize(next)
@@ -157,39 +150,14 @@ export function SkillCombinationPanel({
             'offres analysables',
           )}
         </div>
-      </header>
+            </header>
 
       <div className="sx-control-grid">
-        <div className="sx-control-group">
-          <span className="sx-control-label">
-            {text('Skill type', '技能类型', 'Type de compétence')}
-          </span>
 
-          <div className="sx-segmented">
-            <button
-              type="button"
-              aria-pressed={category === 'technical'}
-              className={category === 'technical' ? 'is-active' : ''}
-              onClick={() => changeCategory('technical')}
-            >
-              {text('Technical skills', '技术技能', 'Compétences techniques')}
-            </button>
-
-            <button
-              type="button"
-              aria-pressed={category === 'soft'}
-              className={category === 'soft' ? 'is-active' : ''}
-              onClick={() => changeCategory('soft')}
-            >
-              {text('Soft skills', '软技能', 'Compétences humaines')}
-            </button>
-          </div>
-        </div>
-
-        <div className="sx-control-group">
-          <span className="sx-control-label">
-            {text('Combination size', '组合大小', 'Taille de combinaison')}
-          </span>
+    <div className="sx-control-group">
+    <span className="sx-control-label">
+      {text('Combination size', '组合大小', 'Taille de combinaison')}
+    </span>
 
           <div className="sx-segmented">
             <button
@@ -239,7 +207,8 @@ export function SkillCombinationPanel({
           )}
         </p>
 
-        <input
+        {availableSkills.length > 12 && (
+          <input
           className="sx-search"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
@@ -254,6 +223,7 @@ export function SkillCombinationPanel({
             'Rechercher une compétence',
           )}
         />
+        )}
 
         <div className="sx-chip-list">
           {visibleSkills.map((skill) => {
@@ -332,6 +302,20 @@ export function SkillCombinationPanel({
         </div>
       ) : (
         <div className="sx-ranking">
+          <div className="sx-segmented" role="group" aria-label={text('Visualization', '可视化', 'Visualisation')}>
+            <button type="button" aria-pressed={view === 'rank'} onClick={() => setView('rank')}>{text('Ranking view', '排名视图', 'Classement')}</button>
+            <button type="button" aria-pressed={view === 'network'} onClick={() => setView('network')}>{text('Network view', '网络视图', 'Réseau')}</button>
+          </div>
+          {view === 'network' && <div className="sx-network" aria-label={text('Combination network', '组合网络', 'Réseau de combinaisons')}>
+            {rows.map(row => {
+              const key = JSON.stringify([roleId, category, size, row.ids])
+              return <button type="button" className="sx-network-edge" key={key} aria-pressed={expandedKey === key} onClick={() => setExpandedKey(expandedKey === key ? null : key)}>
+                <span className="sx-network-nodes">{row.ids.map((id, i) => <span key={id}>{i > 0 && <span aria-hidden="true" className="sx-network-link">—</span>}<span className="sx-network-node">{label(id)}</span></span>)}</span>
+                <strong>{percent(row.rate)}</strong><small>{row.n} / {row.d}</small>
+              </button>
+            })}
+          </div>}
+
           <div className="sx-ranking-heading">
             <h3>
               {text(
@@ -386,7 +370,7 @@ export function SkillCombinationPanel({
                         ))}
                       </div>
 
-                      <div className="sx-bar-track">
+                      <div className="sx-bar-track" key={`${roleId}:${category}:${size}:${requiredSkills.join(',')}:${row.n}:${row.d}`}>
                         <div
                           className={`sx-bar-fill sx-${category}`}
                           style={{

@@ -79,20 +79,6 @@ export function CareerDiscoveryPanel({
     ? readyResults
     : readyResults.slice(0, 5)
 
-  function segmentColor(matched: number) {
-    if (matched === 0) return '#e2e8f0'
-
-    if (matched === selected.length) {
-      return '#6366f1'
-    }
-
-    const strength = matched / selected.length
-
-    return `rgba(99, 102, 241, ${
-      0.2 + strength * 0.65
-    })`
-  }
-
   return (
     <section
       className="sx-panel sx-career-discovery"
@@ -157,37 +143,6 @@ export function CareerDiscoveryPanel({
             ))}
           </div>
 
-          <div className="sx-career-legend">
-            {Array.from(
-              { length: selected.length + 1 },
-              (_, matched) => (
-                <span
-                  key={matched}
-                  className="sx-legend-item"
-                >
-                  <span
-                    className="sx-legend-dot"
-                    style={{
-                      background: segmentColor(matched),
-                    }}
-                  />
-
-                  {matched === selected.length
-                    ? text(
-                        'All selected skills',
-                        '全部所选技能',
-                        'Toutes les compétences',
-                      )
-                    : text(
-                        `${matched} of ${selected.length}`,
-                        `${matched}/${selected.length} 项技能`,
-                        `${matched} sur ${selected.length}`,
-                      )}
-                </span>
-              ),
-            )}
-          </div>
-
           {readyResults.length === 0 ? (
             <div className="sx-empty-state">
               <h3>
@@ -243,74 +198,13 @@ export function CareerDiscoveryPanel({
                         </div>
                       </div>
 
-                      <div className="sx-career-rate">
-                        <strong>
-                          {percent(row.fullRate)}
-                        </strong>
-
-                        <span>
-                          {text(
-                            'Full overlap',
-                            '完整技能重合',
-                            'Correspondance complète',
-                          )}
-                        </span>
-                      </div>
                     </div>
-
-                    <div
-                      className="sx-overlap-bar"
-                      role="img"
-                      aria-label={row.distribution
-                        .map(
-                          (segment) =>
-                            `${segment.matchedSkills}/${selected.length}: ${percent(segment.rate)}`,
-                        )
-                        .join(', ')}
-                    >
-                      {row.distribution.map(
-                        (segment) => (
-                          <div
-                            key={segment.matchedSkills}
-                            className="sx-overlap-segment"
-                            style={{
-                              width: `${
-                                (segment.rate ?? 0) * 100
-                              }%`,
-                              background: segmentColor(
-                                segment.matchedSkills,
-                              ),
-                            }}
-                            title={`${segment.matchedSkills}/${selected.length}: ${percent(segment.rate)}`}
-                          >
-                            {(segment.rate ?? 0) >=
-                            0.15
-                              ? percent(segment.rate)
-                              : null}
-                          </div>
-                        ),
-                      )}
+                    <div className="sx-frequency-comparison">
+                      {row.skillCounts.map(skill => <div className="sx-frequency-row" key={skill.id}>
+                        <div className="sx-frequency-label"><span>{skillName(skill.id)}</span><strong>{skill.n} / {row.d}</strong></div>
+                        <div className="sx-bar-track"><div key={`${skill.id}:${skill.n}:${row.d}`} className={`sx-bar-fill sx-${category}`} style={{width: `${skill.rate * 100}%`}} /></div>
+                      </div>)}
                     </div>
-
-                    <div className="sx-career-summary">
-                      <span>
-                        {text(
-                          'At least one selected skill',
-                          '至少出现一项所选技能',
-                          'Au moins une compétence',
-                        )}
-
-                        <strong>
-                          {' '}
-                          {percent(row.anyRate)}
-                        </strong>
-                      </span>
-
-                      <span>
-                        {row.fullCount}/{row.d}
-                      </span>
-                    </div>
-
                     <div className="sx-career-actions">
                       <button
                         type="button"
@@ -370,40 +264,12 @@ export function CareerDiscoveryPanel({
                           )}
                         </h4>
 
-                        {row.distribution.map(
-                          (segment) => (
-                            <div
-                              key={segment.matchedSkills}
-                              className="sx-breakdown-row"
-                            >
-                              <span>
-                                {segment.matchedSkills}/
-                                {selected.length}{' '}
-                                {text(
-                                  'skills',
-                                  '项技能',
-                                  'compétences',
-                                )}
-                              </span>
-
-                              <span>
-                                {segment.n ?? '—'}
-                                {' / '}
-                                {row.d}
-                              </span>
-
-                              <strong>
-                                {percent(segment.rate)}
-                              </strong>
-                            </div>
-                          ),
-                        )}
-
+                        {row.skillCounts.map(skill => <div key={skill.id} className="sx-breakdown-row"><span>{skillName(skill.id)}</span><span>{skill.n} / {row.d}</span><strong>{percent(skill.rate)}</strong></div>)}
                         <p className="sx-detail-note">
                           {text(
-                            'Full overlap measures postings mentioning all selected skills, not your overall suitability for this career.',
-                            '完整技能重合表示同时提及全部所选技能的岗位比例，不代表你与该职业的整体匹配程度。',
-                            'La correspondance complète mesure les offres mentionnant toutes les compétences sélectionnées, et non votre aptitude globale.',
+                            'Each bar measures one skill’s frequency in postings, not personal career suitability.',
+                            '每条横条表示单项技能在岗位中的出现率，不代表个人职业匹配度。',
+                            'Chaque barre indique la fréquence d’une compétence, pas votre aptitude professionnelle.',
                           )}
                         </p>
                       </div>
@@ -490,9 +356,9 @@ export function CareerDiscoveryPanel({
 
       <footer className="sx-statistical-note">
         {text(
-          `Each career requires at least ${MIN_ROLE_SAMPLE} analyzable postings. Small groups may be suppressed. Skill overlap does not predict employment outcomes or career suitability.`,
-          `每个职业至少需要 ${MIN_ROLE_SAMPLE} 个可分析岗位。过小的样本分组可能不予展示。技能重合不代表就业概率或职业适合程度。`,
-          `Chaque métier nécessite au moins ${MIN_ROLE_SAMPLE} offres analysables. Les petits groupes peuvent être masqués. Le chevauchement des compétences ne prédit pas les résultats professionnels.`,
+          `Each career requires at least ${MIN_ROLE_SAMPLE} analyzable postings. Careers are ordered by mean selected-skill frequency. Skill overlap does not predict employment outcomes or career suitability.`,
+          `每个职业至少需要 ${MIN_ROLE_SAMPLE} 个可分析岗位。职业按所选技能平均出现率排序。技能重合不代表就业概率或职业适合程度。`,
+          `Chaque métier nécessite au moins ${MIN_ROLE_SAMPLE} offres analysables. Les métiers sont classés par fréquence moyenne des compétences sélectionnées. Le chevauchement des compétences ne prédit pas les résultats professionnels.`,
         )}
       </footer>
     </section>

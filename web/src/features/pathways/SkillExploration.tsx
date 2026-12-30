@@ -60,7 +60,6 @@ export function SkillExploration({
   const [initialized, setInitialized] =
     useState(false)
 
-  const [search, setSearch] = useState('')
 
   const text = (
     en: string,
@@ -168,12 +167,7 @@ export function SkillExploration({
     [bundle.skills, category],
   )
 
-  const visibleSkills = availableSkills.filter(
-    (skill) =>
-      skill.label
-        .toLowerCase()
-        .includes(search.trim().toLowerCase()),
-  )
+  const visibleSkills = availableSkills
 
   const confirmed = useMemo(
     () => new Set(confirmedSkillIds),
@@ -199,7 +193,6 @@ export function SkillExploration({
 
   function changeCategory(next: SkillCategory) {
     setCategory(next)
-    setSearch('')
   }
 
   function toggleSkill(id: string) {
@@ -214,7 +207,6 @@ export function SkillExploration({
 
   function changeMode(next: ExplorationMode) {
     setMode(next)
-    setSearch('')
   }
 
   function scrollToPanel(id: string) {
@@ -258,13 +250,13 @@ export function SkillExploration({
             )}
           </span>
 
-          <h1>
+          <h2>
             {text(
               'Skills & Career Pathways',
               '技能组合与职业路径',
               'Compétences et parcours professionnels',
             )}
-          </h1>
+          </h2>
 
           <p>
             {text(
@@ -312,7 +304,7 @@ export function SkillExploration({
             <span className="sx-entry-copy">
               <strong>
                 {text(
-                  'Start with a career',
+                  'Explore by career',
                   '从职业出发',
                   'Partir d’un métier',
                 )}
@@ -383,7 +375,7 @@ export function SkillExploration({
             <span className="sx-entry-copy">
               <strong>
                 {text(
-                  'Start with your skills',
+                  'Explore by skills',
                   '从技能出发',
                   'Partir de vos compétences',
                 )}
@@ -516,7 +508,6 @@ export function SkillExploration({
                 bundle={bundle}
                 roleId={roleId}
                 category={category}
-                onCategoryChange={changeCategory}
                 onExploreCombination={
                   exploreCombination
                 }
@@ -528,11 +519,11 @@ export function SkillExploration({
 
               <div id="sx-next-skill-section">
                 <NextSkillPanel
+                  key={`${roleId}:${category}`}
                   bundle={bundle}
                   roleId={roleId}
                   category={category}
                   selectedSkills={selectedSkills}
-                  onCategoryChange={changeCategory}
                   onSelectedSkillsChange={
                     updateSelectedSkills
                   }
@@ -643,26 +634,6 @@ export function SkillExploration({
                   'Compétences transversales',
                 )}
               </button>
-            </div>
-
-            <div className="sx-search-field">
-              <input
-                type="search"
-                value={search}
-                onChange={(event) =>
-                  setSearch(event.target.value)
-                }
-                aria-label={text(
-                  'Search skills',
-                  '搜索技能',
-                  'Rechercher des compétences',
-                )}
-                placeholder={text(
-                  'Search skills...',
-                  '搜索技能...',
-                  'Rechercher...',
-                )}
-              />
             </div>
 
             <div className="sx-skill-options">

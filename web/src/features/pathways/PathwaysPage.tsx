@@ -17,7 +17,7 @@ import {
   roleSkillOverview,
   type BeginnerFit,
 } from '../../lib/recommend'
-import { PathwayRole, PathwaySkills } from './PathwayChoices'
+import { PathwaySkills } from './PathwayChoices'
 import { EMPTY_FILTER, type CanonicalRoleId } from '../market/criteria'
 import { DatasetStatePanels, useMarketBundle } from '../market/useMarketBundle'
 import { usePersonalSkills } from '../profile/usePersonalSkills'
@@ -386,16 +386,11 @@ function addSkillToLearningPlan(skillId: string) {
   />
 ) : null}
 
-      <section className="panel" aria-labelledby="a4-role-heading">
-        <h2 id="a4-role-heading">{t('a4.pathways.roleHeading')}</h2>
-        <p className="note">{t('a4.pathways.roleNote')}</p>
-        <PathwayRole role={roleId} onChange={id => { clearFeedback(); setRoleId(id) }} />
-        {roleId === null ? <p className="banner banner-warn">{t('a4.pathways.noRole')}</p> : null}
-      </section>
+
 
       {roleId !== null && overview ? (
-        <section className="panel" aria-labelledby="a4-skills-heading">
-          <h2 id="a4-skills-heading">{t('a4.pathways.skillsHeading')}</h2>
+        <details className="panel sx-manual-targets sx-pathway-support">
+          <summary>{lang.startsWith('zh') ? '手动选择学习目标' : lang.startsWith('fr') ? 'Choisir manuellement les objectifs' : 'Choose learning targets manually'}</summary>
           <p className="note">{t('a4.pathways.skillsNote')}</p>
           <dl className="def-list">
             <div className="def-row">
@@ -427,21 +422,21 @@ function addSkillToLearningPlan(skillId: string) {
           )}
           <p className="note">{t('a4.pathways.confirmNote')}</p>
           {targets.length === 0 ? (
-            <p className="banner banner-warn" role="status">{t('a4.pathways.noTargets')}</p>
+            <p className="sx-support-note" role="status">{t('a4.pathways.noTargets')}</p>
           ) : (
             <p className="state state-ok" role="status">
               {t('a4.pathways.targetsSelected', { count: targets.length, skills: targets.map(nameOf).join(', ') })}
             </p>
           )}
-        </section>
+        </details>
       ) : null}
 
       {recommendations ? (
-        <section className="panel" aria-labelledby="a4-recs-heading">
-          <h2 id="a4-recs-heading">{t('a4.pathways.recommendationsHeading')}</h2>
+        <section className="panel sx-pathway-support" aria-labelledby="a4-recs-heading">
+          <h2 id="a4-recs-heading">{lang.startsWith('zh') ? '匹配学习资源' : lang.startsWith('fr') ? 'Ressources correspondantes' : 'Matching resources'}</h2>
           <p className="note">{t('a4.pathways.recommendationsNote')}</p>
           {targets.length === 0 ? (
-            <p className="banner banner-warn" role="status">{t('a4.pathways.noTargets')}</p>
+            <p className="sx-support-note" role="status">{t('a4.pathways.noTargets')}</p>
           ) : (
             <>
               {signedIn && savedPaths.length > 0 ? (
@@ -518,15 +513,15 @@ function addSkillToLearningPlan(skillId: string) {
         </section>
       ) : null}
 
-      <section className="panel" aria-labelledby="a4-paths-heading">
+      <section className="panel sx-pathway-support" aria-labelledby="a4-paths-heading">
         <h2 id="a4-paths-heading">{t('a4.pathways.pathsHeading')}</h2>
         <p className="note">{t('a4.pathways.pathsNote')}</p>
         {auth.phase.kind === 'unconfigured' ? (
-          <p className="banner banner-warn">{t('a4.pathways.unconfigured')}</p>
+          <p className="sx-support-note">{t('a4.pathways.unconfigured')}</p>
         ) : auth.phase.kind === 'loading' ? (
           <p className="state">{t('account.loadingSession')}</p>
         ) : !signedIn ? (
-          <p className="banner banner-warn">
+          <p className="sx-support-note">
             {t('a4.pathways.signedOut')}{' '}
             <Link to="/account">{t('a4.pathways.signIn')}</Link>
           </p>

@@ -9,7 +9,6 @@ import {
   getSkillSample,
   getNextSkills,
   MIN_ROLE_SAMPLE,
-  MIN_CONDITIONAL_SAMPLE,
   MIN_COMBINATION_COUNT,
   type SkillCategory,
 } from './skillCombinations'
@@ -19,7 +18,6 @@ interface NextSkillPanelProps {
   roleId: CanonicalRoleId
   category: SkillCategory
   selectedSkills: string[]
-  onCategoryChange: (category: SkillCategory) => void
   onSelectedSkillsChange: (ids: string[]) => void
   onExploreResources: (skillId: string) => void
   onAddToPlan: (skillId: string) => void
@@ -34,7 +32,6 @@ export function NextSkillPanel({
   roleId,
   category,
   selectedSkills,
-  onCategoryChange,
   onSelectedSkillsChange,
   onExploreResources,
   onAddToPlan,
@@ -130,15 +127,6 @@ export function NextSkillPanel({
     setExpandedId(null)
   }
 
-  function changeCategory(next: SkillCategory) {
-    if (next === category) return
-
-    onCategoryChange(next)
-    onSelectedSkillsChange([])
-    setExpandedId(null)
-    setSearch('')
-  }
-
   function clearSelection() {
     onSelectedSkillsChange([])
     setExpandedId(null)
@@ -174,34 +162,6 @@ export function NextSkillPanel({
           )}
         </p>
       </header>
-
-      <div className="sx-segmented">
-        <button
-          type="button"
-          aria-pressed={category === 'technical'}
-          className={category === 'technical' ? 'is-active' : ''}
-          onClick={() => changeCategory('technical')}
-        >
-          {text(
-            'Technical skills',
-            '技术技能',
-            'Compétences techniques',
-          )}
-        </button>
-
-        <button
-          type="button"
-          aria-pressed={category === 'soft'}
-          className={category === 'soft' ? 'is-active' : ''}
-          onClick={() => changeCategory('soft')}
-        >
-          {text(
-            'Soft skills',
-            '软技能',
-            'Compétences humaines',
-          )}
-        </button>
-      </div>
 
       <div className="sx-selection-box">
         <div className="sx-filter-heading">
@@ -257,7 +217,8 @@ export function NextSkillPanel({
           )}
         </div>
 
-        <input
+        {availableSkills.length > 12 && (
+          <input
           className="sx-search"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
@@ -272,6 +233,7 @@ export function NextSkillPanel({
             'Rechercher une compétence',
           )}
         />
+        )}
 
         <div className="sx-chip-list">
           {visibleSkills.map((skill) => {
@@ -340,50 +302,6 @@ export function NextSkillPanel({
             )}
           </p>
         </div>
-      ) : conditionalCount < MIN_CONDITIONAL_SAMPLE ? (
-        <div className="sx-empty-state" role="status">
-          <span className="sx-empty-icon">◷</span>
-
-          <h3>
-            {text(
-              'Not enough matching postings',
-              '匹配样本不足',
-              'Échantillon correspondant insuffisant',
-            )}
-          </h3>
-
-          <p>
-            {text(
-              `${conditionalCount} postings contain all your selected skills. At least ${MIN_CONDITIONAL_SAMPLE} are needed for conditional analysis.`,
-              `有 ${conditionalCount} 个岗位同时包含你选择的全部技能，条件分析至少需要 ${MIN_CONDITIONAL_SAMPLE} 个匹配岗位。`,
-              `${conditionalCount} offres contiennent toutes les compétences sélectionnées. Un minimum de ${MIN_CONDITIONAL_SAMPLE} est requis.`,
-            )}
-          </p>
-
-          <div className="sx-progress-track">
-            <div
-              className="sx-progress-fill"
-              style={{
-                width: `${Math.min(
-                  100,
-                  (conditionalCount / MIN_CONDITIONAL_SAMPLE) * 100,
-                )}%`,
-              }}
-            />
-          </div>
-
-          <small>
-            {conditionalCount} / {MIN_CONDITIONAL_SAMPLE}
-          </small>
-
-          <p className="sx-helper">
-            {text(
-              'Try exploring fewer skills.',
-              '可以尝试减少同时选择的技能数量。',
-              'Essayez de sélectionner moins de compétences.',
-            )}
-          </p>
-        </div>
       ) : recommendations.length === 0 ? (
         <div className="sx-empty-state" role="status">
           <h3>
@@ -404,6 +322,7 @@ export function NextSkillPanel({
         </div>
       ) : (
         <div className="sx-learning-journey">
+          {recommendations[0]?.basis === 'popular' && <p className="sx-helper" role="status">{text('No combination reaches five postings. Showing popular skills instead.', '组合不足五次，改为展示职业热门技能。', 'Aucune combinaison ne atteint cinq offres. Compétences fréquentes affichées.')}</p>}
           <div className="sx-journey-summary">
             <span className="sx-eyebrow">
               {text(
@@ -476,16 +395,14 @@ export function NextSkillPanel({
                       )}
                     </div>
 
-                    <span className="sx-lift-badge">
-                      {row.lift.toFixed(2)}× Lift
-                    </span>
+                    <span className="sx-lift-badge">{row.basis === 'popular' ? text('Popular skill', '热门技能', 'Compétence fréquente') : text('Co-occurrence', '共同出现', 'Cooccurrence')}</span>
                   </div>
 
                   <div className="sx-frequency-comparison">
                     <div className="sx-frequency-row">
                       <div className="sx-frequency-label">
                         <span>
-                          {text(
+                          {row.basis === 'popular' ? text('Overall frequency', '职业整体出现率', 'Fréquence globale') : text(
                             'With your selected skills',
                             '与已选技能共同出现',
                             'Avec vos compétences sélectionnées',
@@ -493,7 +410,7 @@ export function NextSkillPanel({
                         </span>
 
                         <strong>
-                          {percent(row.conditionalRate)}
+                          {percent(row.rate)}
                         </strong>
                       </div>
 
@@ -501,7 +418,7 @@ export function NextSkillPanel({
                         <div
                           className={`sx-bar-fill sx-${category}`}
                           style={{
-                            width: `${row.conditionalRate * 100}%`,
+                            width: `${row.rate * 100}%`,
                           }}
                         />
                       </div>
@@ -509,14 +426,14 @@ export function NextSkillPanel({
                       <small>
                         {row.n} / {row.d}{' '}
                         {text(
-                          'matching postings',
-                          '个匹配岗位',
-                          'offres correspondantes',
+                          'analyzable postings',
+                          '个可分析岗位',
+                          'offres analysables',
                         )}
                       </small>
                     </div>
 
-                    <div className="sx-frequency-row">
+                    {row.basis === 'joint' && <div className="sx-frequency-row">
                       <div className="sx-frequency-label">
                         <span>
                           {text(
@@ -539,7 +456,7 @@ export function NextSkillPanel({
                           }}
                         />
                       </div>
-                    </div>
+                    </div>}
                   </div>
 
                   <button
@@ -560,25 +477,11 @@ export function NextSkillPanel({
 
                   {expanded && (
                     <div className="sx-insight-box">
-                      <strong>
-                        Lift · {row.lift.toFixed(2)}×
-                      </strong>
-
-                      <p>
-                        {text(
-                          `${label(row.id)} appears in ${percent(row.conditionalRate)} of postings containing all your selected skills, compared with ${percent(row.overallRate)} across this career direction.`,
-                          `在包含全部已选技能的岗位中，${label(row.id)} 的出现率为 ${percent(row.conditionalRate)}，而该职业方向的整体出现率为 ${percent(row.overallRate)}。`,
-                          `${label(row.id)} apparaît dans ${percent(row.conditionalRate)} des offres correspondantes, contre ${percent(row.overallRate)} dans cette profession.`,
-                        )}
-                      </p>
-
-                      <small>
-                        {text(
-                          'Lift compares conditional frequency with overall frequency. It measures association, not causation.',
-                          'Lift 是条件出现率与整体出现率的比值，衡量关联而非因果关系。',
-                          'Le lift compare la fréquence conditionnelle à la fréquence globale. Il mesure une association, pas une causalité.',
-                        )}
-                      </small>
+                      <p>{row.basis === 'joint' ? text(
+                        `${row.n} of ${row.d} analyzable postings mention ${[...activeSelected, row.id].map(label).join(', ')} together.`,
+                        `${row.d} 个可分析岗位中，${row.n} 个同时提及 ${[...activeSelected, row.id].map(label).join('、')}。`,
+                        `${row.n} offres sur ${row.d} mentionnent ensemble ${[...activeSelected, row.id].map(label).join(', ')}.`,
+                      ) : text('No additional combination reaches five postings. This is an overall popular skill, not a co-occurrence recommendation.', '没有其他组合达到五次，以下为职业热门技能，而非共同出现推荐。', 'Aucune combinaison supplémentaire ne atteint cinq offres. Cette compétence est fréquente dans le métier.')}</p>
                     </div>
                   )}
 

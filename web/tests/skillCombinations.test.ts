@@ -14,7 +14,6 @@ import {
 import {
   MIN_ROLE_SAMPLE,
   MIN_COMBINATION_COUNT,
-  MIN_CONDITIONAL_SAMPLE,
   getSkillSample,
   getSkillCombinations,
   getNextSkills,
@@ -144,9 +143,8 @@ function mainBundle(): UtscBundle {
 
 describe('B shared sample rules', () => {
   it('pins the B-specific thresholds', () => {
-    expect(MIN_ROLE_SAMPLE).toBe(30)
+    expect(MIN_ROLE_SAMPLE).toBe(20)
     expect(MIN_COMBINATION_COUNT).toBe(5)
-    expect(MIN_CONDITIONAL_SAMPLE).toBe(30)
   })
 
   it('counts formal and analyzable jobs separately', () => {
@@ -387,9 +385,9 @@ describe('B1 skill combinations', () => {
     ).toEqual([])
   })
 
-  it('suppresses role samples below 30', () => {
+  it('suppresses role samples below 20', () => {
     const bundle = bundleOf(
-      jobs(29, ['python', 'sql']),
+      jobs(19, ['python', 'sql']),
     )
 
     expect(
@@ -401,9 +399,9 @@ describe('B1 skill combinations', () => {
     ).toEqual([])
   })
 
-  it('accepts exactly 30 analyzable jobs', () => {
+  it('accepts exactly 20 analyzable jobs', () => {
     const bundle = bundleOf(
-      jobs(30, ['python', 'sql']),
+      jobs(20, ['python', 'sql']),
     )
 
     expect(
@@ -412,7 +410,7 @@ describe('B1 skill combinations', () => {
         'data_analyst',
         'technical',
       )[0]!.n,
-    ).toBe(30)
+    ).toBe(20)
   })
 
   it('suppresses counts of four but accepts five', () => {
@@ -440,7 +438,7 @@ describe('B1 skill combinations', () => {
 // B2 — What to Learn Next
 
 describe('B2 conditional skill recommendations', () => {
-  it('calculates conditional rate, overall rate and lift', () => {
+  it('calculates joint and overall rates', () => {
     const rows = getNextSkills(
       mainBundle(),
       'data_analyst',
@@ -454,10 +452,10 @@ describe('B2 conditional skill recommendations', () => {
 
     expect(sql).toBeDefined()
     expect(sql!.n).toBe(25)
-    expect(sql!.d).toBe(35)
+    expect(sql!.d).toBe(50)
 
-    expect(sql!.conditionalRate).toBeCloseTo(
-      25 / 35,
+    expect(sql!.rate).toBeCloseTo(
+      25 / 50,
       10,
     )
 
@@ -466,10 +464,7 @@ describe('B2 conditional skill recommendations', () => {
       10,
     )
 
-    expect(sql!.lift).toBeCloseTo(
-      (25 / 35) / (30 / 50),
-      10,
-    )
+    expect(sql!.basis).toBe('joint')
   })
 
   it('ranks by conditional frequency', () => {
@@ -520,12 +515,12 @@ describe('B2 conditional skill recommendations', () => {
     expect(rows[0]).toMatchObject({
       id: 'git',
       n: 20,
-      d: 30,
+      d: 50,
     })
 
     expect(
-      rows[0]!.conditionalRate,
-    ).toBeCloseTo(20 / 30, 10)
+      rows[0]!.rate,
+    ).toBeCloseTo(20 / 50, 10)
 
     expect(
       rows[0]!.overallRate,
@@ -563,20 +558,20 @@ describe('B2 conditional skill recommendations', () => {
     ).toEqual([])
   })
 
-  it('suppresses conditional samples below 30', () => {
+  it('allows joint counts above five even when selected subset is below twenty', () => {
+    const bundle = bundleOf([...jobs(19, ['python', 'sql']), ...jobs(21)])
+    expect(getNextSkills(bundle, 'data_analyst', 'technical', ['python'])[0]).toMatchObject({id:'sql', n:19, d:40, basis:'joint'})
+  })
+  it('falls back to popular skills when no joint count reaches five', () => {
+    const bundle = bundleOf([...jobs(4, ['python','sql']), ...jobs(16,['git'])])
+    expect(getNextSkills(bundle, 'data_analyst', 'technical', ['python'])[0]).toMatchObject({id:'git', n:16, d:20, basis:'popular'})
+  })
+  it('accepts exactly 20 matching postings for conditional analysis', () => {
     const bundle = bundleOf([
-      ...jobs(29, ['python', 'sql']),
-      ...jobs(21),
+      ...jobs(5, ['python', 'sql']),
+      ...jobs(15, ['python']),
     ])
-
-    expect(
-      getNextSkills(
-        bundle,
-        'data_analyst',
-        'technical',
-        ['python'],
-      ),
-    ).toEqual([])
+    expect(getNextSkills(bundle, 'data_analyst', 'technical', ['python'])[0]).toMatchObject({ id: 'sql', n: 5, d: 20 })
   })
 
   it('suppresses recommendation counts below five', () => {
@@ -738,12 +733,13 @@ describe('B3 career discovery', () => {
     )
 
     expect(data).toMatchObject({
-      status: 'suppressed',
+      status: 'ready',
       fullCount: null,
       fullRate: null,
       anyRate: null,
     })
 
+    expect(data!.skillCounts).toEqual([{id:'python',n:14,rate:14/30},{id:'sql',n:4,rate:4/30}])
     expect(
       data!.distribution.every(
         (row) =>
