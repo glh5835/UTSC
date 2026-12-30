@@ -20,7 +20,7 @@ const fr: PlannerMessages = {
   calendar: 'Calendrier universitaire UTSC',
   degreeExplorer: 'Degree Explorer',
   timetable: 'Timetable Builder',
-  catalog: 'Catalogue des cours',
+  catalog: 'Trouver et ajouter des cours',
   catalogAssist: 'Sélectionnez un cours pour le placer dans une session.',
   dragAssist: 'Faites glisser un cours vers une session ou sélectionnez-le pour choisir une session.',
   search: 'Rechercher un cours',

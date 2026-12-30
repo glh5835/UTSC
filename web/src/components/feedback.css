@@ -11,21 +11,17 @@
   button:active:not([disabled]) .save-star[data-saved=false] { transform: scale(.94); }
 }
 @property --beam-angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
-.digest-frame { position: relative; border-radius: 17px; }
 @media (prefers-reduced-motion: no-preference) {
   .catalog-loading { position: relative; }
-  .digest-frame::after, .catalog-loading::after {
+  .catalog-loading::after {
     content: ''; position: absolute; inset: 0; padding: 2px; border-radius: inherit;
-    pointer-events: none; opacity: 0; transition: opacity .32s ease-out;
+    pointer-events: none;
     background: conic-gradient(from var(--beam-angle), transparent, transparent 100deg,
       #1668ff80 161deg, #18d9ff 178deg, #a9fcff 179deg, transparent 180deg, transparent 280deg,
       #6d3dff80 341deg, #ff66cb 358deg, #ffd8f9 359deg, transparent);
     mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     mask-composite: exclude;
-    animation: beam-orbit 2.37s linear infinite paused;
-  }
-  .digest-frame[aria-busy=true]::after, .catalog-loading::after {
-    opacity: 1; animation-play-state: running; transition: none;
+    animation: beam-orbit 2.37s linear infinite;
   }
 }
 @keyframes beam-orbit { to { --beam-angle: 360deg; } }

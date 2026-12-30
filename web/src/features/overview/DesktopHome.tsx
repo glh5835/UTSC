@@ -13,7 +13,7 @@ import './desktopHome.css'
 
 const words = {
   zh: {
-    explore: '探索你的大学与职业路线', study: '我读', now: '现在', want: '以后想做',
+    study: '我读', now: '现在', want: '以后想做',
     unknownMajor: '专业未确定', unknownYear: '年级未确定', unknownRole: '方向未确定',
     majors: ['计算机科学', '统计', '数学'], years: ['大一', '大二', '大三', '大四', '大五及以上'],
     intro: '点击黄色文字，换成你的情况。',
@@ -50,7 +50,7 @@ const words = {
     calendar: "专业校历",
   },
   en: {
-    explore: 'Explore your university and career path', study: 'I study', now: 'I am in', want: 'I want to become',
+    study: 'I study', now: 'I am in', want: 'I want to become',
     unknownMajor: 'Undecided major', unknownYear: 'Undecided year', unknownRole: 'Undecided career',
     majors: ['Computer science', 'Statistics', 'Mathematics'], years: ['Year 1', 'Year 2', 'Year 3', 'Year 4', 'Year 5 or later'],
     intro: 'Change the gold words to fit your situation.',
@@ -87,7 +87,7 @@ const words = {
     calendar: "Program calendar",
   },
   fr: {
-    explore: 'Explorez votre parcours universitaire et professionnel', study: "J’étudie", now: 'je suis en', want: 'je veux devenir',
+    study: "J’étudie", now: 'je suis en', want: 'je veux devenir',
     unknownMajor: 'Domaine indécis', unknownYear: 'Année indécise', unknownRole: 'Projet indécis',
     majors: ['Informatique', 'Statistique', 'Mathématiques'], years: ['1re année', '2e année', '3e année', '4e année', '5e année ou plus'],
     intro: 'Modifiez les mots dorés selon votre situation.',
@@ -285,7 +285,7 @@ function DesktopContent({marketSource,courseSource,pathwaySource,opportunitySour
     <section className="dh-hero dh-section" aria-labelledby="dh-hero-heading">
       <div className="dh-hero-inner">
         <div className="dh-lead">
-        <p className="dh-kicker">{copy.explore}</p>
+        <p className="dh-kicker dh-tagline">{t('app.tagline')}</p>
         <h1 id="dh-hero-heading">
           <span>{copy.study} <GoldSelect label={copy.chooseMajor} value={major} onChange={v=>update(SELECT_MAJOR,v)} options={[...MAJORS.map((id,i)=>({value:id,label:copy.majors[i]})),{value:'',label:copy.unknownMajor}]}/></span>
           {' '}<span>{copy.now} <GoldSelect label={copy.chooseYear} value={year} onChange={v=>update(SELECT_YEAR,v)} options={[...YEARS.map((id,i)=>({value:id,label:copy.years[i]})),{value:'',label:copy.unknownYear}]}/></span>

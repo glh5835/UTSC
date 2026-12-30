@@ -5,28 +5,37 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
 import { DataVersionProvider } from '../src/data/DataVersionContext'
 import { LanguageProvider } from '../src/i18n/LanguageContext'
+import en from '../src/i18n/en'
 import { DesktopHome } from '../src/features/overview/DesktopHome'
 
 vi.mock('../src/features/market/useMarketBundle',()=>({
   useMarketBundle:()=>({phase:{phase:'error'},stale:null,reload:()=>{}}),
 }))
 const file=(path:string)=>readFileSync(new URL('../src/'+path,import.meta.url),'utf8')
-function render(path='/') {
+function render(path='/',market: Parameters<typeof DesktopHome>[0]['market']={phase:'error',bundle:null}) {
   return renderToStaticMarkup(createElement(MemoryRouter,{initialEntries:[path]},
     createElement(DataVersionProvider,{children:createElement(LanguageProvider,{
-      children:createElement(DesktopHome,{market:{phase:'error',bundle:null},demo:true}),
+      children:createElement(DesktopHome,{market,demo:true}),
     })})))
 }
 describe('desktop homepage boundary and real-source display',()=>{
   it('mounts the established phone homepage only on the existing compact breakpoint; legacy redirects precede it',()=>{
     const overview=file('features/overview/Overview.tsx')
     expect(overview).toContain('const compact = useCompact()')
-    expect(overview).toContain('compact ? <PocketHome examples={examples} /> : <Suspense')
-    expect(overview).toContain('{compact && <MarketEntry />}')
+    expect(overview).toContain('compact ? <><PocketHome examples={examples} /><MarketEntry /></> : <DesktopOverview')
+    expect(overview).not.toMatch(/<DigestEntry|<Week\b|digest-frame/)
     expect(overview.indexOf("params.has('job')")).toBeLessThan(overview.indexOf('<DesktopHome'))
-    for(const preserved of ['<DigestEntry','<DatasetStatePanels','<Weekly/>','public.home.scopeTitle','public.home.accounts']) {
+    for(const preserved of ['<DatasetStatePanels','<Weekly/>','public.home.scopeTitle','public.home.accounts']) {
       expect(overview).toContain(preserved)
     }
+  })
+  it('keeps partial and stale notices next to desktop results after the summary cards are removed',()=>{
+    const bundle=JSON.parse(readFileSync(new URL('../public/demo/a2-market-demo.json', import.meta.url),'utf8'))
+    bundle.manifest.run_status='partial'
+    const html=render('/',{phase:'ok',bundle,stale:true})
+    expect(html).toContain(en['market.partialBanner'])
+    expect(html).toContain(en['overview.older'])
+    expect(html).not.toMatch(/class="ov-week"|href="\/digest|href="\/courses"/)
   })
   it('preserves desktop official source when sample requests fail and exposes all actionable links',()=>{
     const html=render()
