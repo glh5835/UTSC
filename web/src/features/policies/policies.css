@@ -1,0 +1,17 @@
+.policy-page {
+  max-width: 44rem;
+}
+.policy-page section {
+  margin-top: 1.75rem;
+}
+.policy-page li + li {
+  margin-top: 0.35rem;
+}
+.policy-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+.policy-links a {
+  padding: 6px 0;
+}

@@ -11,6 +11,7 @@ import { PublicLayout as Layout } from './components/PublicLayout'
 import { useLanguage } from './i18n/LanguageContext'
 import { PublicHomePage } from './public/PublicHomePage'
 import { NotFoundPage } from './pages/NotFound'
+import { PolicyPage } from './features/policies/PolicyPage'
 
 const PublicPlanner = lazy(() => import('./pages/PlannerWorkspace').then(m => ({ default: m.PublicPlanner })))
 const CourseGuide = lazy(() => import('./features/planner/CourseGuide').then(m => ({ default: m.CourseGuide })))
@@ -50,6 +51,9 @@ export default function App() {
           <Route path="/market" element={<MarketPage />} />
           <Route path="/compare" element={<ComparePage />} />
           <Route path="/opportunities" element={<OpportunitiesPage />} />
+          <Route path="/privacy" element={<PolicyPage id="privacy" />} />
+          <Route path="/terms" element={<PolicyPage id="terms" />} />
+          <Route path="/contact" element={<PolicyPage id="contact" />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>
