@@ -9,13 +9,13 @@
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
     gap: 1.25rem;
   }
-  .wide-page-title ~ .catalog-list > .catalog-card { display: flex; flex-direction: column; padding: 1.25rem; }
+  /* An opened session list must not stretch the cards beside it. */
+  .wide-page-title ~ .catalog-list:has(> .opportunity-card > details[open]) { align-items: start; }
+  .wide-page-title ~ .catalog-list > .catalog-card { display: flex; flex-direction: column; padding: 1.25rem 1.25rem .75rem; }
   .wide-page-title ~ .catalog-list > .catalog-card > * { flex: none; }
   .wide-page-title ~ .catalog-list > .catalog-card > h2 { font-size: 1.2rem; line-height: 1.35; }
-  .wide-page-title ~ .catalog-list > .catalog-card > button.read-more { margin-top: auto; }
-  .wide-page-title ~ .catalog-list > .opportunity-card > p { margin-block: .3rem; }
-  .wide-page-title ~ .catalog-list > .opportunity-card > .op-actions { flex-flow: row wrap; align-items: center; gap: .25rem 1rem; }
-  .wide-page-title ~ .catalog-list > .catalog-card > :last-child { margin-bottom: 0; }
+  .wide-page-title ~ .catalog-list > .catalog-card > :is(.op-actions, .resource-card-actions, .opportunity-session-disclosure) { margin-top: auto; }
+  .wide-page-title ~ .catalog-list > .catalog-card > :is(.opportunity-facts, .opportunity-next-session, .chip-list):has(+ :is(.op-actions, .resource-card-actions, .opportunity-session-disclosure)) { margin-bottom: .75rem; }
 
   .market-report .ot-program { flex-flow: row wrap; align-items: center; gap: 12px 16px; margin: 12px 0 16px; }
   .market-report .ot-program > * { margin: 0; }
@@ -24,10 +24,6 @@
 
 /* Side by side only when both halves stay readable, also in French. */
 @media screen and (min-width: 1240px) {
-  /* The two short filter groups share one row. */
-  .wide-page-title ~ .opportunity-filters { grid-template-columns: auto minmax(0, 1fr); column-gap: 2.5rem; }
-  .wide-page-title ~ .opportunity-filters > :not(.opportunity-filter-options) { grid-column: 1 / -1; }
-
   /* Official trends: the readings sit beside the chart instead of far below it. */
   .market-report .ot-chart-frame:has(> .ot-details) {
     display: grid; grid-template-columns: minmax(0, 2fr) minmax(330px, 1fr); column-gap: 24px;
