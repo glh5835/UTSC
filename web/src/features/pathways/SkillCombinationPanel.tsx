@@ -34,7 +34,6 @@ export function SkillCombinationPanel({
   const [size, setSize] = useState<CombinationSize>(2)
   const [requiredSkills, setRequiredSkills] = useState<string[]>([])
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
-  const [view, setView] = useState<'rank' | 'network'>('rank')
   const [search, setSearch] = useState('')
 
   const text = (en: string, zh: string, fr: string) =>
@@ -302,20 +301,6 @@ export function SkillCombinationPanel({
         </div>
       ) : (
         <div className="sx-ranking">
-          <div className="sx-segmented" role="group" aria-label={text('Visualization', '可视化', 'Visualisation')}>
-            <button type="button" aria-pressed={view === 'rank'} onClick={() => setView('rank')}>{text('Ranking view', '排名视图', 'Classement')}</button>
-            <button type="button" aria-pressed={view === 'network'} onClick={() => setView('network')}>{text('Network view', '网络视图', 'Réseau')}</button>
-          </div>
-          {view === 'network' && <div className="sx-network" aria-label={text('Combination network', '组合网络', 'Réseau de combinaisons')}>
-            {rows.map(row => {
-              const key = JSON.stringify([roleId, category, size, row.ids])
-              return <button type="button" className="sx-network-edge" key={key} aria-pressed={expandedKey === key} onClick={() => setExpandedKey(expandedKey === key ? null : key)}>
-                <span className="sx-network-nodes">{row.ids.map((id, i) => <span key={id}>{i > 0 && <span aria-hidden="true" className="sx-network-link">—</span>}<span className="sx-network-node">{label(id)}</span></span>)}</span>
-                <strong>{percent(row.rate)}</strong><small>{row.n} / {row.d}</small>
-              </button>
-            })}
-          </div>}
-
           <div className="sx-ranking-heading">
             <h3>
               {text(

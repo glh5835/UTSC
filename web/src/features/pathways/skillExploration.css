@@ -1,5 +1,5 @@
 /* =========================================================
-   UTSC Navigator — Skill Exploration
+   Career Prereq — Skill Exploration
    B1 Skill Combinations
    B2 What to Learn Next
    B3 Career Discovery
@@ -1924,12 +1924,6 @@
 .sx-exploration .sx-segmented button[aria-pressed=true], .sx-exploration .sx-segmented-control button[aria-pressed=true] { background:#2058bd; color:white; }
 .sx-exploration .sx-entry-card[aria-pressed=true] { background:linear-gradient(125deg,#2058bd,#5279d6); color:white; }
 .sx-exploration .sx-entry-card[aria-pressed=true] strong { color:white; }
-.sx-exploration .sx-network { display:grid; gap:8px; padding:12px; background:#f2f6ff; border-radius:12px; }
-.sx-exploration .sx-network-edge { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:10px; border:1px solid #dce5f3; border-radius:10px; background:white; text-align:left; }
-.sx-exploration .sx-network-edge[aria-pressed=true] { border-color:#2058bd; }
-.sx-exploration .sx-network-nodes { flex:1; display:flex; flex-wrap:wrap; align-items:center; }
-.sx-exploration .sx-network-node { display:inline-block; border-radius:20px; background:#edf3ff; color:#2058bd; padding:5px 9px; }
-.sx-exploration .sx-network-link { color:#8271df; padding:0 3px; }
 .sx-manual-targets > summary { cursor:pointer; font-weight:650; }
 @media(max-width:640px) {
  .sx-exploration .sx-controls, .sx-exploration .sx-panel-header { grid-template-columns:minmax(0,1fr); }
@@ -1982,4 +1976,17 @@
 .sx-pathway-support .sx-support-note {
   border: 1px dashed #dce4f1; border-radius: 12px;
   background: #f4f6fb; color: #526078; padding: 16px; line-height: 1.55;
+}
+
+/* The build maps plain colours to the night palette; these are variables and gradients. */
+@media screen {
+  :root[data-theme=night] .sx-exploration { --sx-surface: var(--night-panel); --sx-border: var(--night-line); }
+  :root[data-theme=night] .sx-entry-career { --sx-entry-tint: var(--night-blue-bg); }
+  :root[data-theme=night] .sx-entry-skills { --sx-entry-tint: var(--night-green-bg); }
+  :root[data-theme=night] .sx-exploration :is(.sx-hero, .sx-journey-summary) {
+    background: radial-gradient(ellipse at 100% 0%, var(--night-purple-bg), transparent 65%), var(--night-panel);
+  }
+  :root[data-theme=night] .sx-exploration .sx-journey-chip { background: var(--night-layer); }
+  :root[data-theme=night] .sx-exploration .sx-status-dot { background: var(--night-blue); }
+  :root[data-theme=night] .sx-exploration .sx-entry-card:not([aria-pressed=true]) { background: var(--night-layer); }
 }

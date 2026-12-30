@@ -20,9 +20,9 @@ interface NextSkillPanelProps {
   selectedSkills: string[]
   onSelectedSkillsChange: (ids: string[]) => void
   onExploreResources: (skillId: string) => void
-  onAddToPlan: (skillId: string) => void
+  onToggleTarget: (skillId: string) => void
   confirmedSkillIds?: string[]
-  plannedSkillIds?: string[]
+  targetSkillIds?: string[]
   filter?: MarketFilter
   lang?: string
 }
@@ -34,9 +34,9 @@ export function NextSkillPanel({
   selectedSkills,
   onSelectedSkillsChange,
   onExploreResources,
-  onAddToPlan,
+  onToggleTarget,
   confirmedSkillIds = [],
-  plannedSkillIds = [],
+  targetSkillIds = [],
   filter = EMPTY_FILTER,
   lang = 'en',
 }: NextSkillPanelProps) {
@@ -322,7 +322,7 @@ export function NextSkillPanel({
         </div>
       ) : (
         <div className="sx-learning-journey">
-          {recommendations[0]?.basis === 'popular' && <p className="sx-helper" role="status">{text('No combination reaches five postings. Showing popular skills instead.', '组合不足五次，改为展示职业热门技能。', 'Aucune combinaison ne atteint cinq offres. Compétences fréquentes affichées.')}</p>}
+          {recommendations[0]?.basis === 'popular' && <p className="sx-helper" role="status">{text('No combination reaches five postings. Showing popular skills instead.', '组合不足五次，改为展示职业热门技能。', 'Aucune combinaison n’atteint cinq offres. Compétences fréquentes affichées.')}</p>}
           <div className="sx-journey-summary">
             <span className="sx-eyebrow">
               {text(
@@ -370,7 +370,7 @@ export function NextSkillPanel({
           <div className="sx-next-card-list">
             {recommendations.map((row, index) => {
               const expanded = expandedId === row.id
-              const planned = plannedSkillIds.includes(row.id)
+              const isTarget = targetSkillIds.includes(row.id)
               const confirmed = confirmedSkillIds.includes(row.id)
 
               return (
@@ -481,7 +481,7 @@ export function NextSkillPanel({
                         `${row.n} of ${row.d} analyzable postings mention ${[...activeSelected, row.id].map(label).join(', ')} together.`,
                         `${row.d} 个可分析岗位中，${row.n} 个同时提及 ${[...activeSelected, row.id].map(label).join('、')}。`,
                         `${row.n} offres sur ${row.d} mentionnent ensemble ${[...activeSelected, row.id].map(label).join(', ')}.`,
-                      ) : text('No additional combination reaches five postings. This is an overall popular skill, not a co-occurrence recommendation.', '没有其他组合达到五次，以下为职业热门技能，而非共同出现推荐。', 'Aucune combinaison supplémentaire ne atteint cinq offres. Cette compétence est fréquente dans le métier.')}</p>
+                      ) : text('No additional combination reaches five postings. This is an overall popular skill, not a co-occurrence recommendation.', '没有其他组合达到五次，以下为职业热门技能，而非共同出现推荐。', 'Aucune combinaison supplémentaire n’atteint cinq offres. Cette compétence est fréquente dans le métier.')}</p>
                     </div>
                   )}
 
@@ -502,21 +502,21 @@ export function NextSkillPanel({
                     <button
                       type="button"
                       className={`sx-secondary-button ${
-                        planned ? 'is-saved' : ''
+                        isTarget ? 'is-saved' : ''
                       }`}
-                      disabled={planned}
-                      onClick={() => onAddToPlan(row.id)}
+                      aria-pressed={isTarget}
+                      onClick={() => onToggleTarget(row.id)}
                     >
-                      {planned
+                      {isTarget
                         ? text(
-                            '✓ Added to plan',
-                            '✓ 已加入计划',
-                            '✓ Ajoutée au plan',
+                            '✓ Learning target',
+                            '✓ 已选为学习目标',
+                            '✓ Objectif choisi',
                           )
                         : text(
-                            '+ Add to my plan',
-                            '+ 加入学习计划',
-                            '+ Ajouter à mon plan',
+                            '+ Set as learning target',
+                            '+ 选为学习目标',
+                            '+ Choisir comme objectif',
                           )}
                     </button>
                   </div>

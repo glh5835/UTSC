@@ -23,10 +23,10 @@ interface SkillExplorationProps {
   roleId: CanonicalRoleId | null
   onRoleChange: (roleId: CanonicalRoleId) => void
   onExploreResources: (skillId: string) => void
-  onAddToPlan: (skillId: string) => void
+  onToggleTarget: (skillId: string) => void
   roleName: (id: CanonicalRoleId) => string
   confirmedSkillIds?: string[]
-  plannedSkillIds?: string[]
+  targetSkillIds?: string[]
   filter?: MarketFilter
   lang?: string
 }
@@ -38,10 +38,10 @@ export function SkillExploration({
   roleId,
   onRoleChange,
   onExploreResources,
-  onAddToPlan,
+  onToggleTarget,
   roleName,
   confirmedSkillIds = EMPTY_SKILLS,
-  plannedSkillIds = EMPTY_SKILLS,
+  targetSkillIds = EMPTY_SKILLS,
   filter = EMPTY_FILTER,
   lang = 'en',
 }: SkillExplorationProps) {
@@ -530,11 +530,11 @@ export function SkillExploration({
                   onExploreResources={
                     onExploreResources
                   }
-                  onAddToPlan={onAddToPlan}
+                  onToggleTarget={onToggleTarget}
                   confirmedSkillIds={
                     confirmedSkillIds
                   }
-                  plannedSkillIds={plannedSkillIds}
+                  targetSkillIds={targetSkillIds}
                   filter={filter}
                   lang={lang}
                 />

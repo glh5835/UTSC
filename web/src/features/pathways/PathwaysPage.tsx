@@ -314,19 +314,6 @@ function exploreSkillResources(skillId: string) {
   })
 }
 
-function addSkillToLearningPlan(skillId: string) {
-  selectLearningTarget(skillId)
-
-  requestAnimationFrame(() => {
-    document
-      .getElementById('a4-paths-heading')
-      ?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start',
-      })
-  })
-}
-
   function toggleResourceCheck(resourceId: string) {
     setCheckedResources((current) =>
       current.includes(resourceId)
@@ -375,12 +362,12 @@ function addSkillToLearningPlan(skillId: string) {
       setRoleId(id)
     }}
     onExploreResources={exploreSkillResources}
-    onAddToPlan={addSkillToLearningPlan}
+    onToggleTarget={toggleTarget}
     roleName={(id) =>
       labelFor(ROLE_LABELS, id, lang)
     }
     confirmedSkillIds={[...confirmedBySkill.keys()]}
-    plannedSkillIds={targets}
+    targetSkillIds={targets}
     filter={{ ...EMPTY_FILTER, ...explorationFilter }}
     lang={lang}
   />
