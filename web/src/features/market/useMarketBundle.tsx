@@ -21,6 +21,21 @@ export interface DatasetResult {
   reload: () => void
 }
 
+// A restored session can mount the login notice and the home dashboard together.
+// Share their in-flight work only. A later retry must always fetch again.
+type ValidatedLoad = ReturnType<typeof loadAndValidateBundle>
+type Validator = Parameters<typeof loadAndValidateBundle>[1]
+const activeLoads = new WeakMap<Validator, Map<string, ValidatedLoad>>()
+export function loadSharedBundle(url: string, validate: Validator) {
+  const active = activeLoads.get(validate) ?? new Map<string, ValidatedLoad>()
+  const existing = active.get(url)
+  if (existing) return existing
+  const loading = loadAndValidateBundle(url, validate).finally(() => active.delete(url))
+  active.set(url, loading)
+  activeLoads.set(validate, active)
+  return loading
+}
+
 /** Loads and validates one bundle URL; shared by the market pages with the
  * same whole-bundle rejection semantics as the sample viewer. */
 export function useMarketBundle(url?: string): DatasetResult {
@@ -41,7 +56,8 @@ export function useMarketBundle(url?: string): DatasetResult {
     async function run() {
       try {
         const validate = await validator()
-        const result = await loadAndValidateBundle(targetUrl, validate)
+        if (cancelled || request !== requestRef.current) return
+        const result = await loadSharedBundle(targetUrl, validate)
         if (cancelled || request !== requestRef.current) return
         if (result.status === 'ok') {
           if (config.mode === 'published' && config.datasetVersion && result.bundle.manifest.dataset_version !== config.datasetVersion) {

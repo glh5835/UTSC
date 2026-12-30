@@ -43,8 +43,15 @@ const { REVIEW_AFTER_DAYS } = await loadOpportunityCriteria()
 // Only reviewed query sets belong here. The next version must list its exact
 // role/level pairs independently of the website's wider role catalogue.
 const approvedQueryMatrices = new Map([
-  ['jsearch-role-career-matrix-v1', LEGACY_ROLE_IDS.flatMap(role => FORMAL_CAREER_LEVELS.map(level => `${role}/${level}`))],
-])
+  ['jsearch-role-career-matrix-v1', LEGACY_ROLE_IDS],
+  // Three roles that found too few student postings are no longer searched.
+  ['jsearch-role-career-matrix-v2', ['data_analyst', 'business_analyst', 'data_scientist', 'data_engineer',
+    'financial_risk_analyst', 'software_developer', 'web_developer', 'actuarial_analyst', 'statistical_analyst',
+    'cybersecurity_analyst', 'it_support']],
+].map(([version, roles]) => [version, roles.flatMap(role => FORMAL_CAREER_LEVELS.map(level => `${role}/${level}`))]))
+// The pinned contract differs from this one only by six added roles, so releases approved
+// under it stay valid. They may contain nothing that it did not define.
+const EARLIER_CONTRACT = 'bcfec50bcd0b1852560996e13cd4fb15c4effa6f'
 const isComplete = status => ['verified_publishable', 'checked_no_valid_results'].includes(status)
 
 function isPublicSource(value) {
@@ -138,9 +145,14 @@ export async function verifyProductionPackage(directory, pin) {
     throw new Error('A protected release pin with the exact version, digests and approval reference is required')
   }
   const contract = readProductionContract()
-  if (pin.contractCommit !== contract.contractCommit) throw new Error('Approval points to a different upstream contract commit')
+  const earlier = pin.contractCommit === EARLIER_CONTRACT
+  if (!earlier && pin.contractCommit !== contract.contractCommit) throw new Error('Approval points to a different upstream contract commit')
   const result = await verifyD7Package(directory, pin.inventorySha256, contract)
   const { bundle, bundleSha256, synthetic, files, opportunityReviews } = result
+  if (earlier && (bundle.manifest.query_config_version !== 'jsearch-role-career-matrix-v1' ||
+      bundle.market_jobs.some(job => job.role_id !== null && !LEGACY_ROLE_IDS.includes(job.role_id)))) {
+    throw new Error('The approved contract does not include the roles or searches of this package')
+  }
   const evidence = json(files.get('release_evidence.json'))
   const attestation = json(files.get('release_attestation.json'))
   validateEvidenceSchema(contract.schemas, evidence, attestation)

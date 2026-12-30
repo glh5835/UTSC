@@ -51,6 +51,9 @@ export function PagePosition() {
     const interrupt = ['pointerdown', 'wheel', 'keydown', 'touchstart']
     for (const name of interrupt) window.addEventListener(name, interruptRestore, { passive: true })
     function save() {
+      // The browser updates history before a router transition commits. A
+      // reflow or focus jump during that gap belongs to the incoming entry.
+      if ((history.state?.key ?? 'default') !== entry) return
       if (!document.querySelector('dialog[open]')) positions.set(key, window.scrollY)
     }
     window.addEventListener('scroll', save, { passive: true })

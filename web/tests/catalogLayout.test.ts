@@ -6,8 +6,8 @@ import { useCompact } from '../src/components/Pocket'
 import type { UtscBundle } from '../src/data/types'
 import { FilterPanel } from '../src/features/market/FilterPanel'
 import { EMPTY_FILTER, type MarketFilter } from '../src/features/market/criteria'
-import { SkillCombinations } from '../src/features/market/TrendsPage'
-import { OpportunityFilters } from '../src/features/opportunities/OpportunityFilters'
+import { SkillCombinations } from '../src/features/market/SkillCombinations'
+import { OpportunityFilters, opportunityCategoryOptions } from '../src/features/opportunities/OpportunityFilters'
 import { EMPTY_OPPORTUNITY_FILTER } from '../src/features/opportunities/criteria'
 import { PathwayRole, PathwaySkills } from '../src/features/pathways/PathwayChoices'
 import { roleSkillOverview } from '../src/lib/recommend'
@@ -20,15 +20,16 @@ const bundle: UtscBundle = JSON.parse(readFileSync(new URL('../public/demo/a5-op
 it('keeps the mobile search and applied opportunity summary outside the closed sheet', () => {
   vi.mocked(useCompact).mockReturnValue(true)
   const update = vi.fn(), count = vi.fn(), facetsFor = vi.fn()
+  const filter = { ...EMPTY_OPPORTUNITY_FILTER, q: 'AI', time: '30' as const, formats: ['online'], types: ['talk'] }
+  const categories = opportunityCategoryOptions(filter, { allTypes: 1, types: { talk: 1 }, formats: {}, topics: {} }, 'zh', update)
   const html = renderToStaticMarkup(createElement(OpportunityFilters, {
-    filter: { ...EMPTY_OPPORTUNITY_FILTER, q: 'AI', time: '30', formats: ['online'], types: ['talk'] },
-    update, count, facetsFor, isPackaged: false,
+    filter, categories, update, count, facetsFor, isPackaged: false,
   }))
   expect(html).toContain('value="AI"')
   expect(html).toContain('aria-haspopup="dialog"')
   expect(html).toContain('未来 30 天')
-  expect(html).toContain('讲座与工作坊')
-  expect(html).toContain('class="cf-badge">3')
+  expect(html).toContain('aria-label="活动类型 · 讲座与工作坊"')
+  expect(html).toContain('class="cf-badge">2')
   expect(html).not.toMatch(/<fieldset|<details|<dialog/)
   expect(update).not.toHaveBeenCalled()
   expect(count).not.toHaveBeenCalled()

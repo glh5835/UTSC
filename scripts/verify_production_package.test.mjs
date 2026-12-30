@@ -115,7 +115,7 @@ const rejections = [
   }, /Unknown or mismatched production query configuration/],
   ['matrix mismatch', (_, evidence) => { evidence.market.query_config_version = 'other' }, /mismatched production query/],
   ['duplicate query', (_, evidence) => { evidence.market.queries[1] = evidence.market.queries[2] }, /query coverage|schema rejected/],
-  ['new role in a frozen contract', bundle => { bundle.market_jobs[0].role_id = 'software_developer' }, /bundle schema rejected/],
+  ['role outside the contract', bundle => { bundle.market_jobs[0].role_id = 'not_in_catalogue' }, /bundle schema rejected/],
   ['candidate contract', bundle => { bundle.manifest.schema_version = '1.1.0' }, /bundle schema rejected/],
   ['partial run', bundle => { bundle.manifest.run_status = 'partial' }, /complete, real package/],
   ['synthetic mode', (_, evidence) => { evidence.data_mode = 'synthetic' }, /complete, real package/],
@@ -127,20 +127,63 @@ const rejections = [
   ['different attested candidate digest', (_, __, attestation) => { attestation.candidate_sha256 = '0'.repeat(64) }, /does not bind/],
 ]
 
-test('the pinned contract and the legacy 24 searches stay fixed as the website grows', () => {
+const EARLIER_CONTRACT = 'bcfec50bcd0b1852560996e13cd4fb15c4effa6f'
+const useNewRole = bundle => Object.assign(bundle.market_jobs[0], { role_id: 'software_developer', role_subtype: null })
+const RETIRED = ['bi_analyst', 'product_analyst', 'operations_analyst']
+function useElevenRoles(bundle, evidence) {
+  bundle.manifest.query_config_version = evidence.market.query_config_version = 'jsearch-role-career-matrix-v2'
+  const empty = { status: 'checked_no_valid_results', attempts: 1, result_count: 0 }
+  evidence.market.queries = [
+    ...evidence.market.queries.filter(query => !RETIRED.includes(query.role_id)),
+    ...CANONICAL_ROLE_IDS.slice(LEGACY_ROLE_IDS.length).flatMap(role_id =>
+      FORMAL_CAREER_LEVELS.map(career_level => ({ role_id, career_level, ...empty }))),
+  ]
+}
+
+test('releases approved under the earlier contract stay valid', () => withPackage(() => {}, async (directory, pin) => {
+  const { bundle } = await verifyProductionPackage(directory, { ...pin, contractCommit: EARLIER_CONTRACT })
+  assert.equal(bundle.market_jobs.length, 1)
+}))
+
+test('the earlier contract accepts neither the later roles nor the later searches', async () => {
+  for (const mutate of [useNewRole, useElevenRoles]) {
+    await withPackage(mutate, (directory, pin) =>
+      assert.rejects(verifyProductionPackage(directory, { ...pin, contractCommit: EARLIER_CONTRACT }), /does not include the roles or searches/))
+  }
+})
+
+test('the eleven searched roles are accepted, together with published jobs of retired roles', () =>
+  withPackage((bundle, evidence) => {
+    useElevenRoles(bundle, evidence)
+    useNewRole(bundle)
+    addHistoricalJob(bundle, evidence)
+    bundle.market_jobs[1].role_id = 'operations_analyst'
+  }, async (directory, pin) => {
+    const { bundle } = await verifyProductionPackage(directory, pin)
+    assert.deepEqual(bundle.market_jobs.map(job => job.role_id), ['software_developer', 'operations_analyst'])
+  }))
+
+test('the eleven-role searches reject a missing pair and a retired role', async () => {
+  for (const change of [queries => queries.pop(), queries => { queries.at(-1).role_id = 'bi_analyst' }]) {
+    await withPackage((bundle, evidence) => {
+      useElevenRoles(bundle, evidence)
+      change(evidence.market.queries)
+    }, (directory, pin) => assert.rejects(verifyProductionPackage(directory, pin), /query co/))
+  }
+})
+
+test('the pinned contract covers every role and the first 24 searches stay fixed', () => {
   const { schemas } = readProductionContract()
   const common = schemas.get('https://utsc.example/contracts/v1/common.schema.json')
-  assert.deepEqual(LEGACY_ROLE_IDS, common.$defs.roleId.enum)
+  assert.deepEqual([...CANONICAL_ROLE_IDS], common.$defs.roleId.enum)
   assert.equal(LEGACY_ROLE_IDS.length * FORMAL_CAREER_LEVELS.length, 24)
   assert.equal(new Set(CANONICAL_ROLE_IDS).size, 14)
 })
 
-test('a future role enum can be rehearsed in memory without changing approved bytes', async () => {
+test('the pinned schema accepts each role and no other', async () => {
   const { schemas } = readProductionContract()
-  const next = structuredClone(schemas)
-  next.get('https://utsc.example/contracts/v1/common.schema.json').$defs.roleId.enum = [...CANONICAL_ROLE_IDS]
   const { createBundleValidator } = await loadBundleValidation()
-  const validate = createBundleValidator(next)
+  const validate = createBundleValidator(schemas)
   const bundle = fixture('empty_bundle')
   bundle.market_jobs = [{ ...rehearsal('market_jobs')[0], source: 'jsearch', source_url: null, job_key: 'jsearch:qa_fixture' }]
   bundle.manifest.sample_count = 1

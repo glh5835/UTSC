@@ -24,8 +24,8 @@ import { legacyMarketDestination } from './marketViews'
  */
 
 const CATEGORIES = [
-  { id: 'technical', tab: 'overview.tech', heading: 'compare.techHeading' },
-  { id: 'soft', tab: 'overview.soft', heading: 'compare.softHeading' },
+  { id: 'technical', tab: 'compare.techTab', heading: 'compare.techHeading' },
+  { id: 'soft', tab: 'compare.softTab', heading: 'compare.softHeading' },
 ] as const
 
 function ComparisonTable({ title, groups, rows, skills }: {

@@ -1,6 +1,6 @@
 import { CALENDAR_COURSES, CALENDAR_COURSE_RULES, RULES_CALENDAR_YEAR } from './calendarCourses'
 import { COURSE_MAP } from './courseMap'
-import { courseCredits, type PlannerCourse, type PlannerProgram, type PlannerRuleSet, type PlannerState } from './model'
+import { DEGREE_CREDITS, courseCredits, type PlannerCourse, type PlannerProgram, type PlannerRuleSet, type PlannerState } from './model'
 
 export const CALENDAR_LINK = 'https://utsc.calendar.utoronto.ca/'
 export const DEGREE_EXPLORER_LINK = 'https://degreeexplorer.utoronto.ca/'
@@ -51,7 +51,7 @@ export const SAMPLE_PROGRAMS: Record<PlannerProgram, PlannerState['terms']> = {
   },
 }
 
-/** Course conditions come from the calendar; templates and credit targets stay samples. */
+/** Course conditions, degree credits and the 2.5-credit standard load come from the calendar. Templates list only some required courses. */
 export const PLANNER_RULES: PlannerRuleSet = {
   calendarYear: RULES_CALENDAR_YEAR,
   courseRules: CALENDAR_COURSE_RULES,
@@ -60,6 +60,6 @@ export const PLANNER_RULES: PlannerRuleSet = {
     { course: 'MATA02H3', before: ['MATA29H3', 'MATA30H3', 'MATA31H3', 'MATA32H3', 'MATA34H3'] },
     { course: 'MGEB12H3', before: ['STAC67H3'] },
   ],
-  creditTarget: 20,
+  creditTarget: DEGREE_CREDITS,
   termCreditLimits: { fall: 2.5, winter: 2.5, summer: 2.5 },
 }

@@ -1,14 +1,12 @@
 import { MySpace, MySpaceLayout } from './pages/MySpace'
 import { CourseSuiteLayout } from './features/planner/CourseTabs'
 import { DemoStars } from './features/favorites/FavoritesContext'
-import { EmailPreferencesPage } from './features/email/EmailPreferencesPage'
-import { WeeklyPreviewPage } from './features/email/WeeklyPreviewPage'
-import { TrendsPage } from './features/market/TrendsPage'
-import { DigestPage } from './features/market/DigestPage'
+import { WeeklySession } from './features/weekly/WeeklyFeed'
+import { EventUpdatesPage } from './features/weekly/EventUpdatesPage'
 import { ResourcesPage as ResourceCatalog } from './features/pathways/ResourcesPage'
 import { lazy, Suspense } from 'react'
 import { GuestSessionContext, useGuestSessionFactory } from './features/planner/useGuestPlan'
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import { PublicLayout as Layout } from './components/PublicLayout'
 import { useLanguage } from './i18n/LanguageContext'
 import { PublicHomePage } from './public/PublicHomePage'
@@ -28,14 +26,14 @@ export default function App() {
   const { t } = useLanguage()
   const guestSession = useGuestSessionFactory()
   return (
-    <DemoStars><Layout>
+    <DemoStars><WeeklySession><Layout>
       <Suspense fallback={<p role="status">{t('public.loading')}</p>}>
         <Routes>
           <Route path="/" element={<PublicHomePage examples />} />
           <Route path="/jobs" element={<LegacyJobsPage />} />
           <Route element={<MySpaceLayout publicOnly />}>
             <Route path="/me" element={<MySpace publicOnly />} />
-            <Route path="/me/email" element={<EmailPreferencesPage />} />
+            <Route path="/weekly" element={<EventUpdatesPage />} />
             <Route element={<CourseSuiteLayout />}>
               <Route path="/courses" element={<CoursesPage />} />
               <Route path="/pathways" element={<ResourcesPage />} />
@@ -45,9 +43,9 @@ export default function App() {
               <Route path="/course-map" element={<CourseGuide />} />
             </Route>
           </Route>
-          <Route path="/trends" element={<TrendsPage />} />
-          <Route path="/digest" element={<DigestPage />} />
-          <Route path="/weekly" element={<WeeklyPreviewPage />} />
+          <Route path="/trends" element={<Navigate replace to="/market?view=official" />} />
+          <Route path="/digest" element={<Navigate replace to="/market" />} />
+          <Route path="/me/email" element={<Navigate replace to="/weekly" />} />
           <Route path="/resources" element={<ResourceCatalog />} />
           <Route path="/market" element={<MarketPage />} />
           <Route path="/compare" element={<ComparePage />} />
@@ -55,6 +53,6 @@ export default function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>
-    </Layout></DemoStars>
+    </Layout></WeeklySession></DemoStars>
   )
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import type { UtscBundle } from '../src/data/types'
-import { overview, display, monday, sourceLink, summarizeWeek } from '../src/features/overview/model'
+import { overview, display, sourceLink } from '../src/features/overview/model'
 import { computeMarketOverview } from '../src/features/market/stats'
 import { skillPairs } from '../src/features/market/marketHistory'
 import { CANONICAL_ROLE_IDS, formalJobs } from '../src/features/market/criteria'
@@ -20,23 +20,22 @@ describe('Overview projection', () => {
   })
   it('does not count first discoveries as postings', () => {
     const b = fixture(), job = b.market_jobs[0]
-    expect(summarizeWeek(b,[{...job,first_seen_at:'2026-10-27T00:00:00Z'}],'2026-10-27').posted).toBe(0)
-    expect(overview(b,true)!.week).toMatchObject({posted:1,internships:1,from:'2026-10-26'})
-    expect(monday('2027-01-03')).toBe('2026-12-28')
+    b.market_jobs = [{ ...job, posted_date: '2026-06-01', first_seen_at: '2026-10-27T00:00:00Z' }]
+    expect(overview(b, true)!.stats.f).toBe(0)
   })
-  it('marks an uncovered week and shows a dated prior period without inventing a change', () => {
+  it('uses the market window even when the source does not cover the latest week', () => {
     const b = fixture()
     b.manifest.posting_to = '2026-10-19'
-    const w = summarizeWeek(b,b.market_jobs,'2026-10-27')
-    expect(w).toMatchObject({lagging:true,from:'2026-10-12',to:'2026-10-18'})
-    expect(w).not.toHaveProperty('growth')
+    const data = overview(b, true)!
+    expect(data.filter).toMatchObject({ postedFrom: '2026-07-27', postedTo: '2026-10-27' })
+    expect(data).not.toHaveProperty('week')
   })
   it('handles partial, failed and empty packages', () => {
     const b = fixture()
     b.market_jobs = []
     b.manifest.run_status = 'partial'
     const data = overview(b,true)!
-    expect(data.week.covered).toBe(false)
+    expect(data.stats.f).toBe(0)
     expect(data.stats.technical.every(row=>row.rate===null)).toBe(true)
     expect(data.featured).toHaveLength(0)
     b.manifest.run_status = 'failed'
@@ -47,7 +46,7 @@ describe('Overview projection', () => {
     b.market_jobs.push({...job,job_key:'duplicate'})
     const data = overview(b,true)!
     expect(data.listings.filter(j=>j.source_url===job.source_url)).toHaveLength(1)
-    expect(data.listings.every(j=>j.description_status!=='unavailable' && j.role_classification_status==='classified' && j.posted_date! <= data.week.to)).toBe(true)
+    expect(data.listings.every(j=>j.description_status!=='unavailable' && j.role_classification_status==='classified' && j.posted_date! <= data.filter.postedTo!)).toBe(true)
     expect(data.featured.length).toBeGreaterThanOrEqual(3)
     expect(data.find('Analyst (auto-tag pending)')).toHaveLength(0)
   })

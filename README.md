@@ -14,7 +14,7 @@
 正式真实数据、云端账户及实际学生试用仍需相应真实条件与人的确认。
 GitHub 合并与 Sites 发布以各自回执为准；V3 回退基线保留。
 
-# UTSC Career & Opportunity Navigator
+# Career Prereq（原 UTSC Career & Opportunity Navigator）
 
 面向 UTSC 学生的职业与实践导航项目。此仓库独立管理网站开发、项目文档和现有中英文 Demo。
 

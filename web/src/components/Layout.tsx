@@ -46,6 +46,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <FavoriteFeedback /><ErrorBoundary>{children}</ErrorBoundary>
       </main>
       <footer className="site-footer">
+        <p>{t('footer.about')}</p>
         <p>{t(config.mode === 'published' ? 'footer.published' : 'footer.preview')}</p>
         <p>
           <a href={UPSTREAM_DATA_REPO_URL} target="_blank" rel="noreferrer">

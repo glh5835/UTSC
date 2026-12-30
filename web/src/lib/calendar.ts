@@ -30,7 +30,7 @@ export function foldCalendarLine(line: string): string {
 export function createCalendar(item: Opportunity, now = new Date()): string {
   const issue = calendarIssue(item, now)
   if (issue) throw new Error(`Calendar export unavailable: ${issue}`)
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//UTSC Career Navigator//EN', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Career Prereq//EN', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
     `UID:${encodeURIComponent(item.opportunity_id)}@utsc-career-navigator`, `DTSTAMP:${stamp(now)}`,
     `DTSTART:${stamp(new Date(item.start_at!))}`, `DTEND:${stamp(new Date(item.end_at!))}`,
     `SEQUENCE:${item.content_revision}`, `SUMMARY:${escapeText(item.title)}`,

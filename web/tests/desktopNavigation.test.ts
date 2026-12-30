@@ -43,8 +43,10 @@ describe('responsive course chrome and desktop navigation', () => {
     expect(desktopMarketDestination('/market?view=soft', '/market', '?role=data_analyst&dates=all&dataset=demo'))
       .toBe('/market?role=data_analyst&dates=all&dataset=demo&view=soft')
   })
-  it('keeps the legacy compare/trends route in the market group and courses separate from My', () => {
-    expect(['/market', '/compare', '/trends', '/digest'].map(desktopNavigationGroup)).toEqual(Array(4).fill('market'))
+  it('keeps the legacy compare route in the market group and courses separate from My', () => {
+    expect(['/market', '/compare'].map(desktopNavigationGroup)).toEqual(Array(2).fill('market'))
+    expect(desktopNavigationGroup('/digest')).toBeNull()
+    expect(src('components/DesktopNavigation.tsx')).not.toContain("to: '/courses'")
     expect(['/courses', '/planner', '/course-map', '/pathways'].map(desktopNavigationGroup)).toEqual(Array(4).fill('courses'))
     expect(desktopNavigationGroup('/me')).toBe('me')
     expect(desktopNavigationGroup('/resources')).toBeNull()
