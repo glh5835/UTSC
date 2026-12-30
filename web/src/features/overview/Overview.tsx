@@ -1,28 +1,18 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Link, useLocation } from 'react-router-dom'
-import { PocketHome, Icon, useCompact } from '../../components/Pocket'
+import { PocketHome, useCompact } from '../../components/Pocket'
 import { useDataVersion } from '../../data/DataVersionContext'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { usePageTitle } from '../../usePageTitle'
 import { legacyMarketDestination } from '../market/marketViews'
 import { DatasetStatePanels, useMarketBundle } from '../market/useMarketBundle'
+import { Weekly } from '../weekly/HomeWeekly'
 import { MarketEntry } from './Market'
 
 import './overview.css'
 
 // Keep the new desktop illustration/data module out of the phone's initial route chunk.
 const DesktopHome = lazy(() => import('./DesktopHome').then(module => ({ default: module.DesktopHome })))
-
-function Weekly() {
-  const { t } = useLanguage()
-  return <aside className="ov-weekly">
-    <div>
-      <h2>{t('my.weekly')} <span className="event-soon">{t('weekly.soon')}</span></h2>
-      <p id="home-weekly-note">{t('overview.weekly')}</p>
-    </div>
-    <Link to="/weekly" aria-describedby="home-weekly-note">{t('weekly.filter')} <Icon name="next" /></Link>
-  </aside>
-}
 
 export function Overview({ examples = false }: { examples?: boolean }) {
   const { t } = useLanguage()
@@ -45,7 +35,7 @@ export function Overview({ examples = false }: { examples?: boolean }) {
   </div>
 }
 
-// Only the desktop skills panel needs market data. The phone links directly to the market.
+// The weekly list shares an in-flight request when both sections use the same bundle.
 function DesktopOverview({ demo }: { demo: boolean }) {
   const { t } = useLanguage()
   const { phase, reload, stale } = useMarketBundle()

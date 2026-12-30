@@ -2,7 +2,7 @@ import type { DataVersionConfig } from '../../data/sources'
 import type { Opportunity, UtscBundle } from '../../data/types'
 import { sourceLink } from '../../lib/sourceLink'
 import {
-  EMPTY_OPPORTUNITY_FILTER, groupSessions, matchesOpportunityTags, opportunityFacets,
+  EMPTY_OPPORTUNITY_FILTER, groupSessions, localDay, matchesOpportunityTags, opportunityFacets,
   TOPIC_IDS, TYPE_GROUPS, typeGroup,
 } from '../opportunities/criteria'
 import { reviewedEvents } from '../opportunities/reviewedEvents'
@@ -110,4 +110,57 @@ export function eventUpdates(
   const matching = events.filter(item => matchesOpportunityTags(item, selected.types, selected.topics))
   const groups = groupSessions(matching).map(group => group.map(item => toUpdate(item, organizers)))
   return { groups, total, facets: { types, topics } }
+}
+
+const DAY = 86_400_000
+const NOTICE_URGENCY = 7 * DAY
+
+/** A date-only deadline includes the whole day at the source. Rank by the
+ * first instant after that day, not midnight UTC or the viewer's clock.
+ * The accepted data only contains valid dates and IANA zones. */
+function deadlineInstant(item: EventUpdate): number {
+  if (!item.deadline) return NaN
+  if (item.deadline.includes('T')) return Date.parse(item.deadline)
+  const day = item.deadline
+  const utc = Date.parse(day + 'T00:00:00Z')
+  if (!Number.isFinite(utc) || !item.timezone) return NaN
+  let low = utc - DAY, high = utc + 2 * DAY
+  // Future advertised dates have minute-resolution civil offsets, including
+  // 30/45-minute zones. This search accounts for offset changes during the day.
+  while (high - low > 60_000) {
+    const mid = low + Math.floor((high - low) / 120_000) * 60_000
+    if (localDay(new Date(mid), item.timezone) <= day) low = mid
+    else high = mid
+  }
+  return high
+}
+
+function urgency(item: EventUpdate, now: number): number {
+  const left = deadlineInstant(item) - now
+  return left > 0 && left <= NOTICE_URGENCY ? left : Infinity
+}
+
+export function isNoticeDeadlineSoon(item: EventUpdate, now = new Date()): boolean {
+  return Number.isFinite(urgency(item, now.getTime()))
+}
+
+/** Only rank the already filtered, unread notice groups. Other feeds keep
+ * their established start-date ordering. Stable ties retain that ordering.
+ * Surface the actual deadline-bearing session rather than a different session
+ * from its series, without mutating the source groups. */
+export function sortNoticeGroups(groups: readonly (readonly EventUpdate[])[], now = new Date()): EventUpdate[][] {
+  const at = now.getTime()
+  const rank = (item: EventUpdate) => {
+    const start = Date.parse(item.start)
+    // Match reviewedEvents' civil-day ordering; the former head of a series
+    // may already be acknowledged and must not determine its remaining rank.
+    const day = item.start.includes('T') ? localDay(new Date(start), 'America/Toronto') : item.start
+    return { item, urgency: urgency(item, at), day, start }
+  }
+  const compare = (a: ReturnType<typeof rank>, b: ReturnType<typeof rank>) =>
+    (a.urgency < b.urgency ? -1 : a.urgency > b.urgency ? 1 : 0) ||
+    a.day.localeCompare(b.day) || a.start - b.start
+  return groups.filter(group => group.length).map(group => group.map(rank).sort(compare))
+    .sort((a, b) => compare(a[0], b[0]))
+    .map(group => group.map(({ item }) => item))
 }

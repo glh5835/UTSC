@@ -162,8 +162,13 @@ describe('revised market navigation', () => {
       expect(html).toContain('market-sections')
       expect(html).not.toContain('class="panel mc-pairs"')
       expect(html).not.toContain('class="panel market-months"')
-      expect(html).toContain('class="market-official"')
+      // Official figures have their own tab, so nothing beside the sample looks official.
+      expect(html).not.toContain('class="market-official"')
+      expect(html).toContain('class="market-source"')
     }
+    const official = renderPage('/market?view=official')
+    expect(official).toContain('class="market-official"')
+    expect(official).not.toContain('class="market-source"')
     const overview = computeMarketOverview(bundle, EMPTY_FILTER)
     for (const row of overview.roleDistribution.filter(row => row.count))
       expect(report('roles')).toContain(row.d + '/' + row.count)
@@ -244,17 +249,17 @@ describe('revised market navigation', () => {
     expect(css).toContain('.market-sections a[aria-current]')
   })
 
-  it('removes redundant global history links but retains the original deep-link page and header', () => {
+  it('removes redundant global history links and sends the retired page to official trends', () => {
     for (const file of ['components/Layout.tsx','components/PublicLayout.tsx','features/overview/Market.tsx']) {
       const text = readFileSync(new URL('../src/' + file, import.meta.url), 'utf8')
       expect(text).not.toMatch(/to[=:]\s*['\"]\/trends['\"]/)
     }
     const pocket = readFileSync(new URL('../src/components/Pocket.tsx', import.meta.url), 'utf8')
     expect(pocket.match(/const quick = [^\n]+/)?.[0]).not.toContain('trends')
-    expect(pocket).toContain("trends ? t('nav.trends')")
+    expect(pocket).not.toContain('/trends')
     for (const file of ['App.tsx','PublicApp.tsx']) {
       const text = readFileSync(new URL('../src/' + file, import.meta.url), 'utf8')
-      expect(text).toContain('<Route path="/trends" element={<TrendsPage />} />')
+      expect(text).toContain('<Route path="/trends" element={<Navigate replace to="/market?view=official" />} />')
       expect(text).toContain('<Route path="/jobs" element={<LegacyJobsPage />} />')
       expect(text).toContain('<Route path="/compare" element={<ComparePage />} />')
     }

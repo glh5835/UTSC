@@ -2,7 +2,7 @@ import { labelFor } from '../../data/labels'
 import { useLanguage } from '../../i18n/LanguageContext'
 import type { Lang } from '../../i18n/lang'
 import { eventCopy } from './eventCopy'
-import { TOPIC_LABELS, TYPE_LABELS, type EventUpdate } from './eventUpdates'
+import { isNoticeDeadlineSoon, TOPIC_LABELS, TYPE_LABELS, type EventUpdate } from './eventUpdates'
 
 const locale = { en: 'en-CA', zh: 'zh-CN', fr: 'fr-CA' }
 
@@ -18,7 +18,7 @@ function eventTime(value: string, zone: string | null, lang: Lang, end?: string 
   return time.format(start) + ' – ' + eventTime(end, zone, lang)
 }
 
-function EventSession({ item, compact }: { item: EventUpdate; compact: boolean }) {
+function EventSession({ item, compact, notice }: { item: EventUpdate; compact: boolean; notice: boolean }) {
   const { lang } = useLanguage()
   const copy = eventCopy[lang]
   const timeZone = item.start.includes('T') ? item.timezone ?? 'UTC' : 'UTC'
@@ -35,30 +35,30 @@ function EventSession({ item, compact }: { item: EventUpdate; compact: boolean }
       <p><span>{eventTime(item.start, item.timezone, lang, item.end)}</span>
         {!compact && item.location && ' · ' + item.location}</p>
       {!compact && item.organizer && <p>{item.organizer}</p>}
-      {!compact && item.eligibility && <p>{copy.eligibility} · {item.eligibility}</p>}
-      {item.deadline && <p className="event-deadline">{copy.deadline} · <time dateTime={item.deadline}>
+      {item.eligibility && <p className="event-eligibility">{copy.eligibility} · {item.eligibility}</p>}
+      {item.deadline && <p className="event-deadline">{notice && isNoticeDeadlineSoon(item) && <strong>{copy.soon} · </strong>}{copy.deadline} · <time dateTime={item.deadline}>
         {eventTime(item.deadline, item.timezone, lang)}</time></p>}
       {!compact && tags.length > 0 && <div className="event-tags">
         {tags.map(tag => <span key={tag}>{tag}</span>)}
       </div>}
-      {(!compact || item.registrationUrl) && <div className="event-links">
+      <div className="event-links">
         <a href={link} target="_blank" rel="noreferrer">{item.registrationUrl ? copy.register : copy.source}
           <span aria-hidden="true"> ↗</span></a>
-        {!compact && item.registrationUrl && link !== item.sourceUrl &&
+        {item.registrationUrl && link !== item.sourceUrl &&
           <a href={item.sourceUrl} target="_blank" rel="noreferrer">{copy.source}<span aria-hidden="true"> ↗</span></a>}
-      </div>}
+      </div>
     </div>
   </div>
 }
 
-export function EventRow({ sessions, compact = false }: { sessions: EventUpdate[]; compact?: boolean }) {
+export function EventRow({ sessions, compact = false, notice = false }: { sessions: EventUpdate[]; compact?: boolean; notice?: boolean }) {
   const { lang } = useLanguage()
   const [first, ...rest] = sessions
   return <article className="event-row">
-    <EventSession item={first} compact={compact} />
+    <EventSession item={first} compact={compact} notice={notice} />
     {rest.length > 0 && <details className="event-sessions">
       <summary>{eventCopy[lang].sessions(rest.length)}</summary>
-      {rest.map(item => <EventSession key={item.id} item={item} compact={compact} />)}
+      {rest.map(item => <EventSession key={item.id} item={item} compact={compact} notice={notice} />)}
     </details>}
   </article>
 }
