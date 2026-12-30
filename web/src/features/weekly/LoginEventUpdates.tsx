@@ -5,6 +5,7 @@ import { useDataVersion } from '../../data/DataVersionContext'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { useMarketBundle } from '../market/useMarketBundle'
 import { eventCopy } from './eventCopy'
+import { editionNoticeGroups } from './eventEdition'
 import { eventSyncCopy } from './eventSyncCopy'
 import { eventUpdates, sortNoticeGroups, type EventUpdate } from './eventUpdates'
 import { EventRow } from './EventRow'
@@ -28,8 +29,8 @@ export function LoginEventUpdates({ userId, skip = false }: { userId: string; sk
 
 function ArmedNotice({ userId, finish }: { userId: string; finish: () => void }) {
   const { state, userId: owner } = useWeeklyAccount()
-  const { remote, phase, legacy } = state
-  const suppressed = phase === 'unavailable' || !!legacy || !!(remote && !remote.notify)
+  const { remote, phase, legacy, temporary } = state
+  const suppressed = phase === 'unavailable' || !!legacy || !!temporary || !!(remote && !remote.notify)
   useEffect(() => { if (suppressed) finish() }, [suppressed, finish])
   if (owner !== userId || suppressed || !remote) return null
   return <PendingNotice finish={finish} />
@@ -54,8 +55,7 @@ function PendingNotice({ finish }: { finish: () => void }) {
     if (state.saving) return
     const now = new Date()
     const { groups } = eventUpdates(phase.bundle, state.remote.filter, now, config.opportunityReviews)
-    const seen = new Set(state.remote.seen)
-    const remaining = groups.map(g => g.filter(e => !seen.has(e.revisionKey))).filter(g => g.length)
+    const remaining = editionNoticeGroups(groups, now, state.remote.seen)
     if (!remaining.length) return finish()
     setUpdates(sortNoticeGroups(remaining, now))
   }, [phase, stale, state.remote, state.failed, state.saving, config.opportunityReviews, finish])

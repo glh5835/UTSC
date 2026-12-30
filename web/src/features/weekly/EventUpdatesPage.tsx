@@ -23,7 +23,7 @@ export function EventUpdatesPage({ guestTags = null, onSignIn }: {
   const feed = useWeeklyFeed()
   const { userId, filter, groups, total, facets, selected, revision, ready, loading, reload } = feed
   const { change } = feed
-  const canSave = !userId || (feed.state.phase === 'ready' && !feed.state.legacy)
+  const canSave = !userId || (feed.state.phase === 'ready' && !feed.state.legacy && !feed.state.temporary)
   const { notify } = feed.value
   const [suggestion, setSuggestion] = useState(userId ? guestTags : null)
   const results = useResultMotion<HTMLDivElement>(ready ? revision : null)
@@ -36,6 +36,7 @@ export function EventUpdatesPage({ guestTags = null, onSignIn }: {
     <header className="event-header">
       <h1>{t('my.weekly')} <WeeklySchedule /></h1>
       <p>{copy.intro}</p>
+      <p>{copy.editionHelp} {feed.unknownCount > 0 && copy.editionUnknown} <Link to="/opportunities">{copy.all}</Link></p>
     </header>
     {suggestion && canSave && <div className="event-suggestion">
       <p><strong>{copy.visitorChoices}</strong> · {tagNames(suggestion, lang).join(' · ')}</p>

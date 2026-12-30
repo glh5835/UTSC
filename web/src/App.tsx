@@ -5,6 +5,7 @@ import { GuestSessionContext, useGuestSessionFactory } from './features/planner/
 import { useAuth } from './auth/AuthContext'
 import { MySpace, MySpaceLayout } from './pages/MySpace'
 import { CourseSuiteLayout } from './features/planner/CourseTabs'
+import { scopeTemporaryEventFilter } from './features/weekly/accountEventStore'
 import { cloudEventStore } from './features/weekly/eventRpc'
 import { WeeklySession } from './features/weekly/WeeklyFeed'
 import { EventUpdatesPage } from './features/weekly/EventUpdatesPage'
@@ -34,6 +35,9 @@ export default function App() {
   const { config } = useDataVersion()
   const published = config.mode === 'published'
   const { phase, recovery, mailState, accountDeleted } = useAuth()
+  useEffect(() => {
+    if (phase.kind !== 'loading') scopeTemporaryEventFilter(phase.kind === 'signedIn' ? phase.user.id : null)
+  }, [phase])
   const guestSession = useGuestSessionFactory(phase.kind !== 'signedIn' && phase.kind !== 'loading')
   // Authentication remounts all account-bound views. Keep only a guest's
   // explicit handover across that transition, and expire it on leaving login.

@@ -1,5 +1,9 @@
 export const eventSyncCopy = {
   zh: {
+    pending: '临时筛选仅保存在这台设备的当前标签页，尚未同步。导入旧设置会恢复旧标签；保留当前筛选则不导入旧提醒记录。',
+    adoptCurrent: '保留当前筛选并保存', discardTemporary: '放弃临时筛选',
+    temporaryReady: '当前筛选仍未保存。你可以只同步这些标签，或者恢复账号设置。',
+    temporarySave: '保存当前标签',
     loading: '正在读取账号的活动设置…', saving: '正在同步，请稍候…',
     unavailable: '无法读取账号设置。仍可临时筛选，不会保存或弹出提醒。',
     failed: '更改尚未同步到账号。请重试。', retry: '重试', synced: '设置和已提示记录随当前账号同步。',
@@ -10,6 +14,10 @@ export const eventSyncCopy = {
     leave: '暂时关闭，不确认', retryAck: '重试确认', ready: '正在确认本批更新…',
   },
   en: {
+    pending: 'Temporary filters stay in this tab only. Importing restores earlier tags; keeping current filters does not import earlier acknowledgements.',
+    adoptCurrent: 'Keep and save current filters', discardTemporary: 'Discard temporary filters',
+    temporaryReady: 'Current filters are not saved. Save just these tags, or restore account settings.',
+    temporarySave: 'Save current tags',
     loading: 'Loading account event settings…', saving: 'Syncing changes…',
     unavailable: 'Account settings could not be loaded. You can filter temporarily; changes are not saved and notices stay off.',
     failed: 'Changes have not synced to your account. Try again.', retry: 'Retry', synced: 'Settings and acknowledged updates sync with this account.',
@@ -20,6 +28,10 @@ export const eventSyncCopy = {
     leave: 'Close without confirming', retryAck: 'Retry confirmation', ready: 'Confirming these updates…',
   },
   fr: {
+    pending: 'Les filtres temporaires restent dans cet onglet. Importer restaure les anciennes étiquettes ; garder les filtres actuels n’importe pas les anciennes confirmations.',
+    adoptCurrent: 'Garder et enregistrer les filtres', discardTemporary: 'Abandonner les filtres temporaires',
+    temporaryReady: 'Les filtres actuels ne sont pas enregistrés. Enregistrez ces étiquettes ou restaurez les réglages du compte.',
+    temporarySave: 'Enregistrer les étiquettes actuelles',
     loading: 'Chargement des réglages du compte…', saving: 'Synchronisation en cours…',
     unavailable: 'Réglages du compte indisponibles. Le filtre reste temporaire et les rappels sont suspendus.',
     failed: 'Les changements ne sont pas synchronisés avec le compte. Réessayez.', retry: 'Réessayer', synced: 'Les réglages et les nouveautés confirmées sont synchronisés avec ce compte.',

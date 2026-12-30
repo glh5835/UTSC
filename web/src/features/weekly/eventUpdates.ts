@@ -44,6 +44,8 @@ export function toggleEventTag(filter: EventFilter, key: keyof EventFilter, id: 
 }
 
 export interface EventUpdate {
+  firstPublishedAt?: string | null
+  seriesId?: string
   id: string
   revisionKey: string
   title: string
@@ -70,6 +72,8 @@ function toUpdate(item: Opportunity, organizers: ReadonlyMap<string, string>): E
   const organizer = organizers.get(item.organizer_id)?.trim()
   return {
     id: item.opportunity_id,
+    firstPublishedAt: item.first_published_at ?? null,
+    seriesId: item.opportunity_id.startsWith('club_session_') && item.source_post_id ? 'post:' + item.source_post_id : 'event:' + item.opportunity_id,
     // A market-only data release or routine recheck must not repeat a notice.
     revisionKey: `${item.opportunity_id}:${item.content_revision}`,
     title: item.title,

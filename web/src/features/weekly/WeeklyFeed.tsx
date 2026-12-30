@@ -6,6 +6,7 @@ import type { Lang } from '../../i18n/lang'
 import { FilterSheet } from '../catalog/FilterSheet'
 import { useMarketBundle } from '../market/useMarketBundle'
 import { eventCopy } from './eventCopy'
+import { eventEditions } from './eventEdition'
 import { AccountEventSession, type EventStore } from './accountEventStore'
 import {
   EMPTY_EVENT_FILTER, eventUpdates, toggleEventTag, TOPIC_IDS, TOPIC_LABELS, TYPE_GROUPS, TYPE_LABELS,
@@ -115,15 +116,26 @@ export function useWeeklyFeed() {
   const bundle = phase.phase === 'ok' && phase.bundle.manifest.run_status !== 'failed' &&
     (config.mode !== 'published' || (config.opportunityReviews && !stale?.stale && phase.bundle.manifest.run_status === 'complete'))
     ? phase.bundle : null
-  const { groups, total, facets } = useMemo(() => eventUpdates(bundle, filter, now, config.opportunityReviews),
-    [bundle, filter, now, config.opportunityReviews])
+  const allLive = useMemo(() => eventUpdates(bundle, EMPTY_EVENT_FILTER, now, config.opportunityReviews),
+    [bundle, now, config.opportunityReviews])
+  const allIssue = useMemo(() => eventEditions(allLive.groups, now, { selected: true }), [allLive, now])
+  // Count and preview only current-edition verified eligible sessions.
+  const editionBundle = useMemo(() => {
+    if (!bundle) return null
+    const eligible = new Set(allIssue.groups.flatMap(group => group.map(item => item.id)))
+    return { ...bundle, opportunities: bundle.opportunities.filter(item => eligible.has(item.opportunity_id)) }
+  }, [bundle, allIssue])
+  const { groups, total, facets } = useMemo(() => eventUpdates(editionBundle, filter, now, config.opportunityReviews),
+    [editionBundle, filter, now, config.opportunityReviews])
   const revision = JSON.stringify([filter.types, filter.topics, groups.map(group => group.map(item => item.revisionKey))])
 
   const selected = tagNames(filter, lang)
+  const issue = useMemo(() => eventEditions(groups, now, { selected: selected.length > 0,
+    recentGroups: selected.length ? [] : allLive.groups.slice(0, 3) }), [groups, now, selected.length, allLive])
   return {
-    ...preferences, filter, selected, revision, groups, total, facets,
+    ...preferences, filter, selected, revision, groups, total, facets, issue, unknownCount: allIssue.unknownCount,
     loading: phase.phase === 'loading', reload, ready: !!bundle,
-    preview: (draft: EventFilter) => eventUpdates(bundle, draft, now, config.opportunityReviews),
+    preview: (draft: EventFilter) => eventUpdates(editionBundle, draft, now, config.opportunityReviews),
   }
 }
 

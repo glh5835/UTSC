@@ -111,6 +111,8 @@ export interface Organizer {
 }
 
 export interface Opportunity {
+  /** UTC first approved public publication; null/absent if not evidenced. */
+  first_published_at?: string | null
   opportunity_id: string
   kind: 'event' | 'ongoing_opportunity'
   title: string
