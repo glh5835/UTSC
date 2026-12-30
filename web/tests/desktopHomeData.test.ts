@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { homeActions, homeMarket, homeRoles, nextHomeOpportunities, validatedOfficialChange, type HomeQuarter } from '../src/features/overview/desktopHomeData'
+import { homeActions, homeCategories, homeMarket, homeRoles, nextHomeOpportunities, validatedOfficialChange, type HomeQuarter } from '../src/features/overview/desktopHomeData'
 import { HOME_ROLE_IDS, restricted, ROLE_GUIDES } from '../src/features/overview/homeMatch'
 import { COURSE_BY_ID } from '../src/features/planner/courseMap'
 import official from '../src/data/official_market.json'
@@ -23,6 +23,15 @@ describe('desktop homepage evidence', () => {
     expect(roles.slice(7).map(r => r.id)).toEqual(['software_developer','web_developer','cybersecurity_analyst','it_support'])
   })
 
+  it('groups the eleven roles into nine official categories without losing one', () => {
+    for (const major of ['', 'computer_science', 'statistics', 'mathematics']) {
+      const categories = homeCategories(homeRoles(major))
+      expect(categories).toHaveLength(9)
+      expect(categories.flatMap(c => c.roles.map(r => r.id)).sort()).toEqual([...HOME_ROLE_IDS].sort())
+    }
+    const shared = homeCategories(homeRoles('statistics')).filter(c => c.roles.length > 1)
+    expect(shared.map(c => c.occupation.noc_2021).sort()).toEqual(['21210', '21211'])
+  })
   it('uses same-region official quarters and separately labelled offered wages', () => {
     const market = homeMarket('21211')!
     expect(market).toMatchObject({

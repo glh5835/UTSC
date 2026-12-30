@@ -69,6 +69,7 @@
   .dh-change sup { font-size:.35em; vertical-align:super; margin-left:.2em; }
   .dh-change--empty { font-size:clamp(1.6rem,2.8vw,2.7rem); }
   .desktop-home .dh-change-label { font-size:.95rem; color:rgb(240,245,255); font-weight:600; }
+  .desktop-home .dh-belongs { color:rgb(255,226,138); font-size:.9rem; margin:.45rem 0 .2rem; }
   .desktop-home .dh-period { color:rgb(199,219,249); font-size:.78rem; margin:.2rem 0 1rem; }
   .desktop-home .dh-wages { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin-top:16px; }
   .dh-wages dt { color:rgb(220,234,255); font-size:.78rem; }

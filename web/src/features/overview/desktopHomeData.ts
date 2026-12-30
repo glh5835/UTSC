@@ -45,6 +45,20 @@ export function homeRoles(major: string): HomeRole[] {
   }).sort((a, b) => order[a.relation ?? 'none'] - order[b.relation ?? 'none'])
 }
 
+export interface HomeCategory { occupation: Occupation; roles: HomeRole[]; relation: HomeRole['relation'] }
+
+/** Official statistics exist per occupation category, so roles sharing one form a single entry. */
+export function homeCategories(roles: readonly HomeRole[]): HomeCategory[] {
+  const categories = new Map<string, HomeCategory>()
+  for (const role of roles) {
+    const category = categories.get(role.occupation.noc_2021)
+    if (category) category.roles.push(role)
+    // Roles arrive best fit first, so the first one also carries the category's relation.
+    else categories.set(role.occupation.noc_2021, { occupation: role.occupation, roles: [role], relation: role.relation })
+  }
+  return [...categories.values()]
+}
+
 function quarterIndex(value: string): number {
   const match = /^(\d{4})-Q([1-4])$/.exec(value)
   return match ? Number(match[1]) * 4 + Number(match[2]) - 1 : NaN
