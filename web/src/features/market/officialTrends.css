@@ -36,11 +36,11 @@
 .ot-segments button:hover { color: var(--ink); background: var(--ot-tint); }
 .ot-segments button[aria-pressed='true'] { color: var(--accent-ink); background: var(--accent); }
 
-.ot-highlights { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.ot-highlights > div { display: flex; flex-wrap: wrap; align-items: baseline; align-content: flex-start; gap: 0 12px; padding: 14px 20px; }
-.ot-highlights small { flex-basis: 100%; color: var(--ink-muted); font-size: .85rem; }
-.ot-highlights strong { color: var(--accent); font-size: 1.6rem; line-height: 1.3; }
-.ot-highlights span { font-weight: 600; }
+.ot-highlights {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
 
 .ot-main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 540px), 1fr)); gap: 16px; }
 .ot-chart, .ot-compare { display: flex; flex-direction: column; gap: 12px; }
@@ -137,4 +137,92 @@
     --ot-down: var(--night-red);
   }
   :root[data-theme=night] :is(.official-trends, .market-official-panel) .ot-bars i.on { background: var(--night-blue); }
+}
+
+/* Highlights — refined visual design */
+
+.ot-highlights > .ot-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 16px 20px;
+
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, #7299ee 9%, var(--panel)),
+    var(--panel) 85%
+  );
+
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 3px 12px rgb(30 64 120 / 4%);
+}
+
+.ot-highlights small {
+  flex-basis: auto;
+  font-size: .83rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.ot-highlights strong {
+  color: #3267d6;
+  font-size: 1.85rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -.035em;
+  margin: 2px 0;
+}
+
+.ot-highlights span {
+  color: var(--ink);
+  font-size: .9rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* Hover interaction */
+
+@media (hover: hover) and (pointer: fine)
+  and (prefers-reduced-motion: no-preference) {
+
+  .ot-highlights > .ot-card {
+    transition:
+      transform 200ms ease,
+      box-shadow 200ms ease,
+      border-color 200ms ease;
+  }
+
+  .ot-highlights > .ot-card:hover {
+    transform: translateY(-4px);
+    border-color: #a5bce9;
+    box-shadow: 0 10px 24px rgb(50 103 214 / 12%);
+  }
+}
+
+/* Mobile layout */
+
+@media (max-width: 720px) {
+  .ot-highlights > .ot-card {
+    padding: 12px 16px;
+    gap: 4px;
+  }
+
+  .ot-highlights strong {
+    order: 0;
+    margin-inline-start: 0;
+    font-size: 1.5rem;
+  }
+
+  .ot-highlights span {
+    flex: initial;
+  }
+}
+
+/* Dark mode */
+
+:root[data-theme=night] .ot-highlights strong {
+  color: #8eb5ff;
 }
