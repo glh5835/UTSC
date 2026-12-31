@@ -43,6 +43,27 @@ function clearLegacyChoice(owner: string) {
   } catch { /* Already-synchronized server state remains authoritative. */ }
 }
 
+// Temporary choices are scoped to the exact account in this browser tab.
+// They survive reload but are never uploaded before an explicit decision.
+function readTemporary(owner: string): EventFilter | null {
+  try { return parseEventFilter(JSON.parse(sessionStorage.getItem(eventKey(owner, 'temporary')) ?? 'null')) }
+  catch { return null }
+}
+function writeTemporary(owner: string, filter: EventFilter | null) {
+  try {
+    if (filter) sessionStorage.setItem(eventKey(owner, 'temporary'), JSON.stringify(filter))
+    else sessionStorage.removeItem(eventKey(owner, 'temporary'))
+  } catch { /* Memory remains usable if tab storage is unavailable. */ }
+}
+export function scopeTemporaryEventFilter(owner: string | null) {
+  try {
+    const scopeKey = 'utsc-web.events.temporaryOwner'
+    const previous = sessionStorage.getItem(scopeKey)
+    if (previous && previous !== owner) writeTemporary(previous, null)
+    if (owner) sessionStorage.setItem(scopeKey, owner)
+    else sessionStorage.removeItem(scopeKey)
+  } catch { /* Keyed controllers still isolate identities. */ }
+}
 type View = {
   phase: 'loading' | 'ready' | 'unavailable'; remote: CloudEvents | null;
   draft: Partial<EventPreferences>; temporary: EventFilter | null;
@@ -62,7 +83,7 @@ export class AccountEventSession {
   private revisions = { filter: 0, notify: 0 }
   private view: View
   constructor(readonly owner: string | null, private store: EventStore = async () => { throw new Error('Account store not configured') }) {
-    this.view = { phase: owner ? 'loading' : 'ready', remote: null, draft: {}, temporary: null,
+    this.view = { phase: owner ? 'loading' : 'ready', remote: null, draft: {}, temporary: owner ? readTemporary(owner) : null,
       saving: false, failed: false, legacy: null, importSuperseded: false }
   }
   snapshot = () => this.view
@@ -77,7 +98,7 @@ export class AccountEventSession {
     try {
       const remote = await this.store(this.owner, {})
       if (this.live(epoch) && seq === this.seq) this.set({ phase: 'ready', remote,
-        legacy: remote.initialized ? null : readLegacyChoice(this.owner), temporary: null })
+        legacy: remote.initialized ? null : readLegacyChoice(this.owner) })
     } catch {
       if (this.live(epoch) && seq === this.seq) this.set({ phase: 'unavailable', remote: null, legacy: null })
     }
@@ -106,9 +127,25 @@ export class AccountEventSession {
     this.tail = result
     return result
   }
+  private temporary(filter: EventFilter | null) {
+    if (this.owner) writeTemporary(this.owner, filter)
+    this.set({ temporary: filter })
+  }
+
+  resolveTemporary = async (adopt: boolean) => {
+    const filter = this.view.temporary
+    if (!filter || !this.view.remote || this.view.legacy || this.view.saving) return false
+    if (!adopt) { this.temporary(null); this.set({ importSuperseded: false }); return true }
+    return this.write({ filter }, () => {
+      if (this.view.temporary === filter) this.temporary(null)
+      this.set({ importSuperseded: false })
+    })
+  }
+
   change = async (change: EventChange) => {
-    if (!this.owner || !this.view.remote || this.view.legacy) {
-      if ('filter' in change) this.set({ temporary: change.filter })
+    if (!this.active) return
+    if (!this.owner || !this.view.remote || this.view.legacy || this.view.temporary) {
+      if ('filter' in change) this.temporary(change.filter)
       return
     }
     const field = 'filter' in change ? 'filter' : 'notify', rev = ++this.revisions[field], epoch = this.epoch
@@ -129,8 +166,9 @@ export class AccountEventSession {
   }
   initialize = async (useLegacy: boolean) => {
     const legacy = this.view.legacy
-    if (!legacy || !this.owner) return false
-    const desired = useLegacy ? legacy : { ...defaultPreferences, seen: [] }
+    if (!legacy || !this.owner || this.view.saving) return false
+    const temporary = this.view.temporary
+    const desired = useLegacy ? legacy : { ...defaultPreferences, filter: temporary ?? defaultPreferences.filter, seen: [] }
     return this.write({ ...desired, initializeOnly: true }, remote => {
       // A different device may have initialized this account after we offered
       // an import. Never claim that older choices were applied or erase the
@@ -139,11 +177,12 @@ export class AccountEventSession {
       const applied = remote.notify === desired.notify && sameTags(remote.filter.types, desired.filter.types) &&
         sameTags(remote.filter.topics, desired.filter.topics) && desired.seen.every(key => remote.seen.includes(key))
       if (applied) clearLegacyChoice(this.owner!)
-      this.set({ temporary: null, importSuperseded: !applied })
+      if (applied && this.view.temporary === temporary) this.temporary(null)
+      this.set({ importSuperseded: !applied })
     })
   }
   acknowledge = async (keys: string[]) => {
-    if (!this.view.remote || this.view.legacy) return false
+    if (!this.view.remote || this.view.legacy || this.view.temporary || this.view.failed) return false
     const seen = [...new Set(keys)]
     for (let i = 0; i < seen.length; i += 512) {
       if (!await this.write({ seen: seen.slice(i, i + 512) })) return false

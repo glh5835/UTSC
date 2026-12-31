@@ -147,3 +147,17 @@ for (const [name, file, change, error] of [
     await assert.rejects(verifyD7Package(directory, rehashFiles(directory)), error)
   })
 }
+
+test('reads #68 approval times from the checksummed provenance, not bundle rows', async t => {
+  const directory=copyPackage(t)
+  changeJson(directory,'dataset_provenance.json',p=>{
+    const records=p.datasets.opportunities.records
+    records.find(r=>r.opportunity_id==='synthetic_exact_event').first_published_at='2026-12-30T04:00:00Z'
+  })
+  const result=await verifyD7Package(directory,rehashFiles(directory))
+  assert.deepEqual(result.opportunityFirstPublished,{synthetic_exact_event:'2026-12-30T04:00:00Z'})
+  changeJson(directory,'dataset_provenance.json',p=>{
+    p.datasets.opportunities.records[0].first_published_at='not a timestamp'
+  })
+  await assert.rejects(verifyD7Package(directory,rehashFiles(directory)),/requires a timestamp with offset/)
+})

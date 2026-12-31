@@ -1,22 +1,9 @@
-import { Icon } from '../../components/Pocket'
 import { useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
-import { marketReturnFocus } from '../../components/marketReturnFocus'
+import { Link } from 'react-router-dom'
 import { labelFor, ROLE_LABELS } from '../../data/labels'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { formatPercent, SMALL_SAMPLE_THRESHOLD } from '../market/stats'
 import type { OverviewData } from './model'
-
-export function MarketEntry() {
-  const { t } = useLanguage()
-  const location = useLocation()
-  return <Link className="ov-market-entry" to="/market"
-    onClick={event => marketReturnFocus.remember(location, history.state?.idx, event, event.currentTarget.target)}>
-    <span className="ov-market-icon"><Icon name="market" /></span>
-    <h2>{t('nav.market')}</h2>
-    <span className="ov-market-action">{t('overview.all')} <Icon name="next" /></span>
-  </Link>
-}
 
 function SkillList({ data, kind }: { data: OverviewData; kind: 'technical' | 'soft' }) {
   const { t } = useLanguage()

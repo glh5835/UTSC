@@ -5,7 +5,7 @@ export const defaultPreferences: EventPreferences = { filter: EMPTY_EVENT_FILTER
 
 // Only this browser sees the tags and the revisions already announced. A subscription
 // to the old email preview has no bearing on an in-app notice.
-export const eventKey = (userId: string, field: keyof EventPreferences | 'announced') =>
+export const eventKey = (userId: string, field: keyof EventPreferences | 'announced' | 'temporary') =>
   'utsc-web.events.v1.' + userId + '.' + field
 
 export function readEventPreferences(userId: string): EventPreferences | null {
@@ -73,7 +73,7 @@ export function acknowledgeEvents(userId: string, groups: EventUpdate[][]) {
 }
 
 export function clearEventPreferences(userId: string) {
-  try { sessionStorage.removeItem(eventKey(userId, 'announced')) } catch { /* Optional tab fallback. */ }
+  try { sessionStorage.removeItem(eventKey(userId, 'announced')); sessionStorage.removeItem(eventKey(userId, 'temporary')) } catch { /* Optional tab fallback. */ }
   // Account deletion also clears any local preferences left by the retired preview.
   for (const key of [
     eventKey(userId, 'filter'), eventKey(userId, 'notify'), eventKey(userId, 'announced'),
