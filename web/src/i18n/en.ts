@@ -30,7 +30,7 @@ const en = {
   "overview.local": "Only in this tab. No account sync.",
   "overview.noSave": "Browser storage unavailable",
   "overview.roles": "Role distribution",
-  "overview.scope": "Records in the current sample across 14 roles",
+  "overview.scope": "Records in the current sample across 11 roles",
   "overview.ratio": "Analyzable descriptions / postings",
   "overview.sample": "Postings",
   "overview.updated": "Updated",
@@ -369,8 +369,9 @@ const en = {
   'market.notAnalyzableSplit': 'missing description {missing}, unavailable {unavailable}, present but not analyzable {present}',
   'market.metricsNote': "The mention rate is the share of usable descriptions that mention a skill. Each posting counts once per skill.",
   'market.rolesHeading': "Sample by role",
+  'market.retiredRoles': '{count} more postings are for roles no longer collected: {roles}.',
   'market.roleDistributionNote':
-    'All 14 roles are shown using the current package and the region, stage and date filters.',
+    'All 11 roles are shown using the current package and the region, stage and date filters.',
   'market.col.role': 'Role',
   'market.col.skill': "Skill",
   'market.col.sample': "Postings",
@@ -601,7 +602,7 @@ const en = {
 
   'a4.pathways.roleHeading': "Step 1 — Choose a role",
   'a4.pathways.roleNote':
-    'Choose one of 14 roles. The skill summary uses postings from the current market sample. Use these mentions to explore skills for the role.',
+    'Choose one of 11 roles. The skill summary uses postings from the current market sample. Use these mentions to explore skills for the role.',
   'a4.pathways.noRole': "Choose a role to see related skills.",
 
   'a4.pathways.skillsHeading': 'Step 2 — Role skills in the current package',

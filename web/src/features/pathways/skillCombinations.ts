@@ -1,7 +1,7 @@
 import type { MarketJob, UtscBundle } from '../../data/types'
 
 import {
-  CANONICAL_ROLE_IDS,
+  roleOptions,
   EMPTY_FILTER,
   formalJobs,
   type CanonicalRoleId,
@@ -375,7 +375,7 @@ export function discoverCareers(
   }
 
   const results: CareerDiscoveryResult[] =
-    CANONICAL_ROLE_IDS.map((roleId) => {
+    roleOptions().map((roleId) => {
       const sample = getSkillSample(
         bundle,
         roleId,

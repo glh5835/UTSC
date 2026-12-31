@@ -1,4 +1,4 @@
-import type { CanonicalRoleId } from './criteria'
+import { isSearchedRole, type CanonicalRoleId } from './criteria'
 import type { MarketOverview, RoleComparisonRow } from './stats'
 
 export type SkillCategory = 'technical' | 'soft'
@@ -12,7 +12,7 @@ export const VISIBLE_SKILLS = 6
 
 export function defaultRoles(overview: Pick<MarketOverview, 'roleDistribution'>): CanonicalRoleId[] {
   const picked = overview.roleDistribution
-    .filter(row => row.d > 0)
+    .filter(row => row.d > 0 && isSearchedRole(row.roleId))
     .sort((a, b) => b.d - a.d || b.count - a.count)
     .slice(0, DEFAULT_ROLE_COUNT)
     .map(row => row.roleId)

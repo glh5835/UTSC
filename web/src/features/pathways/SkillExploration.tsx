@@ -3,6 +3,7 @@ import type { UtscBundle } from '../../data/types'
 
 import {
   CANONICAL_ROLE_IDS,
+  roleOptions,
   EMPTY_FILTER,
   type CanonicalRoleId,
   type MarketFilter,
@@ -437,7 +438,7 @@ export function SkillExploration({
                   )}
                 </option>
 
-                {CANONICAL_ROLE_IDS.map((id) => (
+                {roleOptions(roleId ? [roleId] : []).map((id) => (
                   <option key={id} value={id}>
                     {roleName(id)}
                   </option>

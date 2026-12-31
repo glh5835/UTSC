@@ -20,9 +20,9 @@ describe('role comparison chart', () => {
   it('opens on the roles with the most usable descriptions, and on none when fewer than two have any', () => {
     const count = (roleId: CanonicalRoleId, count: number, d: number) => ({ roleId, count, d })
     expect(defaultRoles({ roleDistribution: [
-      count('data_analyst', 9, 2), count('business_analyst', 9, 0), count('bi_analyst', 4, 4),
+      count('data_analyst', 9, 2), count('business_analyst', 9, 0), count('data_engineer', 4, 4), count('bi_analyst', 9, 9),
       count('data_scientist', 5, 4), count('data_engineer', 1, 1),
-    ] })).toEqual(['data_scientist', 'bi_analyst', 'data_analyst'])
+    ] })).toEqual(['data_scientist', 'data_engineer', 'data_analyst'])
     expect(defaultRoles({ roleDistribution: [count('data_analyst', 9, 2), count('bi_analyst', 9, 0)] })).toEqual([])
   })
 

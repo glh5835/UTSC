@@ -31,7 +31,7 @@ const zh: Dictionary = {
   "overview.local": "仅在当前标签页保留，不同步至账号。",
   "overview.noSave": "浏览器存储不可用",
   "overview.roles": "岗位方向分布",
-  "overview.scope": "当前样本在 14 个岗位方向的分布",
+  "overview.scope": "当前样本在 11 个岗位方向的分布",
   "overview.ratio": "可分析描述数 / 岗位数",
   "overview.sample": "样本岗位",
   "overview.updated": "更新时间",
@@ -368,8 +368,9 @@ const zh: Dictionary = {
   'market.notAnalyzableSplit': '缺描述 {missing}，不可获取 {unavailable}，有描述但不可分析 {present}',
   'market.metricsNote': "提及率表示可分析的岗位描述中提到该技能的比例。每个岗位对同一技能只计一次。",
   'market.rolesHeading': "岗位样本分布",
+  'market.retiredRoles': '另有 {count} 个样本来自已停止收集的方向：{roles}。',
   'market.roleDistributionNote':
-    '展示全部 14 个岗位方向。各项结果基于当前数据包及地区、阶段和日期筛选。',
+    '展示全部 11 个岗位方向。各项结果基于当前数据包及地区、阶段和日期筛选。',
   'market.col.role': '角色',
   'market.col.skill': "技能",
   'market.col.sample': "岗位数",
@@ -599,7 +600,7 @@ const zh: Dictionary = {
 
   'a4.pathways.roleHeading': "第 1 步 — 选择岗位方向",
   'a4.pathways.roleNote':
-    '从 14 个岗位方向中选择一个。技能摘要来自当前市场样本，可作为探索学习方向的参考。',
+    '从 11 个岗位方向中选择一个。技能摘要来自当前市场样本，可作为探索学习方向的参考。',
   'a4.pathways.noRole': "选择岗位方向后即可查看相关技能。",
 
   'a4.pathways.skillsHeading': '第 2 步 — 当前数据包中该角色的技能',

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import type { CanonicalRoleId } from './criteria'
+import { isSearchedRole, type CanonicalRoleId } from './criteria'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { labelFor, ROLE_LABELS } from '../../data/labels'
 import { SMALL_SAMPLE_THRESHOLD, type MarketOverview, type MarketStats } from './stats'
@@ -14,12 +14,14 @@ export function MarketRoleDistribution({ overview, selected, roleLink }: {
 }) {
   const { t, lang } = useLanguage()
   const count = overview.roleDistribution.reduce((sum, row) => sum + row.count, 0)
+  const retired = overview.roleDistribution.filter(row => !isSearchedRole(row.roleId) && row.count)
+  const older = retired.reduce((sum, row) => sum + row.count, 0)
   return <section className="panel market-roles" aria-labelledby="market-roles-heading">
     <div className="market-report-title">
       <h2 id="market-roles-heading" tabIndex={-1}>{t('overview.roles')}</h2>
       <span>{count.toLocaleString(lang)} {lang === 'zh' && '个'}{t('overview.sample')}</span>
     </div>
-    <ul>{overview.roleDistribution.map(({roleId, count, d}) => {
+    <ul>{overview.roleDistribution.filter(row => isSearchedRole(row.roleId)).map(({roleId, count, d}) => {
       const name = labelFor(ROLE_LABELS, roleId, lang)
       return <li key={roleId} data-selected={selected.includes(roleId)}>
         {count ? <Link data-market-role={roleId} to={roleLink(roleId)} title={t('market.distributionKey')}
@@ -28,6 +30,8 @@ export function MarketRoleDistribution({ overview, selected, roleLink }: {
         </Link> : <div><span>{name}</span><span>{t('market.noRoleRecords')}</span></div>}
       </li>
     })}</ul>
+    {older > 0 && <p className="note">{t('market.retiredRoles', { count: older,
+      roles: retired.map(row => labelFor(ROLE_LABELS, row.roleId, lang)).join(lang === 'zh' ? '、' : ', ') })}</p>}
   </section>
 }
 
