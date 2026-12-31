@@ -25,7 +25,7 @@ describe('desktop homepage boundary and real-source display',()=>{
     expect(overview).toContain('const Layout = compact ? PhoneHome : DesktopHome')
     expect(overview).not.toMatch(/<DigestEntry|<Week\b|digest-frame/)
     expect(overview.indexOf("params.has('job')")).toBeLessThan(overview.indexOf('<HomeLayout'))
-    for(const preserved of ['<DatasetStatePanels','<Weekly/>','public.home.scopeTitle','public.home.accounts']) {
+    for(const preserved of ['<DatasetStatePanels','<Weekly recentSeriesIds={recentSeriesIds}','public.home.scopeTitle','public.home.accounts']) {
       expect(overview).toContain(preserved)
     }
   })

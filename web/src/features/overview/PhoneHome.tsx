@@ -9,7 +9,7 @@ import { sourceLink } from '../../lib/sourceLink'
 import { localDay } from '../opportunities/criteria'
 import { homeMarket } from './desktopHomeData'
 import {
-  formatChange, formatWage, HomeSources, TrendChart, useHome, type BundleSource, type HomeSourcesProps,
+  formatChange, formatWage, homeWeeklySlot, HomeSources, TrendChart, useHome, type HomeLayoutProps, type HomeSourcesProps,
 } from './DesktopHome'
 import './phoneHome.css'
 
@@ -150,7 +150,7 @@ function PhoneContent(props: HomeSourcesProps) {
     </> },
   ]
 
-  return <section className="phone-home" aria-labelledby="ph-heading">
+  return <><section className="phone-home" aria-labelledby="ph-heading">
     <div className="ph-head" ref={head}><h1 id="ph-heading">{home.sentence}</h1></div>
     <ol className="ph-steps" aria-label={phoneWords[lang].steps}>
       {cards.map((card, index) => <li key={index} ref={node => { steps.current[index] = node }}>
@@ -165,9 +165,9 @@ function PhoneContent(props: HomeSourcesProps) {
     {demo && <p className="ph-note">{copy.samplePreview}</p>}
     {home.partial && <p className="ph-note" role="note">{t('market.partialBanner')}</p>}
     {home.stale && <p className="ph-note" role="note">{t('overview.older')}</p>}
-  </section>
+  </section>{homeWeeklySlot(props, actions.opportunities)}</>
 }
 
-export function PhoneHome({ market, demo }: { market: BundleSource; demo: boolean }) {
-  return <HomeSources market={market} demo={demo}>{sources => <PhoneContent {...sources} />}</HomeSources>
+export function PhoneHome({ market, demo, renderWeekly }: HomeLayoutProps) {
+  return <HomeSources market={market} demo={demo}>{sources => <PhoneContent {...sources} renderWeekly={renderWeekly} />}</HomeSources>
 }

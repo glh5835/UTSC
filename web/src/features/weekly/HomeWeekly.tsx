@@ -3,19 +3,17 @@ import { Icon } from '../../components/Pocket'
 import { useResultMotion } from '../../components/useResultMotion'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { eventCopy } from './eventCopy'
-import { EMPTY_EVENT_FILTER } from './eventUpdates'
+import { EMPTY_EVENT_FILTER, homeWeeklyGroups } from './eventUpdates'
 import { EventRow } from './EventRow'
 import { EventSyncStatus } from './EventSyncStatus'
 import { useWeeklyFeed, WeeklyFilterSheet, WeeklySchedule } from './WeeklyFeed'
 
-const HOME_LIMIT = 10
-
-export function Weekly() {
+export function Weekly({ recentSeriesIds = [] }: { recentSeriesIds?: readonly string[] } = {}) {
   const { t, lang } = useLanguage()
   const copy = eventCopy[lang]
   const feed = useWeeklyFeed()
   const { ready, loading, selected, groups, total, revision, change } = feed
-  const visible = selected.length ? groups : groups.slice(0, HOME_LIMIT)
+  const visible = homeWeeklyGroups(groups, feed.filter, recentSeriesIds)
   const results = useResultMotion<HTMLDivElement>(ready ? revision : null)
 
   return <section className="ov-weekly" aria-labelledby="home-weekly-title">
@@ -25,7 +23,8 @@ export function Weekly() {
         <WeeklySchedule />
       </div>
       <div className="weekly-actions">
-        <WeeklyFilterSheet feed={feed} title={t('weekly.filter')} limit={HOME_LIMIT}
+        <WeeklyFilterSheet feed={feed} title={t('weekly.filter')}
+          countPreview={(groups, draft) => homeWeeklyGroups(groups, draft, recentSeriesIds).length}
           apply={filter => change({ filter })} />
       </div>
     </header>

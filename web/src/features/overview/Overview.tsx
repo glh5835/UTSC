@@ -26,7 +26,6 @@ export function Overview() {
   const demo = config.mode === 'demo' || !!config.synthetic
   return <div className={compact ? "overview" : "overview desktop-overview"}>
     <HomeLayout compact={compact} demo={demo} />
-    <Weekly/>
     <details className="ov-fold"><summary>{t('public.home.scopeTitle')}</summary>
       {demo && <p>{t('public.home.scope')}</p>}
       <p>{t('public.home.accounts')}</p>
@@ -43,7 +42,8 @@ function HomeLayout({ compact, demo }: { compact: boolean; demo: boolean }) {
   const Layout = compact ? PhoneHome : DesktopHome
   return <>
     <Suspense fallback={<p className={compact ? 'ph-loading' : 'state state-loading'} role="status">{t('market.loading')}</p>}>
-      <Layout market={{ phase: phase.phase, bundle, stale: !!stale?.stale }} demo={demo} />
+      <Layout market={{ phase: phase.phase, bundle, stale: !!stale?.stale }} demo={demo}
+        renderWeekly={recentSeriesIds => <Weekly recentSeriesIds={recentSeriesIds} />} />
     </Suspense>
     {(phase.phase === 'error' || phase.phase === 'rejected') && <DatasetStatePanels phase={phase} onRetry={reload} />}
     {bundle?.manifest.run_status === 'failed' && <p role="alert">{t('market.failedRefusal')}</p>}

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { createElement, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { prerenderToNodeStream } from 'react-dom/static'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { UtscBundle } from '../src/data/types'
@@ -48,7 +49,7 @@ beforeEach(() => {
 describe('home market presentation', () => {
   it('requests the job data for the phone recommendations, shows a place holder first and keeps retired summaries out', () => {
     const html = home()
-    expect(loader.use).toHaveBeenCalledWith('/activity-data')
+    expect(html).not.toContain('id="home-weekly-title"')
     expect(html).toContain('class="ph-loading" role="status"')
     expect(html).not.toMatch(/class="ov-market"|class="ov-skills"|class="ov-week"|href="\/digest|href="\/market\?from=|digest-frame/)
     expect(html).not.toContain('href="/courses"')
@@ -71,8 +72,14 @@ describe('home market presentation', () => {
     expect(source).not.toContain('DigestPage')
   })
 
-  it('shows a single clearly labelled activity weekly entry', () => {
-    const html = home()
+  it.each([true, false])('renders one weekly after the actual compact=%s home resolves', async compact => {
+    loader.compact = compact
+    const { prelude } = await prerenderToNodeStream(createElement(MemoryRouter, {},
+      createElement(WeeklySession, { children: createElement(Overview, {}) })))
+    let html = ''
+    for await (const chunk of prelude) html += chunk
+    expect(loader.use).toHaveBeenCalledWith('/activity-data')
+    expect(html.match(/id="home-weekly-title"/g)).toHaveLength(1)
     expect(html).toContain(en['weekly.monday'])
     expect(html).toContain(en['weekly.thursday'])
     expect(html).toContain(en['weekly.filter'])

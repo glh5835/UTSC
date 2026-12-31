@@ -6,6 +6,7 @@ import type { Opportunity, UtscBundle } from '../../data/types'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { displayDate } from '../../i18n/displayDate'
 import { useMarketBundle } from '../market/useMarketBundle'
+import { opportunitySeriesId } from '../weekly/eventUpdates'
 import { localDay } from '../opportunities/criteria'
 import { SMALL_SAMPLE_THRESHOLD } from '../market/stats'
 import { sourceLink } from './model'
@@ -244,7 +245,10 @@ function MarketPreview({roles,selection,selected,copy}:{roles:HomeRole[];selecti
   </section>
 }
 
+type WeeklySlot = (recentSeriesIds: readonly string[]) => ReactNode
+export type HomeLayoutProps = { market: BundleSource; demo: boolean; renderWeekly?: WeeklySlot }
 export interface HomeSourcesProps {
+  renderWeekly?: WeeklySlot
   marketSource:BundleSource;courseSource:BundleSource;pathwaySource:BundleSource;opportunitySource:BundleSource;demo:boolean
 }
 /** One selection and one set of recommendations; the desktop and phone layouts only arrange them. */
@@ -311,11 +315,15 @@ export function useHome({marketSource,courseSource,pathwaySource,opportunitySour
   return {lang,t,copy,selection,roles,preview,actions,sentence,actionKey,reasonLabel,skillMeta,skillNote,courseLink,skillLink,
     loadingSkills,eventDate,unavailable,partial,stale,liveSummary}
 }
+/** Only release the weekly rows when we know which series the current layout actually shows. */
+export function homeWeeklySlot(props: HomeSourcesProps, shown: readonly Opportunity[]) {
+  return props.opportunitySource.phase !== 'loading' && props.renderWeekly?.(shown.map(opportunitySeriesId))
+}
 function DesktopContent(props:HomeSourcesProps) {
   const {marketSource,courseSource,pathwaySource,opportunitySource,demo}=props
   const {t,copy,selection,roles,preview,actions,sentence,actionKey,reasonLabel,skillMeta,skillNote,courseLink,skillLink,
     loadingSkills,eventDate,unavailable,partial,stale,liveSummary}=useHome(props)
-  return <div className="desktop-home">
+  return <><div className="desktop-home">
     <section className="dh-hero dh-section" aria-labelledby="dh-hero-heading">
       <div className="dh-hero-inner">
         <div className="dh-lead">
@@ -367,7 +375,7 @@ function DesktopContent(props:HomeSourcesProps) {
     </section>
     <MarketPreview key={selection.major+'|'+selection.role} roles={roles} selection={selection} selected={preview} copy={copy}/>
 
-  </div>
+  </div>{homeWeeklySlot(props, actions.opportunities)}</>
 }
 /** Loads each bundle once, whichever layout shows it. */
 export function HomeSources({market,demo,children}:{market:BundleSource;demo:boolean;children:(sources:HomeSourcesProps)=>ReactNode}) {
@@ -382,6 +390,6 @@ export function HomeSources({market,demo,children}:{market:BundleSource;demo:boo
     }</Source>
   }</Source>
 }
-export function DesktopHome({market,demo}:{market:BundleSource;demo:boolean}) {
-  return <HomeSources market={market} demo={demo}>{sources=><DesktopContent {...sources}/>}</HomeSources>
+export function DesktopHome({market,demo,renderWeekly}:HomeLayoutProps) {
+  return <HomeSources market={market} demo={demo}>{sources=><DesktopContent {...sources} renderWeekly={renderWeekly}/>}</HomeSources>
 }

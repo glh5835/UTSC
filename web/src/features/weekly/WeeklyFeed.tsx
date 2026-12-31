@@ -127,18 +127,18 @@ export function useWeeklyFeed() {
   }
 }
 
-export function WeeklyFilterSheet({ feed, title, apply, limit }: {
+export function WeeklyFilterSheet({ feed, title, apply, countPreview }: {
   feed: ReturnType<typeof useWeeklyFeed>
   title: string
   apply: (filter: EventFilter) => void
-  limit?: number
+  countPreview?: (groups: EventResults['groups'], draft: EventFilter) => number
 }) {
   const { lang } = useLanguage()
   const copy = eventCopy[lang]
   return <FilterSheet title={title} value={feed.filter} reset={EMPTY_EVENT_FILTER} summary={feed.selected}
     count={draft => {
-      const count = feed.preview(draft).groups.length
-      return limit && !draft.types.length && !draft.topics.length ? Math.min(limit, count) : count
+      const groups = feed.preview(draft).groups
+      return countPreview ? countPreview(groups, draft) : groups.length
     }}
     action={(_, count) => feed.ready ? copy.show(count) : copy.apply}
     onApply={apply}>

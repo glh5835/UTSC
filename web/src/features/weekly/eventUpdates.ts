@@ -44,6 +44,7 @@ export function toggleEventTag(filter: EventFilter, key: keyof EventFilter, id: 
 }
 
 export interface EventUpdate {
+  seriesId?: string
   id: string
   revisionKey: string
   title: string
@@ -65,11 +66,18 @@ function eventDate(item: Opportunity, field: 'start' | 'end' | 'deadline') {
   return precision === 'datetime' ? item[`${field}_at`] : precision === 'date' ? item[`${field}_date`] : null
 }
 
+/** Match groupSessions' stable series identity, including the actual Recent Practice cards. */
+export function opportunitySeriesId(item: Opportunity) {
+  return item.opportunity_id.startsWith('club_session_') && item.source_post_id
+    ? 'post:' + item.source_post_id : 'event:' + item.opportunity_id
+}
+
 function toUpdate(item: Opportunity, organizers: ReadonlyMap<string, string>): EventUpdate {
   const types = item.activity_type_ids.map(typeGroup)
   const organizer = organizers.get(item.organizer_id)?.trim()
   return {
     id: item.opportunity_id,
+    seriesId: opportunitySeriesId(item),
     // A market-only data release or routine recheck must not repeat a notice.
     revisionKey: `${item.opportunity_id}:${item.content_revision}`,
     title: item.title,
@@ -110,6 +118,14 @@ export function eventUpdates(
   const matching = events.filter(item => matchesOpportunityTags(item, selected.types, selected.topics))
   const groups = groupSessions(matching).map(group => group.map(item => toUpdate(item, organizers)))
   return { groups, total, facets: { types, topics } }
+}
+
+/** The homepage omits the already-visible series only in its unfiltered preview.
+ * Filter before cutting to ten; the full weekly page and login notices are unchanged. */
+export function homeWeeklyGroups(groups: EventUpdate[][], filter: EventFilter, recentSeriesIds: readonly string[]) {
+  if (filter.types.length || filter.topics.length) return groups
+  const shown = new Set(recentSeriesIds)
+  return groups.filter(group => group.length && !group.some(row => shown.has(row.seriesId ?? 'event:' + row.id))).slice(0, 10)
 }
 
 const DAY = 86_400_000

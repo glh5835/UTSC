@@ -62,6 +62,19 @@ describe('activity update filters', () => {
 })
 
 describe('upcoming activity feed', () => {
+  it('deduplicates a whole displayed series before taking ten; a tag keeps every match', async () => {
+    const { homeWeeklyGroups, opportunitySeriesId } = await import('../src/features/weekly/eventUpdates')
+    const a = event('club_session_a', { source_post_id: 'A' }), a2 = event('club_session_b', { source_post_id: 'A' })
+    const others = Array.from({ length: 14 }, (_, i) => event('event_' + String(i).padStart(2, '0')))
+    const input = groups(a, a2, ...others)
+    const recent = [a2, ...others.slice(0, 2)].map(opportunitySeriesId)
+    const visible = homeWeeklyGroups(input, EMPTY_EVENT_FILTER, recent)
+    expect(visible.map(row => row[0].id)).toEqual(others.slice(2, 12).map(item => item.opportunity_id))
+    expect(homeWeeklyGroups(input, { types: ['talk'], topics: [] }, recent)).toBe(input)
+    expect(homeWeeklyGroups(input, { types: [], topics: ['data_ai'] }, recent)).toBe(input)
+    expect(homeWeeklyGroups(input.slice(0, 1), EMPTY_EVENT_FILTER, recent)).toEqual([])
+  })
+
   it('never reads job data and preserves verified events beyond a seven-day window', () => {
     const bundle = sample(event('a'), event('b'), event('c'), event('d'))
     Object.defineProperty(bundle, 'market_jobs', { get() { throw new Error('unrelated market records') } })
