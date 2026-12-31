@@ -62,7 +62,6 @@ const fr: Dictionary = {
   "pocket.more": "Tous les outils",
   "pocket.less": "Réduire",
   "pocket.search": "Rechercher par compétence",
-  "pocket.quick": "Raccourcis",
   "pocket.explore": "Explorer",
   "pocket.demo": "SYNTHETIC · Données fictives",
   "menu.close": "Fermer",

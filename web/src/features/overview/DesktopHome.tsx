@@ -14,7 +14,7 @@ import { labelFor, ROLE_LABELS, TOPIC_LABELS } from '../../data/labels'
 import type { MatchReason } from './homeMatch'
 import './desktopHome.css'
 
-const words = {
+export const words = {
   zh: {
     study: '我读', now: '现在', want: '以后想做',
     unknownMajor: '专业未确定', unknownYear: '年级未确定', unknownRole: '方向未确定',
@@ -135,7 +135,7 @@ type Series = HomeMarket['series']
 const MAJORS = ['computer_science', 'statistics', 'mathematics']
 const YEARS = ['1', '2', '3', '4', '5']
 const SELECT_MAJOR = 'homeMajor', SELECT_YEAR = 'homeYear', SELECT_ROLE = 'homeRole'
-type BundleSource = { phase: string; bundle: UtscBundle | null; stale?: boolean }
+export type BundleSource = { phase: string; bundle: UtscBundle | null; stale?: boolean }
 type Selection = { major: string; year: string; role: string }
 
 function sourceOf(result: ReturnType<typeof useMarketBundle>): BundleSource {
@@ -151,16 +151,16 @@ function Source({ url, known, children }: {
   const reused = known.get(url)
   return reused ? children(reused) : <ExtraSource url={url}>{children}</ExtraSource>
 }
-function formatChange(value: number | null, lang: string, missing: string) {
+export function formatChange(value: number | null, lang: string, missing: string) {
   return value == null ? missing : new Intl.NumberFormat(lang, {
     style:'percent', maximumFractionDigits:1, signDisplay:'exceptZero',
   }).format(value/100)
 }
-function formatWage(value: number | null, lang: string, missing: string) {
+export function formatWage(value: number | null, lang: string, missing: string) {
   return value == null ? missing : new Intl.NumberFormat(lang, { minimumFractionDigits:2,maximumFractionDigits:2 }).format(value)
 }
 /** Exact quarterly measured values; never join across missing quarters. */
-function TrendChart({ series, label, spark = false }: { series: Series; label: string; spark?: boolean }) {
+export function TrendChart({ series, label, spark = false }: { series: Series; label: string; spark?: boolean }) {
   const w=spark?180:660, h=spark?48:216, pad=spark?4:15
   const max=Math.max(1,...series.flatMap(q=>q.vacancies==null?[]:[q.vacancies]))
   const points=series.map((q,i)=>({...q,x:pad+(w-2*pad)*(series.length===1?.5:i/Math.max(1,series.length-1)),
@@ -244,9 +244,11 @@ function MarketPreview({roles,selection,selected,copy}:{roles:HomeRole[];selecti
   </section>
 }
 
-function DesktopContent({marketSource,courseSource,pathwaySource,opportunitySource,demo}:{
+export interface HomeSourcesProps {
   marketSource:BundleSource;courseSource:BundleSource;pathwaySource:BundleSource;opportunitySource:BundleSource;demo:boolean
-}) {
+}
+/** One selection and one set of recommendations; the desktop and phone layouts only arrange them. */
+export function useHome({marketSource,courseSource,pathwaySource,opportunitySource,demo}:HomeSourcesProps) {
   const {lang,t}=useLanguage(), {config}=useDataVersion()
   const copy=words[lang]
   const [params,setParams]=useSearchParams()
@@ -296,16 +298,24 @@ function DesktopContent({marketSource,courseSource,pathwaySource,opportunitySour
   const partial=relevant.some(s=>s.bundle?.manifest.run_status==='partial')
   const stale=relevant.some(s=>s.stale)
   const liveSummary=[copy.courses+': '+(actions.courses.length||copy.missing),copy.skills+': '+(actions.skills.length||copy.missing),copy.opportunity+': '+(actions.opportunities.length||copy.missing)].join(' · ')
+  const sentence=<>
+    <span>{copy.study} <GoldSelect label={copy.chooseMajor} value={major} onChange={v=>update(SELECT_MAJOR,v)} options={[...MAJORS.map((id,i)=>({value:id,label:copy.majors[i]})),{value:'',label:copy.unknownMajor}]}/></span>
+    {' '}<span>{copy.now} <GoldSelect label={copy.chooseYear} value={year} onChange={v=>update(SELECT_YEAR,v)} options={[...YEARS.map((id,i)=>({value:id,label:copy.years[i]})),{value:'',label:copy.unknownYear}]}/></span>
+    <span className="dh-intent">{copy.want} <GoldSelect label={copy.chooseRole} value={role} onChange={v=>update(SELECT_ROLE,v)} options={[{value:'',label:copy.unknownRole},...roles.map(item=>({value:item.id,label:labelFor(ROLE_LABELS,item.id,lang)}))]}/></span>
+  </>
+  return {lang,t,copy,selection,roles,preview,actions,sentence,actionKey,reasonLabel,skillMeta,skillNote,courseLink,skillLink,
+    loadingSkills,eventDate,unavailable,partial,stale,liveSummary}
+}
+function DesktopContent(props:HomeSourcesProps) {
+  const {marketSource,courseSource,pathwaySource,opportunitySource,demo}=props
+  const {t,copy,selection,roles,preview,actions,sentence,actionKey,reasonLabel,skillMeta,skillNote,courseLink,skillLink,
+    loadingSkills,eventDate,unavailable,partial,stale,liveSummary}=useHome(props)
   return <div className="desktop-home">
     <section className="dh-hero dh-section" aria-labelledby="dh-hero-heading">
       <div className="dh-hero-inner">
         <div className="dh-lead">
         <p className="dh-kicker dh-tagline">{t('app.tagline')}</p>
-        <h1 id="dh-hero-heading">
-          <span>{copy.study} <GoldSelect label={copy.chooseMajor} value={major} onChange={v=>update(SELECT_MAJOR,v)} options={[...MAJORS.map((id,i)=>({value:id,label:copy.majors[i]})),{value:'',label:copy.unknownMajor}]}/></span>
-          {' '}<span>{copy.now} <GoldSelect label={copy.chooseYear} value={year} onChange={v=>update(SELECT_YEAR,v)} options={[...YEARS.map((id,i)=>({value:id,label:copy.years[i]})),{value:'',label:copy.unknownYear}]}/></span>
-          <span className="dh-intent">{copy.want} <GoldSelect label={copy.chooseRole} value={role} onChange={v=>update(SELECT_ROLE,v)} options={[{value:'',label:copy.unknownRole},...roles.map(item=>({value:item.id,label:labelFor(ROLE_LABELS,item.id,lang)}))]}/></span>
-        </h1>
+        <h1 id="dh-hero-heading">{sentence}</h1>
         <p className="dh-intro">{copy.intro}</p>
         </div>
         <section className="dh-next" aria-label={copy.next}>
@@ -350,19 +360,23 @@ function DesktopContent({marketSource,courseSource,pathwaySource,opportunitySour
         {stale&&<p className="dh-demo-note" role="note">{t('overview.older')}</p>}
       </div>
     </section>
-    <MarketPreview key={major+'|'+role} roles={roles} selection={selection} selected={preview} copy={copy}/>
+    <MarketPreview key={selection.major+'|'+selection.role} roles={roles} selection={selection} selected={preview} copy={copy}/>
 
   </div>
 }
-export function DesktopHome({market,demo}:{market:BundleSource;demo:boolean}) {
+/** Loads each bundle once, whichever layout shows it. */
+export function HomeSources({market,demo,children}:{market:BundleSource;demo:boolean;children:(sources:HomeSourcesProps)=>ReactNode}) {
   const {config}=useDataVersion()
   const initial=new Map([[config.marketBundlePath,market]])
   const opportunityPath=config.opportunitiesBundlePath??config.pathwaysBundlePath
   return <Source url={config.courseBundlePath} known={initial}>{course=>
     <Source url={config.pathwaysBundlePath} known={new Map([...initial,[config.courseBundlePath,course]])}>{pathway=>
       <Source url={opportunityPath} known={new Map([...initial,[config.courseBundlePath,course],[config.pathwaysBundlePath,pathway]])}>{opportunity=>
-        <DesktopContent marketSource={market} courseSource={course} pathwaySource={pathway} opportunitySource={opportunity} demo={demo}/>
+        children({marketSource:market,courseSource:course,pathwaySource:pathway,opportunitySource:opportunity,demo})
       }</Source>
     }</Source>
   }</Source>
+}
+export function DesktopHome({market,demo}:{market:BundleSource;demo:boolean}) {
+  return <HomeSources market={market} demo={demo}>{sources=><DesktopContent {...sources}/>}</HomeSources>
 }

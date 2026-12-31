@@ -29,7 +29,7 @@ export default function App() {
     <DemoStars><WeeklySession><Layout>
       <Suspense fallback={<p role="status">{t('public.loading')}</p>}>
         <Routes>
-          <Route path="/" element={<PublicHomePage examples />} />
+          <Route path="/" element={<PublicHomePage />} />
           <Route path="/jobs" element={<LegacyJobsPage />} />
           <Route element={<MySpaceLayout publicOnly />}>
             <Route path="/me" element={<MySpace publicOnly />} />

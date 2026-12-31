@@ -8,7 +8,6 @@ import en from '../src/i18n/en'
 import type { TxKey } from '../src/i18n/en'
 import { WeeklySession } from '../src/features/weekly/WeeklyFeed'
 import { Overview } from '../src/features/overview/Overview'
-import { MarketEntry } from '../src/features/overview/Market'
 
 const loader = vi.hoisted(() => ({
   use: vi.fn(),
@@ -47,23 +46,12 @@ beforeEach(() => {
 })
 
 describe('home market presentation', () => {
-  it('links directly to the market without downloading jobs for the retired summaries on mobile', () => {
+  it('requests the job data for the phone recommendations, shows a place holder first and keeps retired summaries out', () => {
     const html = home()
-    const entry = render(createElement(MarketEntry))
-    expect(loader.use).toHaveBeenCalledTimes(1)
     expect(loader.use).toHaveBeenCalledWith('/activity-data')
-    expect(entry).toContain('class="ov-market-entry"')
-    expect(entry).toContain('href="/market"')
-    expect(entry.match(/<svg /g)).toHaveLength(2)
-    expect(entry).toContain(en['nav.market'])
-    expect(html).toContain(entry)
-    expect(html).not.toContain('class="ov-market"')
-    expect(html).not.toContain('class="ov-skills"')
-    expect(html).not.toMatch(/class="ov-week"|href="\/digest|href="\/market\?from=|digest-frame/)
+    expect(html).toContain('class="ph-loading" role="status"')
+    expect(html).not.toMatch(/class="ov-market"|class="ov-skills"|class="ov-week"|href="\/digest|href="\/market\?from=|digest-frame/)
     expect(html).not.toContain('href="/courses"')
-    const shortcuts = html.match(/<nav class="pocket-shortcuts"[^>]*>.*?<\/nav>/)?.[0]
-    expect(shortcuts).toContain('href="/planner"')
-    expect(shortcuts).toContain('href="/market?view=compare"')
   })
 
   it('preserves desktop failure and retry states without displaying a market summary', () => {
@@ -83,11 +71,7 @@ describe('home market presentation', () => {
     expect(source).not.toContain('DigestPage')
   })
 
-  it('keeps the market card and shows a single clearly labelled activity weekly entry', () => {
-    const css = readFileSync(new URL('../src/features/overview/overview.css', import.meta.url), 'utf8')
-    expect(css).toMatch(/\.overview > \.ov-market-entry \{[^}]*min-height: 68px;\s*color: var\(--ov-blue\);/)
-    expect(css).toContain('.ov-market-entry h2 { color: var(--ink); }')
-    expect(css).toMatch(/\.ov-market-icon \{[^}]*background: #e1f6ef; color: #04745c;/)
+  it('shows a single clearly labelled activity weekly entry', () => {
     const html = home()
     expect(html).toContain(en['weekly.monday'])
     expect(html).toContain(en['weekly.thursday'])

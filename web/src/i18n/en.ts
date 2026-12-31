@@ -66,7 +66,6 @@ const en = {
   "pocket.more": "All tools",
   "pocket.less": "Show less",
   "pocket.search": "Search resources by skill",
-  "pocket.quick": "Shortcuts",
   "pocket.explore": "Explore",
   "pocket.demo": "SYNTHETIC · Sample data",
   "menu.close": "Close",

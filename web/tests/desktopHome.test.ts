@@ -19,12 +19,12 @@ function render(path='/',market: Parameters<typeof DesktopHome>[0]['market']={ph
     })})))
 }
 describe('desktop homepage boundary and real-source display',()=>{
-  it('mounts the established phone homepage only on the existing compact breakpoint; legacy redirects precede it',()=>{
+  it('mounts the phone homepage only on the existing compact breakpoint; legacy redirects precede it',()=>{
     const overview=file('features/overview/Overview.tsx')
     expect(overview).toContain('const compact = useCompact()')
-    expect(overview).toContain('compact ? <><PocketHome examples={examples} /><MarketEntry /></> : <DesktopOverview')
+    expect(overview).toContain('const Layout = compact ? PhoneHome : DesktopHome')
     expect(overview).not.toMatch(/<DigestEntry|<Week\b|digest-frame/)
-    expect(overview.indexOf("params.has('job')")).toBeLessThan(overview.indexOf('<DesktopHome'))
+    expect(overview.indexOf("params.has('job')")).toBeLessThan(overview.indexOf('<HomeLayout'))
     for(const preserved of ['<DatasetStatePanels','<Weekly/>','public.home.scopeTitle','public.home.accounts']) {
       expect(overview).toContain(preserved)
     }
