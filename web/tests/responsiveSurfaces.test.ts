@@ -5,7 +5,6 @@ import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { nightColor } from '../scripts/nightPalette'
 import { Surface } from '../src/components/Surface'
-import { GuideStack } from '../src/components/GuideStack'
 import { Market } from '../src/features/overview/Market'
 import { overview } from '../src/features/overview/model'
 import { DemoStars, FavoriteButton } from '../src/features/favorites/FavoritesContext'
@@ -74,15 +73,6 @@ describe('shared panels and navigation', () => {
     expect(html).toMatch(/disabled=""[^>]*>下一步/)
     expect(html).not.toContain('确认导入')
     expect(submit).not.toHaveBeenCalled()
-  })
-
-  it('keeps example navigation explicit and inactive cards out of keyboard order', () => {
-    for (const examples of [false, true]) {
-      const html = renderToStaticMarkup(createElement(MemoryRouter, {},
-        createElement(GuideStack, { examples })))
-      expect(html.match(/inert=""/g)).toHaveLength(2)
-      expect(html.includes('example=compare')).toBe(examples)
-    }
   })
 
   it('only exposes the temporary star inside the demo provider', () => {

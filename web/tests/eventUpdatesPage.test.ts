@@ -18,6 +18,7 @@ import zh from '../src/i18n/zh'
 
 const test = vi.hoisted(() => ({
   lang: 'en' as Lang, load: vi.fn(), reviews: undefined as undefined | Record<string, string>,
+  times: {} as Record<string,string|null>, metadataAvailable: true, receiptStatus:'current',
 }))
 vi.mock('../src/i18n/LanguageContext', () => ({
   useLanguage: () => ({ lang: test.lang, t: (k: TxKey) => ({ en, zh, fr })[test.lang][k] }),
@@ -29,10 +30,16 @@ vi.mock('../src/data/DataVersionContext', () => ({
   } }),
 }))
 vi.mock('../src/features/market/useMarketBundle', () => ({ useMarketBundle: test.load }))
+vi.mock('../src/features/weekly/useEditionManifest', () => ({
+  useEditionManifest: () => ({
+    now: new Date(), id: '2026-12-28', phase: test.metadataAvailable ? 'ok' : 'unavailable',
+    reload: vi.fn(), receiptStatus:test.receiptStatus, refreshPage: vi.fn(), times: test.metadataAvailable ? test.times : undefined,
+  }),
+}))
 
 const sample = JSON.parse(readFileSync(new URL('../public/demo/a5-opportunities-demo.json', import.meta.url), 'utf8')) as UtscBundle
 const activity = {
-  ...sample.opportunities[0], opportunity_id: 'one', title: 'Synthetic community workshop',
+  ...sample.opportunities[0], opportunity_id: 'one', title: 'Synthetic community workshop', first_published_at: '2026-12-20T00:00:00Z',
   source_url: 'https://utsc.utoronto.ca/event', registration_url: 'https://utsc.utoronto.ca/join',
   eligibility_note: 'Eligibility: Open to students', activity_type_ids: ['workshop'], topic_ids: ['community'],
 }
@@ -49,6 +56,9 @@ beforeEach(() => {
   saved.clear()
   vi.stubGlobal('localStorage', { getItem: (key: string) => saved.get(key) ?? null })
   test.lang = 'en'
+  test.times = {}
+  test.metadataAvailable = true
+  test.receiptStatus = 'current'
   test.reviews = { one: 'human_approved', two: 'auto_candidate' }
   test.load.mockClear()
   test.load.mockReturnValue({ phase: { phase: 'ok', bundle }, reload: vi.fn() })
@@ -75,20 +85,56 @@ describe('activity weekly', () => {
     expect(html).not.toMatch(/iframe|[\/]digest|[\/]market|[\/]account|[\/]me[\/]email|role="switch"|weekly-enabled|weekly-language|Career Navigator Weekly/)
   })
 
-  it('shows the ten earliest approved event groups on the home page, including beyond this week', () => {
-    const opportunities = Array.from({ length: 13 }, (_, index) => {
+  it('shows ten edition-eligible recommendations excluding the three recent groups and links to settings and live opportunities', () => {
+    const opportunities = Array.from({ length: 15 }, (_, index) => {
       const day = String(20 - index).padStart(2, '0')
       return { ...activity, opportunity_id: 'day' + day, title: 'Activity ' + day,
         start_precision: 'date', start_date: '2027-01-' + day, start_at: null,
         end_precision: 'unknown', end_date: null, end_at: null, deadline_precision: 'unknown', deadline_at: null }
     })
-    test.reviews = Object.fromEntries(opportunities.slice(0, 12).map(item => [item.opportunity_id, 'human_approved']))
+
+    test.reviews = Object.fromEntries(opportunities.slice(0, 14).map(item => [item.opportunity_id, 'human_approved']))
     test.load.mockReturnValue({ phase: { phase: 'ok', bundle: { ...bundle, opportunities } } })
     const html = renderToStaticMarkup(createElement(MemoryRouter, {},
-      createElement(WeeklySession, { children: createElement(Weekly) })))
-    expect(html.match(/Activity \d+/g)).toEqual(Array.from({ length: 10 }, (_, i) => 'Activity ' + String(i + 9).padStart(2, '0')))
-    expect(html).toContain('aria-haspopup="dialog"')
+      createElement(WeeklySession, { children: createElement(Weekly, {recentSeriesIds:['event:day07','event:day08','event:day09']}) })))
+    const titles = html.match(/Activity \d+/g) ?? []
+    expect(titles).toHaveLength(10)
+    expect(titles).not.toContain('Activity 07')
+    expect(titles).not.toContain('Activity 08')
+    expect(titles).not.toContain('Activity 09')
+    expect(titles).not.toContain('Activity 06')
+    expect(html).not.toContain('aria-haspopup="dialog"')
     expect(html).toContain('href="/weekly"')
+    expect(html).toContain('href="/opportunities"')
+  })
+
+  it('excludes unadmitted live events from the settings preview as well as the homepage', () => {
+    const opportunities = [activity, {...activity, opportunity_id:'new', title:'Too soon', first_published_at:'2026-12-29T10:00:00Z'},
+      {...activity, opportunity_id:'unknown', title:'Unknown date', first_published_at:null}]
+    test.times = { new:'2026-12-29T10:00:00Z', unknown:null }
+    test.reviews = {one:'human_approved',new:'human_approved',unknown:'human_approved'}
+    test.load.mockReturnValue({phase:{phase:'ok',bundle:{...bundle,opportunities}}})
+    const html = page()
+    expect(html).toContain(activity.title)
+    expect(html).not.toContain('Too soon')
+    expect(html).not.toContain('Unknown date')
+    expect(html).toContain(eventCopy.en.editionExcluded)
+    expect(html).toContain(eventCopy.en.editionHelp)
+  })
+  it('reports unavailable with live Opportunities entry if verified metadata is unavailable', () => {
+    test.metadataAvailable = false
+    const html = page()
+    expect(html).toContain(eventCopy.en.unavailable)
+    expect(html).toContain('href="/opportunities"')
+    expect(html).not.toContain(activity.title)
+  })
+
+  it('suppresses old data and offers deliberate page reload when a different live pin deploys', () => {
+    test.receiptStatus = 'outdated'
+    const html = page()
+    expect(html).toContain(eventCopy.en.refreshNeeded)
+    expect(html).toContain(eventCopy.en.refreshPage)
+    expect(html).not.toContain(activity.title)
   })
 
   it('does not claim unverified browser preferences as synchronized on initial render', () => {
