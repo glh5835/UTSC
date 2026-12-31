@@ -4,11 +4,12 @@ import type { OpportunityReviewDecision } from '../../data/sources'
 import { computeMarketStats, SMALL_SAMPLE_THRESHOLD, type MarketStats } from '../market/stats'
 import { EMPTY_FILTER } from '../market/criteria'
 import { marketDay, viewFilter } from '../market/marketHistory'
-import { groupSessions } from '../opportunities/criteria'
+import { sourceLink } from '../../lib/sourceLink'
+import { groupSessions, localDay, opportunityState } from '../opportunities/criteria'
 import { reviewedEvents } from '../opportunities/reviewedEvents'
 import { COURSE_BY_ID } from '../planner/courseMap'
 import { PROGRAM_MAPS, programRoles, type CourseRole } from '../planner/programMaps'
-import { guideOf, HOME_ROLE_IDS, opportunityReason, type HomeRoleId, type MatchReason } from './homeMatch'
+import { guideOf, HOME_ROLE_IDS, matchOpportunity, type HomeRoleId, type HomeSelection, type MatchReason } from './homeMatch'
 
 type Occupation = typeof data.occupations[number]
 export interface HomeQuarter { quarter: string; vacancies: number | null; quality: string | null }
@@ -159,12 +160,26 @@ const roleOrder: Record<CourseRole, number> = { required: 0, choose: 1, elective
 const usable = (bundle: UtscBundle | null | undefined) => bundle && bundle.manifest.run_status !== 'failed' ? bundle : null
 const distinct = <T>(items: readonly T[]): T[] => [...new Set(items)]
 
-/** Home shows the nearest three distinct, reviewed event series in start order.
- * reviewedEvents filters closed/ended/unverified records and sorts by local day,
- * start instant and ID. Group only afterwards so the earliest open session wins.
- * Untimed calls remain available in Practice Opportunities, never as dated events. */
-export function nextHomeOpportunities(bundle: UtscBundle | null, now: Date, reviews?: Readonly<Record<string, OpportunityReviewDecision>>): Opportunity[] {
-  return groupSessions(reviewedEvents(bundle, now, reviews)).slice(0, 3).map(sessions => sessions[0])
+/** The three best matches for the selection, listed in date order. Calls without an event
+ * date are held to the same evidence as events, appear only when they fit, and use their
+ * deadline; those without one come last. */
+export function nextHomeOpportunities(bundle: UtscBundle | null, now: Date, reviews?: Readonly<Record<string, OpportunityReviewDecision>>,
+  selection: HomeSelection = { major: '', year: '', role: '' }): Opportunity[] {
+  if (!usable(bundle)) return []
+  const score = (item: Opportunity) => matchOpportunity(item, selection).score
+  const calls = bundle!.opportunities.filter(item => item.kind === 'ongoing_opportunity' && score(item) > 0 &&
+    item.review_status === 'approved' && (reviews === undefined || reviews[item.opportunity_id] === 'human_approved') &&
+    opportunityState(item, now) === 'open' && sourceLink(item.source_url))
+  const day = (item: Opportunity) => {
+    const field = item.kind === 'event' ? 'start' : 'deadline'
+    const precision = item[`${field}_precision`]
+    return precision === 'date' ? item[`${field}_date`]!
+      : precision === 'datetime' ? localDay(new Date(item[`${field}_at`]!), 'America/Toronto') : '9999'
+  }
+  // Both sorts are stable, so sessions of one day keep the order of reviewedEvents.
+  const byDay = (a: Opportunity, b: Opportunity) => day(a).localeCompare(day(b))
+  return groupSessions([...reviewedEvents(bundle, now, reviews), ...calls].sort(byDay)).map(sessions => sessions[0])
+    .sort((a, b) => score(b) - score(a) || byDay(a, b)).slice(0, 3).sort(byDay)
 }
 
 /** Programme map examples are scoped to the student's selected field and
@@ -264,14 +279,14 @@ export function homeActions(
   const bases = distinct(skills.map(skill => skill.basis))
   const skillBasis: HomeActions['skillBasis'] = !bases.length ? 'none' : bases.length === 1 ? bases[0] : 'mixed'
   const selection = { major, year, role }
-  const opportunities = nextHomeOpportunities(opportunitySource, now, sources.opportunityReviews)
+  const opportunities = nextHomeOpportunities(opportunitySource, now, sources.opportunityReviews, selection)
   // The opportunity page uses today's real date even for demo packages.
   // Never reinterpret a historical demo event as currently upcoming.
   return {
     courses, programId: program?.id ?? null, programUrl: openElective && program?.id === 'cs-major'
       ? 'https://utsc.calendar.utoronto.ca/major-program-computer-science-science-scmaj1688' : program?.url ?? null, programName: program?.name ?? null,
     skills, skillSampleD, skillBasis, roleSampleD: roleStats?.d ?? null, opportunities,
-    opportunityReasons: Object.fromEntries(opportunities.map(item => [item.opportunity_id, opportunityReason(item, selection)])),
+    opportunityReasons: Object.fromEntries(opportunities.map(item => [item.opportunity_id, matchOpportunity(item, selection).reason])),
     resourceCount: pathwaySource?.resources.length ?? null,
   }
 }

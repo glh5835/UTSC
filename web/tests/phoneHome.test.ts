@@ -62,7 +62,7 @@ describe('phone homepage', () => {
     ['en', 'Workshop', 'Data &amp; AI', 'Club in your field'],
     ['zh', '工作坊', '数据与 AI', '专业相关社团'],
     ['fr', 'Atelier', 'Données et IA', 'Club de votre domaine'],
-  ])('renders the same three upcoming groups, short labels and restrictions in %s on both layouts', (lang, workshop, topic, club) => {
+  ])('renders the same three recommended groups, short labels and restrictions in %s on both layouts', (lang, workshop, topic, club) => {
     vi.useFakeTimers({ toFake: ['Date'] })
     try {
       vi.setSystemTime(new Date('2026-12-31T12:00:00Z'))
@@ -76,16 +76,16 @@ describe('phone homepage', () => {
         end_precision: 'unknown', end_date: null, end_at: null, deadline_precision: 'unknown', deadline_date: null, deadline_at: null, ...changes,
       })
       bundle.opportunities = [
-        row('far', '2027-02-06', { topic_ids: ['data_ai'] }),
+        row('far', '2027-02-06', { topic_ids: [], eligibility_note: 'Only registered members' }),
         row('club_session_late', '2027-01-10', { source_post_id: 'series' }),
-        row('club_session_first', '2027-01-02', { source_post_id: 'series', eligibility_note: 'Management Co-op only; waitlist available' }),
+        row('club_session_first', '2027-01-02', { source_post_id: 'series', eligibility_note: 'Management Co-op students only; waitlist available' }),
         row('next', '2027-01-03', { topic_ids: ['data_ai'], registration_url: 'https://utsc.utoronto.ca/test/register' }),
         row('third', '2027-01-04', { organizer_id: 'amacss_utsc' }),
       ]
       const config = { ...DATA_CONFIG, courseBundlePath: '/same', opportunitiesBundlePath: '/same', marketBundlePath: '/same', pathwaysBundlePath: '/same' }
       for (const layout of [PhoneHome, DesktopHome]) {
         const html = render('/', { phase: 'ok', bundle }, layout, config)
-        for (const label of [workshop, topic, club, 'Management Co-op only; waitlist available', 'href="https://utsc.utoronto.ca/test/club_session_first"', 'href="https://utsc.utoronto.ca/test/register"']) expect(html).toContain(label)
+        for (const label of [workshop, topic, club, 'Management Co-op students only; waitlist available', 'href="https://utsc.utoronto.ca/test/club_session_first"', 'href="https://utsc.utoronto.ca/test/register"']) expect(html).toContain(label)
         expect(html).not.toContain('TEST_far')
         expect(html).not.toContain('TEST_club_session_late')
         const titles = [...html.matchAll(/TEST_(club_session_first|next|third)/g)].map(match => match[1])
