@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { marketReturnFocus } from '../../components/marketReturnFocus'
 import type { Opportunity } from '../../data/types'
@@ -14,11 +14,10 @@ import './phoneHome.css'
 
 const locales = { zh: 'zh-CN', en: 'en-CA', fr: 'fr-CA' }
 const phoneWords = {
-  zh: { steps: '首页四个板块', change: '职位空缺，近四季平均和前四季比', until: '截止' },
-  en: { steps: 'Four home sections', change: 'Vacancies, latest four quarters vs previous four', until: 'Due' },
-  fr: { steps: 'Quatre sections de l’accueil', change: 'Postes vacants, quatre derniers trimestres contre les quatre précédents', until: 'Avant' },
+  zh: { tabs: ['课程', '技能', '活动', '市场'], steps: '首页四个板块，左右滑动切换', pick: '切换板块', change: '职位空缺，近四季平均和前四季比', until: '截止' },
+  en: { tabs: ['Courses', 'Skills', 'Events', 'Market'], steps: 'Four home sections, swipe sideways', pick: 'Choose a section', change: 'Vacancies, latest four quarters vs previous four', until: 'Due' },
+  fr: { tabs: ['Cours', 'Compétences', 'Activités', 'Marché'], steps: 'Quatre sections de l’accueil, à faire glisser', pick: 'Choisir une section', change: 'Postes vacants, quatre derniers trimestres contre les quatre précédents', until: 'Avant' },
 }
-
 /** The calendar day printed on the tile: an event's start, or a call's deadline. */
 function tileDay(item: Opportunity): string | null {
   const field = item.kind === 'event' ? 'start' : 'deadline'
@@ -45,43 +44,29 @@ function PhoneContent(props: HomeSourcesProps) {
   const home = useHome(props)
   const { lang, t, copy, actions, actionKey } = home
   const location = useLocation()
-  const head = useRef<HTMLDivElement>(null)
-  const steps = useRef<(HTMLLIElement | null)[]>([])
+  const rail = useRef<HTMLUListElement>(null)
+  const cardsAt = useRef<(HTMLLIElement | null)[]>([])
+  // A tapped card stays selected until the next hand scroll: on a wide screen the last cards share the end of the rail.
+  const tapped = useRef(false)
   const [active, setActive] = useState(0)
+  const release = () => { tapped.current = false }
 
-  // The sentence stays on top while the cards pass under it, so every stop sits just below it.
-  useEffect(() => {
-    const heading = head.current!, section = heading.parentElement!
-    const covered = () => getComputedStyle(heading).position === 'sticky' ? heading.offsetHeight : 0
-    let frame = 0
-    const follow = () => {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => {
-        const line = covered() + 80
-        const passed = steps.current.filter(step => step && step.getBoundingClientRect().top <= line).length
-        setActive(Math.max(0, passed - 1))
-      })
-    }
-    const measure = () => {
-      section.style.setProperty('--ph-head', covered() + 'px')
-      follow()
-    }
-    const size = new ResizeObserver(measure)
-    size.observe(heading)
-    measure()
-    window.addEventListener('scroll', follow, { passive: true })
-    window.addEventListener('resize', measure)
-    return () => {
-      size.disconnect()
-      cancelAnimationFrame(frame)
-      window.removeEventListener('scroll', follow)
-      window.removeEventListener('resize', measure)
-    }
-  }, [])
+  function stops() {
+    const box = rail.current!, first = cardsAt.current[0]!.offsetLeft
+    const last = cardsAt.current.at(-1)!
+    const end = Math.max(0, last.offsetLeft + last.offsetWidth + first - box.clientWidth)
+    return cardsAt.current.map(card => Math.min(end, card!.offsetLeft - first))
+  }
+  function follow() {
+    if (tapped.current) return
+    const at = rail.current!.scrollLeft, distance = stops().map(stop => Math.abs(stop - at))
+    setActive(distance.lastIndexOf(Math.min(...distance)))
+  }
   function go(index: number) {
-    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
-    if (index === 0) window.scrollTo({ top: 0, behavior })
-    else steps.current[index]?.scrollIntoView({ block: 'start', behavior })
+    tapped.current = true
+    setActive(index)
+    rail.current!.scrollTo({ left: stops()[index],
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }
 
   const market = homeMarket(home.preview.occupation.noc_2021)
@@ -149,16 +134,23 @@ function PhoneContent(props: HomeSourcesProps) {
   ]
 
   return <><section className="phone-home" aria-labelledby="ph-heading">
-    <div className="ph-head" ref={head}><h1 id="ph-heading">{home.sentence}</h1></div>
-    <ol className="ph-steps" aria-label={phoneWords[lang].steps}>
-      {cards.map((card, index) => <li key={index} ref={node => { steps.current[index] = node }}>
-        <button type="button" className="ph-dot" aria-label={card.title} aria-current={active === index ? 'step' : undefined} onClick={() => go(index)} />
-        <article className="ph-card">
-          <h2>{card.title}</h2>
-          <div key={actionKey} className="ph-body">{card.body}</div>
-        </article>
+    <h1 id="ph-heading">{home.sentence}</h1>
+    <ul className="ph-rail" ref={rail} tabIndex={0} aria-label={phoneWords[lang].steps} onScroll={follow}
+      onPointerDown={release} onWheel={release} onKeyDown={release}>
+      <li className="ph-line" aria-hidden="true"><svg viewBox="0 0 1246 180" preserveAspectRatio="none">
+        <path d="M0 118L44 114C147 106 249 96 352 86C455 76 557 66 660 56C763 45 865 36 968 24C1060 14 1150 7 1246 3" vectorEffect="non-scaling-stroke" />
+      </svg></li>
+      {cards.map((card, index) => <li key={index} className="ph-card" ref={node => { cardsAt.current[index] = node }}>
+        {index < 3 ? <span className="ph-dot" aria-hidden="true" />
+          : <svg className="ph-star" viewBox="-16 -16 32 32" aria-hidden="true"><path d="M0 -15Q3 -3 15 0Q3 3 0 15Q-3 3 -15 0Q-3 -3 0 -15Z" /></svg>}
+        <h2>{card.title}</h2>
+        <div key={actionKey} className="ph-body">{card.body}</div>
       </li>)}
-    </ol>
+    </ul>
+    <div className="ph-tabs" role="group" aria-label={phoneWords[lang].pick}>
+      {phoneWords[lang].tabs.map((label, index) =>
+        <button key={label} type="button" aria-pressed={active === index} onClick={() => go(index)}>{label}</button>)}
+    </div>
     <span className="visually-hidden" role="status" aria-live="polite">{home.liveSummary}</span>
     {demo && <p className="ph-note">{copy.samplePreview}</p>}
     {home.partial && <p className="ph-note" role="note">{t('market.partialBanner')}</p>}
