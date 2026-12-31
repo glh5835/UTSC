@@ -25,6 +25,7 @@ import { PathwaysPage } from './features/pathways/PathwaysPage'
 import { OpportunitiesPage } from './features/opportunities/OpportunitiesPage'
 import { FavoritesPage } from './features/favorites/FavoritesPage'
 import { NotFoundPage } from './pages/NotFound'
+import { PolicyPage } from './features/policies/PolicyPage'
 import { ResourcesPage } from './features/pathways/ResourcesPage'
 
 const AccountCourseGuide = lazy(() => import('./pages/AccountCourseGuide').then(m => ({ default: m.AccountCourseGuide })))
@@ -94,6 +95,9 @@ export default function App() {
         <Route path="/compare" element={<ComparePage />} />
         <Route path="/resources" element={<ResourcesPage />} />
         <Route path="/opportunities" element={<OpportunitiesPage />} />
+        <Route path="/privacy" element={<PolicyPage id="privacy" />} />
+        <Route path="/terms" element={<PolicyPage id="terms" />} />
+        <Route path="/contact" element={<PolicyPage id="contact" />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
       {phase.kind === 'signedIn' && published && !config.synthetic && config.opportunityReviews &&

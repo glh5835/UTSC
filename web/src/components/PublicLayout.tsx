@@ -9,6 +9,7 @@ import { UPSTREAM_DATA_REPO_URL } from '../data/sources'
 import { labelFor, RUN_STATUS_LABELS } from '../data/labels'
 import { useDataVersion } from '../data/DataVersionContext'
 import { ErrorBoundary } from './ErrorBoundary'
+import { PolicyLinks } from '../features/policies/PolicyPage'
 
 export function PublicLayout({ children }: { children: ReactNode }) {
   const { t, lang } = useLanguage()
@@ -61,6 +62,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
       </main>
       <footer className="site-footer">
         <p>{t('footer.about')}</p>
+        <PolicyLinks />
         <p>{t('footer.preview')}</p>
         <p>
           <a href={UPSTREAM_DATA_REPO_URL} target="_blank" rel="noreferrer">
