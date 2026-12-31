@@ -4,14 +4,16 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react'
 import en, { type TxKey } from './en'
 import zh from './zh'
-import { htmlLangFor, initialLang, isLang, LANG_STORAGE_KEY, type Lang } from './lang'
+import fr from './fr'
+import { htmlLangFor, initialLang, isLang, LANG_STORAGE_KEY, syncHistoryLang, watchHistoryLang, type Lang } from './lang'
 
-const DICTIONARIES: Record<Lang, Record<TxKey, string>> = { en, zh }
+const DICTIONARIES: Record<Lang, Record<TxKey, string>> = { en, zh, fr }
 
 interface LanguageContextValue {
   lang: Lang
@@ -31,33 +33,30 @@ function currentUrlLang(): Lang | null {
   }
 }
 
-function syncUrlLang(lang: Lang): void {
-  try {
-    const url = new URL(window.location.href)
-    url.searchParams.set('lang', lang)
-    window.history.replaceState(null, '', url)
-  } catch {
-    // URL sync is a convenience; language still persists in storage/state.
-  }
-}
-
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>(() =>
-    initialLang(window.location.search, typeof window !== 'undefined' ? window.localStorage : null),
-  )
+  const [lang, setLangState] = useState<Lang>(() => {
+    if (typeof window === 'undefined') return 'en'
+    // Browser policies can block access to the storage property itself.
+    try { return initialLang(window.location.search, window.localStorage) }
+    catch { return initialLang(window.location.search, null) }
+  })
+
+  const selected = useRef(lang)
+  useEffect(() => watchHistoryLang(window, () => selected.current), [])
 
   useEffect(() => {
     document.documentElement.lang = htmlLangFor(lang)
   }, [lang])
 
   const setLang = useCallback((next: Lang) => {
+    selected.current = next
     setLangState(next)
     try {
       window.localStorage.setItem(LANG_STORAGE_KEY, next)
     } catch {
       // Ignore storage failures; URL and state still carry the choice.
     }
-    syncUrlLang(next)
+    syncHistoryLang(window, next)
   }, [])
 
   const t = useCallback(

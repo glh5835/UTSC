@@ -21,11 +21,27 @@ export interface DatasetResult {
   reload: () => void
 }
 
+// A restored session can mount the login notice and the home dashboard together.
+// Share their in-flight work only. A later retry must always fetch again.
+type ValidatedLoad = ReturnType<typeof loadAndValidateBundle>
+type Validator = Parameters<typeof loadAndValidateBundle>[1]
+const activeLoads = new WeakMap<Validator, Map<string, ValidatedLoad>>()
+export function loadSharedBundle(url: string, validate: Validator) {
+  const active = activeLoads.get(validate) ?? new Map<string, ValidatedLoad>()
+  const existing = active.get(url)
+  if (existing) return existing
+  const loading = loadAndValidateBundle(url, validate).finally(() => active.delete(url))
+  active.set(url, loading)
+  activeLoads.set(validate, active)
+  return loading
+}
+
 /** Loads and validates one bundle URL; shared by the market pages with the
  * same whole-bundle rejection semantics as the sample viewer. */
 export function useMarketBundle(url?: string): DatasetResult {
   const { config, validator } = useDataVersion()
   const targetUrl = url ?? config.marketBundlePath
+  const [startedUrl, setStartedUrl] = useState(targetUrl)
   const [phase, setPhase] = useState<LoadPhase>({ phase: 'loading' })
   const [stale, setStale] = useState<DatasetResult['stale']>(null)
   const [retryNonce, setRetryNonce] = useState(0)
@@ -33,15 +49,21 @@ export function useMarketBundle(url?: string): DatasetResult {
 
   useEffect(() => {
     const request = ++requestRef.current
+    setStartedUrl(targetUrl)
     setPhase({ phase: 'loading' })
     setStale(null)
     let cancelled = false
     async function run() {
       try {
         const validate = await validator()
-        const result = await loadAndValidateBundle(targetUrl, validate)
+        if (cancelled || request !== requestRef.current) return
+        const result = await loadSharedBundle(targetUrl, validate)
         if (cancelled || request !== requestRef.current) return
         if (result.status === 'ok') {
+          if (config.mode === 'published' && config.datasetVersion && result.bundle.manifest.dataset_version !== config.datasetVersion) {
+            setPhase({ phase: 'rejected', issues: [{ code: 'boundary', message: 'Bundle does not match the pinned dataset version' }] })
+            return
+          }
           setStale(stalenessInfo(result.bundle.manifest.generated_at, new Date()))
           setPhase({ phase: 'ok', bundle: result.bundle })
         } else {
@@ -59,18 +81,22 @@ export function useMarketBundle(url?: string): DatasetResult {
     return () => {
       cancelled = true
     }
-  }, [targetUrl, retryNonce, validator])
+  }, [targetUrl, retryNonce, validator, config.mode, config.datasetVersion])
 
-  return { phase, stale, reload: () => setRetryNonce((n) => n + 1) }
+  return { phase: startedUrl === targetUrl ? phase : { phase: 'loading' }, stale: startedUrl === targetUrl ? stale : null, reload: () => setRetryNonce((n) => n + 1) }
 }
 
 /** Loading / fetch-error / rejected panel shared by both market pages. */
-export function DatasetStatePanels({ phase, onRetry }: { phase: LoadPhase; onRetry: () => void }) {
+export function DatasetStatePanels({ phase, onRetry, loadingMotion = false }: {
+  phase: LoadPhase
+  onRetry: () => void
+  loadingMotion?: boolean
+}) {
   const { t } = useLanguage()
   switch (phase.phase) {
     case 'loading':
       return (
-        <p className="state state-loading" role="status" aria-live="polite">
+        <p className={loadingMotion ? 'state state-loading catalog-loading' : 'state state-loading'} role="status" aria-live="polite">
           {t('market.loading')}
         </p>
       )
@@ -87,17 +113,8 @@ export function DatasetStatePanels({ phase, onRetry }: { phase: LoadPhase; onRet
     case 'rejected':
       return (
         <section className="panel panel-error" aria-live="assertive">
-          <h2>{t('sample.rejectedTitle')}</h2>
-          <p>{t('sample.rejectedMessage')}</p>
-          <p>{t('sample.issueHeading')}</p>
-          <ul className="issue-list">
-            {phase.issues.slice(0, 20).map((issue, index) => (
-              <li key={`${issue.code}-${index}`}>
-                <code className="issue-code">{issue.code}</code>
-                {issue.path ? <code className="issue-path">{issue.path}</code> : null} {issue.message}
-              </li>
-            ))}
-          </ul>
+          <h2>{t('sample.errorTitle')}</h2>
+          <p>{t('market.errorMessage')}</p>
           <button type="button" onClick={onRetry}>
             {t('sample.retry')}
           </button>

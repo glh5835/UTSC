@@ -44,7 +44,6 @@ function SkillChip({ id, skill }: { id: string; skill: Skill | undefined }) {
   return (
     <span className="chip">
       {skill.label}
-      <code className="chip-id">{skill.skill_id}</code>
     </span>
   )
 }

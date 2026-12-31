@@ -1,0 +1,9 @@
+.cm-info { display: grid; gap: .42rem; margin-top: .55rem; font-size: .875rem; color: #253952; line-height: 1.5; overflow-wrap: anywhere; }
+.cm-tags, .cm-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: .28rem .45rem; }
+.cm-tags > span { background: #e7f5f1; color: #146054; padding: .17rem .55rem; border-radius: .4rem; font-size: .82rem; font-weight: 550; }
+.cm-line b { color: #465e7c; font-size: .81rem; font-weight: 600; }
+.cm-line span { flex: 1 1 11rem; }
+.cm-info small { color: #50617a; font-size: .8rem; }
+.cm-info .cm-warning, .cm-line[data-warning="true"] b { color: #8a5104; }
+.cm-compact { display: grid; gap: .1rem; color: #065c4e; font-size: .77rem; line-height: 1.45; }
+.cm-compact span + span { color: #405976; }

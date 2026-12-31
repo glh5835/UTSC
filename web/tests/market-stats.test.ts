@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   CANONICAL_ROLE_IDS,
   EMPTY_FILTER,
+  LEGACY_ROLE_IDS,
   formalJobs,
   matchesFilter,
   matchesPostedDate,
@@ -112,8 +113,8 @@ const filter = (partial: Partial<typeof EMPTY_FILTER>): typeof EMPTY_FILTER => (
 
 /* ────────────────────────── 八角色与金融/风险子标签 ────────────────────────── */
 
-describe('formal scope: eight canonical roles, subtypes are not categories', () => {
-  // Hand count: 8 formal jobs, one per canonical role. financial_analysis and
+describe('formal scope: canonical roles and subtype handling', () => {
+  // Hand count: one job per legacy role and a second financial/risk job. financial_analysis and
   // risk_analysis appear as subtypes of financial_risk_analyst, never as
   // separate rows.
   const b = bundleOf([
@@ -138,11 +139,32 @@ describe('formal scope: eight canonical roles, subtypes are not categories', () 
     expect(formalJobs(b, EMPTY_FILTER)).toHaveLength(9)
   })
 
-  it('role distribution shows exactly the eight canonical rows', () => {
+  it('includes all 14 roles and preserves the historical job counts', () => {
     const overview = computeMarketOverview(b, EMPTY_FILTER)
     expect(overview.roleDistribution.map((row) => row.roleId)).toEqual([...CANONICAL_ROLE_IDS])
     // 7 roles × 1 job each; financial_risk_analyst collects r8 + r9 → 2
-    expect(overview.roleDistribution.map((row) => row.count)).toEqual([1, 1, 1, 1, 1, 1, 1, 2])
+    expect(overview.roleDistribution.map((row) => row.count)).toEqual([1, 1, 1, 1, 1, 1, 1, 2, 0, 0, 0, 0, 0, 0])
+  })
+
+  it('counts observed jobs from each additional role with the shared formal-scope rule', () => {
+    const newRoles = CANONICAL_ROLE_IDS.slice(LEGACY_ROLE_IDS.length)
+    const expanded = bundleOf([
+      ...newRoles.map((role) => job({ role, level: 'new_grad', tech: ['sql'] })),
+      job({ role: 'software_developer', level: 'entry_level', analyzable: false }),
+      job({ role: 'software_developer', level: 'unknown' }),
+    ], [skill('sql', 'technical')])
+    const selected = filter({ roles: ['software_developer'] })
+    const overview = computeMarketOverview(expanded, selected)
+    expect(overview.stats).toMatchObject({ f: 2, d: 1, technical: [{ skillId: 'sql', n: 1, rate: 1 }] })
+    expect(overview.formalTotal).toBe(7)
+    expect(overview.roleDistribution.slice(LEGACY_ROLE_IDS.length).map(({ count }) => count)).toEqual([2, 1, 1, 1, 1, 1])
+  })
+
+  it('compares an unobserved role without creating a skill rate', () => {
+    const sql = skill('sql', 'technical')
+    const sample = bundleOf([job({ role: 'data_analyst', level: 'new_grad', tech: ['sql'] })], [sql])
+    const rows = compareRoles(sample, EMPTY_FILTER, ['data_analyst', 'web_developer'])
+    expect(rows.map(({ stats }) => [stats.f, stats.d, stats.technical[0].rate])).toEqual([[1, 1, 1], [0, 0, null]])
   })
 
   it('exclusions report one job per reason (primary reason wins, no double counting)', () => {

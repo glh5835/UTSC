@@ -38,9 +38,20 @@ function validateEvidenceSchema(schemas, evidence, attestation) {
   }
 }
 
-const { CANONICAL_ROLE_IDS, FORMAL_CAREER_LEVELS } = await loadMarketCriteria()
+const { LEGACY_ROLE_IDS, FORMAL_CAREER_LEVELS } = await loadMarketCriteria()
 const { REVIEW_AFTER_DAYS } = await loadOpportunityCriteria()
-const expectedQueries = new Set(CANONICAL_ROLE_IDS.flatMap(role => FORMAL_CAREER_LEVELS.map(level => `${role}/${level}`)))
+// Only reviewed query sets belong here. The next version must list its exact
+// role/level pairs independently of the website's wider role catalogue.
+const approvedQueryMatrices = new Map([
+  ['jsearch-role-career-matrix-v1', LEGACY_ROLE_IDS],
+  // Three roles that found too few student postings are no longer searched.
+  ['jsearch-role-career-matrix-v2', ['data_analyst', 'business_analyst', 'data_scientist', 'data_engineer',
+    'financial_risk_analyst', 'software_developer', 'web_developer', 'actuarial_analyst', 'statistical_analyst',
+    'cybersecurity_analyst', 'it_support']],
+].map(([version, roles]) => [version, roles.flatMap(role => FORMAL_CAREER_LEVELS.map(level => `${role}/${level}`))]))
+// The pinned contract differs from this one only by six added roles, so releases approved
+// under it stay valid. They may contain nothing that it did not define.
+const EARLIER_CONTRACT = 'bcfec50bcd0b1852560996e13cd4fb15c4effa6f'
 const isComplete = status => ['verified_publishable', 'checked_no_valid_results'].includes(status)
 
 function isPublicSource(value) {
@@ -53,6 +64,10 @@ function isPublicSource(value) {
 function verifyCoverage(bundle, evidence) {
   const { market, market_history: history, sources } = evidence
   const manifest = bundle.manifest
+  const expectedQueries = approvedQueryMatrices.get(manifest.query_config_version)
+  if (!expectedQueries || market.query_config_version !== manifest.query_config_version) {
+    throw new Error('Unknown or mismatched production query configuration')
+  }
   let latestJobCount = bundle.market_jobs.length
   if (history) {
     const historicalIds = new Set(history.historical_job_ids)
@@ -71,7 +86,7 @@ function verifyCoverage(bundle, evidence) {
     }
   }
   if ((!history && market.collected_from !== manifest.collected_from) || market.collected_to !== manifest.collected_to ||
-      market.query_config_version !== manifest.query_config_version || market.query_config_version !== 'jsearch-role-career-matrix-v1' || !market.usage_ref ||
+      !market.usage_ref ||
       !market.collected_from || !market.collected_to || Date.parse(market.collected_to) > Date.parse(manifest.generated_at) ||
       market.unique_source_jobs < latestJobCount || market.unique_source_jobs > market.raw_rows) {
     throw new Error('Production market evidence does not reconcile to the bundle')
@@ -130,9 +145,14 @@ export async function verifyProductionPackage(directory, pin) {
     throw new Error('A protected release pin with the exact version, digests and approval reference is required')
   }
   const contract = readProductionContract()
-  if (pin.contractCommit !== contract.contractCommit) throw new Error('Approval points to a different upstream contract commit')
+  const earlier = pin.contractCommit === EARLIER_CONTRACT
+  if (!earlier && pin.contractCommit !== contract.contractCommit) throw new Error('Approval points to a different upstream contract commit')
   const result = await verifyD7Package(directory, pin.inventorySha256, contract)
-  const { bundle, bundleSha256, synthetic, files, opportunityReviews } = result
+  const { bundle, bundleSha256, synthetic, files, opportunityReviews, opportunityFirstPublished } = result
+  if (earlier && (bundle.manifest.query_config_version !== 'jsearch-role-career-matrix-v1' ||
+      bundle.market_jobs.some(job => job.role_id !== null && !LEGACY_ROLE_IDS.includes(job.role_id)))) {
+    throw new Error('The approved contract does not include the roles or searches of this package')
+  }
   const evidence = json(files.get('release_evidence.json'))
   const attestation = json(files.get('release_attestation.json'))
   validateEvidenceSchema(contract.schemas, evidence, attestation)
@@ -157,6 +177,9 @@ export async function verifyProductionPackage(directory, pin) {
   const organizers = new Map(bundle.organizers.map(organizer => [organizer.organizer_id, organizer]))
   const generated = Date.parse(bundle.manifest.generated_at)
   const confirmed = Date.parse(attestation.confirmed_at)
+  if (Object.values(opportunityFirstPublished).some(time => time === null || Date.parse(time) > confirmed)) {
+    throw new Error('Approved first-publication timestamps must be confirmed at or before this approval')
+  }
   if (bundle.opportunities.some(item => {
     const verified = Date.parse(item.verified_at)
     const organizer = organizers.get(item.organizer_id)
@@ -167,5 +190,5 @@ export async function verifyProductionPackage(directory, pin) {
   })) {
     throw new Error('Every production opportunity requires current human approval')
   }
-  return { bundle, bundleBytes: result.bundleBytes, schemaBytes: result.schemaBytes, opportunityReviews }
+  return { bundle, bundleBytes: result.bundleBytes, schemaBytes: result.schemaBytes, opportunityReviews, opportunityFirstPublished }
 }

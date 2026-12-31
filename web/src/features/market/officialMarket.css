@@ -1,0 +1,24 @@
+.official-market .official-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(11rem, 1fr);
+  gap: 1rem;
+}
+.official-controls label { display: grid; gap: .4rem; min-width: 0; }
+.official-controls select { width: 100%; min-width: 0; max-width: 100%; }
+.official-market h3 { margin: 1.3rem 0 .6rem; }
+.official-market dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  gap: .85rem;
+  margin: .6rem 0;
+}
+.official-market dt { font-size: .9rem; }
+.official-market dd { margin: .25rem 0 0; font-size: 1.25rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.panel.official-market ul.monthly-bars li { grid-template-columns: 5rem 1fr 6rem; }
+.official-market .monthly-bars strong { text-align: right; }
+@media (max-width: 650px) {
+  .official-market .official-controls { grid-template-columns: minmax(0, 1fr); }
+  .panel.official-market ul.monthly-bars li { grid-template-columns: 4.7rem 1fr 6rem; gap: .4rem; }
+}
+
+.panel.official-market ul.monthly-bars strong { overflow-wrap: anywhere; white-space: normal; }

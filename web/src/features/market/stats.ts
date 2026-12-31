@@ -7,8 +7,8 @@ import {
   type CanonicalRoleId,
   type MarketFilter,
   type ScopeExclusions,
-} from './criteria'
-import { scopeExclusions } from './criteria'
+} from './criteria.ts'
+import { scopeExclusions } from './criteria.ts'
 
 /**
  * Frozen-plan market metrics (市场指标 / A2), computed over one filter result:
@@ -67,8 +67,8 @@ export interface RoleDistributionRow {
 
 export interface MarketOverview {
   stats: MarketStats
-  /** Per-role sample distribution. The role dimension of the filter is NOT
-   * applied here (all eight rows always shown); area/level/date filters are. */
+  /** Per-role sample distribution across the full directory, filtered by
+   * area, level and date. */
   roleDistribution: RoleDistributionRow[]
   /** Jobs excluded from formal scope, by primary reason. */
   exclusions: ScopeExclusions
@@ -110,7 +110,7 @@ function notAnalyzableBreakdown(jobs: readonly MarketJob[]): NotAnalyzableBreakd
   return { missing, unavailable, presentButNotAnalyzable }
 }
 
-function statsFor(jobs: readonly MarketJob[], skills: readonly Skill[]): MarketStats {
+export function statsFor(jobs: readonly MarketJob[], skills: readonly Skill[]): MarketStats {
   const f = jobs.length
   const dJobs = jobs.filter((job) => job.description_analyzable)
   const d = dJobs.length
@@ -130,8 +130,7 @@ export function computeMarketStats(bundle: UtscBundle, filter: MarketFilter): Ma
 
 export function computeMarketOverview(bundle: UtscBundle, filter: MarketFilter): MarketOverview {
   const formal = bundle.market_jobs.filter(isFormalScopeJob)
-  // Role distribution ignores the role dimension (so all eight rows always
-  // render) and keeps the shared area/level/date dimensions.
+  // Keep the role directory visible under the shared area/level/date filters.
   const distributionFilter: MarketFilter = { ...filter, roles: [] }
   const roleDistribution = CANONICAL_ROLE_IDS.map((roleId) => {
     const rows = formal.filter(

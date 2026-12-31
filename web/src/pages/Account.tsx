@@ -1,16 +1,23 @@
+import { Surface } from '../components/Surface'
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
+import type { Handover } from '../features/planner/planSync'
 import type { User } from '@supabase/supabase-js'
 import { useAuth } from '../auth/AuthContext'
-import { useProfile } from '../auth/useProfile'
-import { SUPABASE_ENV_KEYS } from '../lib/supabase'
+import { SignUpConsent } from '../features/policies/PolicyPage'
 import { usePageTitle } from '../usePageTitle'
 import { useLanguage } from '../i18n/LanguageContext'
 
-export function AccountPage() {
+export function AccountPage({ guestPlan, signedInHere, onHandoverLogin }: {
+  guestPlan: Handover | null
+  signedInHere?: string
+  onHandoverLogin: (id: string) => void
+}) {
   const { t } = useLanguage()
-  usePageTitle(t('nav.account'))
+  usePageTitle(t('my.accountSettings'))
   const { phase, signUp, signIn, requestReset, mailState, verifyEmailLink, recovery, setNewPassword, accountDeleted } = useAuth()
+  const loc = useLocation()
+  const returning = (guestPlan && loc.state?.fromPlanner) || loc.state?.fromWeekly === true
   const [mode, setMode] = useState<'signIn' | 'signUp' | 'reset'>('signIn')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -36,19 +43,21 @@ export function AccountPage() {
           : { kind: 'error', text: t('account.errorGeneric') })
       } else if (mode === 'signUp') {
         const result = await signUp(email.trim(), password)
+        if (returning && result.signedInUserId) onHandoverLogin(result.signedInUserId)
         if (result.outcome === 'confirmation-required') {
           // Registration was accepted by the server, but no session exists:
           // the user must confirm the email first. This is NOT signed-in.
           setNotice({ kind: 'info', text: t('account.confirmationRequired') })
           setPassword('')
         } else if (result.outcome === 'error') {
-          setNotice({ kind: 'error', text: result.message ?? t('account.errorGeneric') })
+          setNotice({ kind: 'error', text: t('account.errorGeneric') })
         }
         // signed-in outcome: AuthProvider switches to the signed-in view.
       } else {
         const result = await signIn(email.trim(), password)
+        if (returning && result.signedInUserId) onHandoverLogin(result.signedInUserId)
         if (result.outcome === 'error') {
-          setNotice({ kind: 'error', text: result.message ?? t('account.errorGeneric') })
+          setNotice({ kind: 'error', text: t('account.errorGeneric') })
         }
       }
     } catch {
@@ -56,6 +65,15 @@ export function AccountPage() {
     } finally {
       setBusy(false)
     }
+  }
+
+  if (loc.state?.fromWeekly === true && phase.kind === 'signedIn' && phase.user.id === signedInHere && !recovery && !mailState) {
+    return <Navigate to="/weekly" replace state={{ fromWeekly: true }} />
+  }
+  if (loc.state?.fromPlanner && guestPlan && phase.kind === 'signedIn' && phase.user.id === signedInHere && !recovery && !mailState) {
+    return <Navigate to="/planner" replace state={{
+      planOwner: signedInHere,
+    }} />
   }
 
   const authForm = (
@@ -87,6 +105,7 @@ export function AccountPage() {
           {notice.text}
         </p>
       ) : null}
+      {mode === 'signUp' ? <SignUpConsent /> : null}
       <div className="account-actions">
         <button type="submit" disabled={busy}>
           {t(busy ? 'account.working' : mode === 'signIn' ? 'account.signIn' : mode === 'signUp' ? 'account.signUp' : 'account.sendReset')}
@@ -129,16 +148,12 @@ export function AccountPage() {
 
   return (
     <>
-      <h1>{t('nav.account')}</h1>
+      <h1>{t('my.accountSettings')}</h1>
       <p className="lead">{t('account.intro')}</p>
       {phase.kind === 'unconfigured' ? (
         <section className="panel panel-placeholder" aria-live="polite">
           <h2>{t('account.notConfiguredTitle')}</h2>
           <p>{t('account.notConfiguredBody')}</p>
-          <p>
-            <code>{SUPABASE_ENV_KEYS.url}</code> · <code>{SUPABASE_ENV_KEYS.publishableKey}</code>
-          </p>
-          <p className="note">{t('account.notConfiguredNote')}</p>
         </section>
       ) : phase.kind === 'loading' ? (
         <p className="state state-loading" role="status" aria-live="polite">
@@ -181,43 +196,15 @@ export function AccountPage() {
 function SignedInView({ user }: { user: User }) {
   const { t } = useLanguage()
   const { signOut, deleteAccount } = useAuth()
-  const { phase, save } = useProfile(user)
-  const [displayName, setDisplayName] = useState('')
-  const [hydrated, setHydrated] = useState(false)
-  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
-  const [saveError, setSaveError] = useState('')
   const [accountError, setAccountError] = useState('')
   const [accountBusy, setAccountBusy] = useState(false)
   const [confirmDeletion, setConfirmDeletion] = useState(false)
   const [deletePassword, setDeletePassword] = useState('')
 
-  // Hydrate the name when the profile arrives — but only once per account, so
-  // a language switch never overwrites unsaved text. Course completion is
-  // managed by A3's course page and passed through unchanged here.
-  if (phase.kind === 'ready' && !hydrated) {
-    setDisplayName(phase.data.display_name ?? '')
-    setHydrated(true)
-  }
-  if ((phase.kind === 'idle' || phase.kind === 'loading' || phase.kind === 'error') && hydrated) {
-    setHydrated(false)
-  }
-
-  async function handleSave(event: FormEvent) {
-    event.preventDefault()
-    if (saveState === 'saving' || phase.kind !== 'ready') return
-    setSaveState('saving')
-    setSaveError('')
-    const result = await save({
-      display_name: displayName.trim() || null,
-      completed_course_ids: phase.data.completed_course_ids,
-    })
-    if ('staleOwner' in result && result.staleOwner) return
-    if (!result.ok) {
-      setSaveState('error')
-      setSaveError(result.message)
-    } else {
-      setSaveState('saved')
-    }
+  function cancelDeletion() {
+    setConfirmDeletion(false)
+    setDeletePassword('')
+    setAccountError('')
   }
 
   async function runAccountAction(action: () => Promise<boolean>, error: string) {
@@ -235,72 +222,36 @@ function SignedInView({ user }: { user: User }) {
   return (
     <section className="panel" aria-live="polite">
       <h2>{t('account.signedInAs')}</h2>
-      <p>
-        <code>{user.email ?? user.id}</code>
-      </p>
+      {user.email && <p>{user.email}</p>}
 
-      {phase.kind === 'loading' ? (
-        <p className="state state-loading" role="status">{t('account.loadingProfile')}</p>
-      ) : phase.kind === 'error' ? (
-        <p className="banner banner-error" role="alert">
-          {t('account.profileLoadFailed')} <code>{phase.message}</code>
-        </p>
-      ) : phase.kind === 'ready' ? (
-        <form onSubmit={handleSave}>
-          <label className="field">
-            <span>{t('account.displayName')}</span>
-            <input
-              type="text"
-              maxLength={80}
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-            />
-          </label>
-          <p className="note">{t('account.courseSummary', { count: phase.data.completed_course_ids.length })}</p>
-          <p>
-            <Link to="/courses">{t('account.manageCourses')}</Link>
-            {' · '}
-            <Link to="/profile">{t('account.manageSkills')}</Link>
-          </p>
-          {saveState === 'saved' ? (
-            <p className="state state-ok" role="status">{t('account.saved')}</p>
-          ) : null}
-          {saveState === 'error' ? (
-            <p className="banner banner-error" role="alert">
-              {t('account.saveFailed')} <code>{saveError}</code>
-            </p>
-          ) : null}
-          <div className="account-actions">
-            <button type="submit" disabled={saveState === 'saving'}>
-              {saveState === 'saving' ? t('account.saving') : t('account.save')}
-            </button>
-          </div>
-        </form>
-      ) : null}
+      <p><Link to="/profile">{t('nav.profile')}</Link></p>
       <div className="account-actions">
         <button type="button" disabled={accountBusy} onClick={() => void runAccountAction(signOut, t('account.signOutFailed'))}>{t('account.signOut')}</button>
-        {user.email && !confirmDeletion ? <button type="button" className="link-button" disabled={accountBusy} onClick={() => setConfirmDeletion(true)}>{t('account.deleteAccount')}</button> : null}
+        {user.email ? <button type="button" className="link-button" disabled={accountBusy} aria-haspopup="dialog" onClick={() => { setAccountError(''); setConfirmDeletion(true) }}>{t('account.deleteAccount')}</button> : null}
       </div>
       {confirmDeletion ? (
+        <Surface kind="confirm" title={t('account.deleteAccount')} subtitle={user.email}
+          dismissible={!accountBusy} onDismiss={cancelDeletion}>
         <form className="account-form" onSubmit={event => {
           event.preventDefault()
           const password = deletePassword
           setDeletePassword('')
           void runAccountAction(() => deleteAccount(user, password), t('account.deleteFailed'))
         }}>
-          <h3>{t('account.deleteAccount')}</h3>
           <p>{t('account.deleteWarning')}</p>
           <label className="field">
             <span>{t('account.currentPassword')}</span>
             <input type="password" autoComplete="current-password" required value={deletePassword} disabled={accountBusy} onChange={event => setDeletePassword(event.target.value)} />
           </label>
           <div className="account-actions">
-            <button type="submit" disabled={accountBusy}>{t('account.confirmDelete')}</button>
-            <button type="button" className="link-button" disabled={accountBusy} onClick={() => { setConfirmDeletion(false); setDeletePassword(''); setAccountError('') }}>{t('a3.common.cancel')}</button>
+            <button type="button" disabled={accountBusy} onClick={cancelDeletion}>{t('a3.common.cancel')}</button>
+            <button type="submit" className="danger" disabled={accountBusy || !deletePassword}>{t('account.confirmDelete')}</button>
           </div>
+          {accountError && <p className="banner banner-error" role="alert">{accountError}</p>}
         </form>
+        </Surface>
       ) : null}
-      {accountError ? <p className="banner banner-error" role="alert">{accountError}</p> : null}
+      {!confirmDeletion && accountError ? <p className="banner banner-error" role="alert">{accountError}</p> : null}
     </section>
   )
 }

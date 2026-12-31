@@ -5,14 +5,14 @@ import type { MarketJob, UtscBundle } from '../../data/types'
  *
  * Formal market statistics (frozen plan, 市场指标 + A2):
  * - role_classification_status must be "classified" AND role_id must be one
- *   of the eight canonical role ids. financial_analysis / risk_analysis are
+ *   of the canonical role ids. financial_analysis / risk_analysis are
  *   sub-labels of financial_risk_analyst (role_subtype), never extra
  *   categories.
  * - career_level_status must be "classified" AND career_level must be one of
  *   internship / new_grad / entry_level.
  * - needs_review, outside_scope, unknown and potential_senior NEVER enter
  *   formal role or level statistics. They are reported separately as
- *   exclusions, never packaged as a ninth role.
+ *   exclusions.
  *
  * Filter semantics (frozen plan A2):
  * - within one dimension, multiple selections are OR;
@@ -27,7 +27,7 @@ import type { MarketJob, UtscBundle } from '../../data/types'
  *   is active.
  */
 
-export const CANONICAL_ROLE_IDS = [
+export const LEGACY_ROLE_IDS = [
   'data_analyst',
   'business_analyst',
   'bi_analyst',
@@ -38,7 +38,27 @@ export const CANONICAL_ROLE_IDS = [
   'financial_risk_analyst',
 ] as const
 
+export const CANONICAL_ROLE_IDS = [
+  ...LEGACY_ROLE_IDS,
+  'software_developer',
+  'web_developer',
+  'actuarial_analyst',
+  'statistical_analyst',
+  'cybersecurity_analyst',
+  'it_support',
+] as const
+
 export type CanonicalRoleId = (typeof CANONICAL_ROLE_IDS)[number]
+
+/** No longer searched, because too few postings came back. Records and saved links that already use them stay valid. */
+export const RETIRED_ROLE_IDS: readonly CanonicalRoleId[] = ['bi_analyst', 'product_analyst', 'operations_analyst']
+
+export const isSearchedRole = (id: CanonicalRoleId) => !RETIRED_ROLE_IDS.includes(id)
+
+/** The roles offered for a new choice, plus a retired one that is already chosen so it can be seen and changed. */
+export function roleOptions(chosen: readonly CanonicalRoleId[] = []): CanonicalRoleId[] {
+  return CANONICAL_ROLE_IDS.filter(id => isSearchedRole(id) || chosen.includes(id))
+}
 
 export const FORMAL_CAREER_LEVELS = ['internship', 'new_grad', 'entry_level'] as const
 export type FormalCareerLevel = (typeof FORMAL_CAREER_LEVELS)[number]

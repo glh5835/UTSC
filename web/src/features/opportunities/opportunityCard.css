@@ -1,0 +1,97 @@
+.opportunity-sessions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.opportunity-session {
+  border-top: 1px solid var(--line);
+  padding-block: .75rem;
+}
+
+.opportunity-session h3 {
+  margin-block: 0 .375rem;
+}
+
+.opportunity-session .read-more,
+.opportunity-session-disclosure summary {
+  min-height: 44px;
+  max-width: 100%;
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.opportunity-session-disclosure {
+  margin-block-start: .6rem;
+  border-block-start: 1px solid var(--line);
+}
+
+.opportunity-session-disclosure summary {
+  box-sizing: border-box;
+  padding: .65rem .25rem;
+  cursor: pointer;
+}
+
+.opportunity-session-disclosure summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.opportunity-session-disclosure:not([open]) .opportunity-sessions-collapse,
+.opportunity-session-disclosure[open] .opportunity-sessions-expand {
+  display: none;
+}
+
+.site .opportunity-next-session > p {
+  margin-block: 0 .35rem;
+}
+
+.opportunity-facts {
+  display: grid;
+  gap: .3rem;
+}
+
+.site .opportunity-facts p {
+  margin: 0;
+}
+
+.opportunity-dates,
+.opportunity-location {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem .85rem;
+}
+
+.cf-content .opportunity-dates { margin-block-end: .8rem; }
+.site .cf-content .opportunity-dates p { margin: 0; }
+
+.opportunity-save-note { margin-block: -.25rem .65rem; }
+
+.opportunity-card .op-actions {
+  flex-direction: row;
+  align-items: center;
+  gap: .35rem .75rem;
+  border-block-start: 1px solid var(--line);
+  margin-block: .6rem 0;
+  padding-block-start: .35rem;
+}
+
+.opportunity-card .op-actions button:disabled {
+  color: var(--ink-muted);
+  border-color: var(--line);
+  background: transparent;
+  cursor: not-allowed;
+}
+
+.site .opportunity-card > .chip-list { margin-block-start: 0; }
+.site .opportunity-card { padding-bottom: .75rem; }
+.site .opportunity-card .op-actions > button.read-more { font-size: 1rem; }
+.op-full-text { white-space: pre-wrap; }
+.opportunity-card .chip { white-space: normal; }
+.opportunity-card .op-actions :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}

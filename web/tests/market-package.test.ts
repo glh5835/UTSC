@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { checkCrossRecords, createBundleValidator, loadAndValidateBundle, type SchemaSet } from '../src/data/validation'
 import type { UtscBundle } from '../src/data/types'
-import { EMPTY_FILTER, formalJobs, type MarketFilter } from '../src/features/market/criteria'
+import { EMPTY_FILTER, formalJobs, LEGACY_ROLE_IDS, type MarketFilter } from '../src/features/market/criteria'
 import { compareRoles, computeMarketOverview, formatPercent, SMALL_SAMPLE_THRESHOLD } from '../src/features/market/stats'
 import {
   isDefaultParams,
@@ -105,10 +105,10 @@ describe('demo package hand-computed statistics', () => {
     expect(overview.stats.notAnalyzable).toEqual({ missing: 3, unavailable: 1, presentButNotAnalyzable: 0 })
   })
 
-  it('role distribution matches the hand-computed table, eight rows only', () => {
+  it('role distribution matches the historical hand-computed table with six empty roles', () => {
     const overview = computeMarketOverview(demo, EMPTY_FILTER)
-    expect(overview.roleDistribution.map((row) => row.count)).toEqual([7, 3, 3, 3, 1, 2, 1, 2])
-    expect(overview.roleDistribution).toHaveLength(8)
+    expect(overview.roleDistribution.slice(0, LEGACY_ROLE_IDS.length).map((row) => row.count)).toEqual([7, 3, 3, 3, 1, 2, 1, 2])
+    expect(overview.roleDistribution.slice(LEGACY_ROLE_IDS.length).map(({ count, d }) => [count, d])).toEqual(Array.from({ length: 6 }, () => [0, 0]))
   })
 
   it('scope exclusions: 1 role-pending + 1 outside-scope + 1 level-pending', () => {
@@ -189,6 +189,15 @@ describe('demo package hand-computed statistics', () => {
 })
 
 describe('filter URL round-trip', () => {
+  it('keeps additional roles in market and comparison deep links', () => {
+    const params = new URLSearchParams({ role: 'data_analyst,software_developer,it_support,unrecognized' })
+    const filter = parseFilter(params)
+    expect(filter.roles).toEqual(['data_analyst', 'software_developer', 'it_support'])
+    expect(parseFilter(serializeFilter(filter))).toEqual(filter)
+    expect(serializeComparisonParams(EMPTY_FILTER, [...filter.roles].reverse()).get('compare'))
+      .toBe('data_analyst,software_developer,it_support')
+  })
+
   it('absent params mean 全部 (empty filter)', () => {
     expect(parseFilter(new URLSearchParams(''))).toEqual(EMPTY_FILTER)
     expect(isDefaultParams(new URLSearchParams(''))).toBe(true)

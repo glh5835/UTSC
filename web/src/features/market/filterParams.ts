@@ -3,7 +3,7 @@ import {
   FORMAL_CAREER_LEVELS,
   MARKET_AREAS,
   type MarketFilter,
-} from './criteria'
+} from './criteria.ts'
 
 /**
  * URL round-trip for market filters. Filters live in the router's query

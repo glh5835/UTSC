@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { displayDate } from '../../i18n/displayDate'
+import { Surface } from '../../components/Surface'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
-import { useProfile } from '../../auth/useProfile'
+import { useProfile, type SaveResult } from '../../auth/useProfile'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { usePageTitle } from '../../usePageTitle'
 import type { TxKey } from '../../i18n/en'
@@ -9,7 +11,6 @@ import type { Skill } from '../../data/types'
 import type { ExperienceSkillExtraction, Interpretation } from '../../lib/skillExtraction'
 import {
   experienceTextError,
-  EXTRACTION_RULE_SET_VERSION,
   extractExperienceSkills,
   MAX_EXPERIENCE_LENGTH,
 } from '../../lib/skillExtraction'
@@ -83,7 +84,7 @@ export function ProfileSkillsPage() {
       return false
     }
     if (!result.ok) {
-      setError(`${t(prefix)} ${result.message ?? ''}`.trim())
+      setError(t(prefix))
       return false
     }
     return true
@@ -192,14 +193,20 @@ export function ProfileSkillsPage() {
     <>
       <h1>{t('nav.profile')}</h1>
       <p className="lead">{t('a3.profile.intro')}</p>
-      <p className="note">{t('a3.profile.ruleVersion', { version: EXTRACTION_RULE_SET_VERSION })}</p>
+      {profile.phase.kind === 'ready' ? (
+        <ProfileNameForm name={profile.phase.data.display_name ?? ''} save={profile.save} />
+      ) : profile.phase.kind === 'error' ? (
+        <p className="banner banner-error" role="alert">{t('account.profileLoadFailed')}</p>
+      ) : (
+        <p className="state state-loading" role="status">{t('account.loadingProfile')}</p>
+      )}
       {notice ? <p className="state state-ok" role="status">{notice}</p> : null}
       {error ? <p className="banner banner-error" role="alert">{error}</p> : null}
 
       {personal.phase.kind === 'loading' ? <p className="state">{t('a3.profile.loading')}</p> : null}
       {personal.phase.kind === 'error' ? (
         <section className="panel panel-error">
-          <p>{t('a3.profile.loadError')} <code>{personal.phase.message}</code></p>
+          <p>{t('a3.profile.loadError')}</p>
           <button type="button" onClick={personal.reload}>{t('a3.profile.retry')}</button>
         </section>
       ) : null}
@@ -245,6 +252,7 @@ export function ProfileSkillsPage() {
                 catalogReady={Boolean(bundle)}
                 confirmedSkills={data.skills}
                 editing={editingId === experience.id}
+                error={error}
                 editText={editText}
                 pendingDelete={pendingDelete === experience.id}
                 busy={busy === experience.id}
@@ -293,14 +301,13 @@ export function ProfileSkillsPage() {
           <option value="">{t('a3.profile.manualSelect')}</option>
           {skills.map((skill) => (
             <option key={skill.skill_id} value={skill.skill_id}>
-              {skill.label} ({skill.skill_id})
+              {skill.label}
             </option>
           ))}
         </select>
         <button type="button" onClick={() => void confirmManualSkill()} disabled={!bundle || !manualSkillId || busy !== null}>
           {t('a3.profile.manualAdd')}
         </button>
-        <p className="note">{t('a3.profile.manualHint')}</p>
       </section>
 
       <section className="panel" aria-labelledby="a3-courses-heading">
@@ -325,6 +332,41 @@ export function ProfileSkillsPage() {
   )
 }
 
+function ProfileNameForm({ name, save }: {
+  name: string
+  save: (update: { display_name: string | null }) => Promise<SaveResult>
+}) {
+  const { t } = useLanguage()
+  const [draft, setDraft] = useState(name)
+  const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    if (status === 'saving' || draft.trim() === name) return
+    setStatus('saving')
+    const result = await save({ display_name: draft.trim() || null })
+    if (result.staleOwner) return
+    if (result.ok) setDraft(draft.trim())
+    setStatus(result.ok ? 'saved' : 'error')
+  }
+
+  return <section className="panel">
+    <h2>{t('account.displayName')}</h2>
+    <form onSubmit={submit}>
+      <label className="field">
+        <span>{t('account.displayName')}</span>
+        <input type="text" maxLength={80} autoComplete="nickname" value={draft}
+          disabled={status === 'saving'} onChange={event => { setDraft(event.target.value); setStatus('idle') }} />
+      </label>
+      <button type="submit" disabled={status === 'saving' || draft.trim() === name}>
+        {t(status === 'saving' ? 'account.saving' : 'account.save')}
+      </button>
+      {status === 'saved' && <p className="state state-ok" role="status">{t('account.saved')}</p>}
+      {status === 'error' && <p className="banner banner-error" role="alert">{t('account.saveFailed')}</p>}
+    </form>
+  </section>
+}
+
 function CandidateList({
   extraction,
   skills,
@@ -344,7 +386,7 @@ function CandidateList({
 }) {
   const { t } = useLanguage()
   if (extraction.language_notice) {
-    return <p className="banner banner-warn">{t('a3.profile.languageNotice', { language: extraction.input_language })}</p>
+    return <p className="banner banner-warn">{t('a3.profile.languageNotice')}</p>
   }
   if (extraction.candidates.length === 0) return <p className="note">{t('a3.profile.noCandidates')}</p>
   const hasNonAffirmed = extraction.candidates.some((candidate) => candidate.interpretation !== 'affirmed')
@@ -354,7 +396,7 @@ function CandidateList({
       <p className="note">{t('a3.profile.candidatesNote')}</p>
       <ul>
         {extraction.candidates.map((candidate, index) => {
-          const label = skills.find((skill) => skill.skill_id === candidate.skill_id)?.label ?? candidate.skill_id
+          const label = skills.find((skill) => skill.skill_id === candidate.skill_id)?.label ?? t('a3.profile.unknownSkill')
           const already = Boolean(
             experienceId && confirmedSkills.some(
               (skill) => skill.source === 'experience' && skill.source_id === experienceId && skill.skill_id === candidate.skill_id,
@@ -363,11 +405,10 @@ function CandidateList({
           return (
             <li key={`${candidate.skill_id}-${index}`} className="a3-candidate">
               <p>
-                <strong>{label}</strong> <code className="chip-id">{candidate.skill_id}</code>{' '}
+                <strong>{label}</strong>{' '}
                 <span className="chip chip-warning">{t(INTERPRETATION_KEY[candidate.interpretation as Interpretation])}</span>
               </p>
               <blockquote className="user-text">{candidate.evidence_text}</blockquote>
-              <p className="note"><code>{candidate.rule_id}</code></p>
               {allowConfirm && experienceId ? (
                 candidate.interpretation === 'affirmed' ? (
                   already ? <span className="chip chip-active-all">{t('a3.profile.alreadyConfirmed')}</span> : (
@@ -394,6 +435,7 @@ function ExperienceItem({
   catalogReady,
   confirmedSkills,
   editing,
+  error,
   editText,
   pendingDelete,
   busy,
@@ -412,6 +454,7 @@ function ExperienceItem({
   catalogReady: boolean
   confirmedSkills: readonly UserSkillRecord[]
   editing: boolean
+  error: string
   editText: string
   pendingDelete: boolean
   busy: boolean
@@ -425,35 +468,44 @@ function ExperienceItem({
   onDelete: () => void
   onConfirmCandidate: (skillId: string) => void
 }) {
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
   const sourced = confirmedSkills.filter(
     (skill) => skill.source === 'experience' && skill.source_id === experience.id,
   ).length
   const extraction = extractExperienceSkills(editing ? editText : experience.text, skills)
+  const [discard, askDiscard] = useState(false)
+  const dirty = editText !== experience.text
+  const cancel = () => dirty ? askDiscard(!discard) : onCancelEdit()
+  const discardText = { zh: '放弃未保存的修改？', en: 'Discard unsaved changes?', fr: 'Abandonner les modifications ?' }[lang]
+  const discardLabel = { zh: '放弃修改', en: 'Discard changes', fr: 'Abandonner' }[lang]
   return (
     <article className="a3-experience">
-      {editing ? (
-        <>
+      {editing && <Surface kind={discard ? 'confirm' : 'task'} title={discard ? discardText : t('a3.profile.edit')}
+        subtitle={t('a3.profile.experienceHeading')} dismissible={!busy}
+        onDismiss={cancel} onBack={dirty ? cancel : undefined}
+        footer={<div className="account-actions">
+          <button type="button" onClick={cancel} disabled={busy}>{t('a3.common.cancel')}</button>
+          {discard ? <button type="button" className="danger" onClick={() => { askDiscard(false); onCancelEdit() }}>{discardLabel}</button>
+            : <button type="button" onClick={onSave} disabled={!dirty || busy}>{t('a3.profile.save')}</button>}
+        </div>}>
+        {discard ? <p className="user-text">{summarize(editText)}</p> : <>
           <label className="field">
             <span>{t('a3.profile.experienceLabel')}</span>
             <textarea rows={5} maxLength={MAX_EXPERIENCE_LENGTH} value={editText} onChange={(event) => onEditText(event.target.value)} />
           </label>
           <p className="note">{t('a3.profile.charCount', { count: editText.length, max: MAX_EXPERIENCE_LENGTH })}</p>
           {sourced > 0 ? <p className="banner banner-warn">{t('a3.profile.editWarning', { count: sourced })}</p> : null}
-          <div className="account-actions">
-            <button type="button" onClick={onSave} disabled={busy}>{t('a3.profile.save')}</button>
-            <button type="button" className="link-button" onClick={onCancelEdit}>{t('a3.common.cancel')}</button>
-          </div>
+          {error && <p role="alert" className="banner banner-error">{error}</p>}
           {catalogReady ? (
             <CandidateList extraction={extraction} skills={skills} allowConfirm={false} />
           ) : <p className="note">{t('a3.profile.catalogUnavailable')}</p>}
-        </>
-      ) : (
-        <>
+        </>}
+      </Surface>}
+      <div>
           <p className="user-text a3-experience-text">{experience.text}</p>
           <dl className="def-list">
-            <div className="def-row"><dt>{t('a3.profile.created')}</dt><dd><code>{experience.created_at}</code></dd></div>
-            <div className="def-row"><dt>{t('a3.profile.updated')}</dt><dd><code>{experience.updated_at}</code></dd></div>
+            <div className="def-row"><dt>{t('a3.profile.created')}</dt><dd>{displayDate(experience.created_at, lang, 'local')}</dd></div>
+            <div className="def-row"><dt>{t('a3.profile.updated')}</dt><dd>{displayDate(experience.updated_at, lang, 'local')}</dd></div>
           </dl>
           {catalogReady ? (
             <CandidateList
@@ -471,16 +523,17 @@ function ExperienceItem({
             <button type="button" className="link-button" onClick={onAskDelete} disabled={busy}>{t('a3.profile.delete')}</button>
           </div>
           {pendingDelete ? (
-            <div className="banner banner-warn" role="alert">
-              <p>{t('a3.profile.deleteWarning', { count: sourced })}</p>
-              <div className="account-actions">
-                <button type="button" onClick={onDelete} disabled={busy}>{t('a3.profile.confirmDelete')}</button>
-                <button type="button" className="link-button" onClick={onCancelDelete}>{t('a3.common.cancel')}</button>
-              </div>
-            </div>
+            <Surface title={t('a3.profile.confirmDelete')} kind="confirm" onDismiss={onCancelDelete} dismissible={!busy}
+              footer={<div className="account-actions">
+                <button type="button" onClick={onCancelDelete} disabled={busy}>{t('a3.common.cancel')}</button>
+                <button type="button" className="danger" onClick={onDelete} disabled={busy}>{t('a3.profile.confirmDelete')}</button>
+              </div>}>
+              <p className="user-text">{summarize(experience.text)}</p>
+              <p className="banner banner-warn">{t('a3.profile.deleteWarning', { count: sourced })}</p>
+              {error && <p role="alert" className="banner banner-error">{error}</p>}
+            </Surface>
           ) : null}
-        </>
-      )}
+      </div>
     </article>
   )
 }
@@ -500,22 +553,21 @@ function ConfirmedSkillRow({
   busy: boolean
   onRevoke: () => void
 }) {
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
   return (
     <li className="a3-confirmed-skill">
       <p>
         <strong>{label ?? t('a3.profile.unknownSkill')}</strong>{' '}
-        <code className="chip-id">{skill.skill_id}</code>{' '}
         <span className="chip">{t(sourceLabel(skill.source))}</span>
       </p>
       <p>
         {skill.source === 'course' ? (
           course ? <>{course.title} <code>{skill.source_id}</code></> : <span className="banner banner-warn">{t('a3.profile.unknownCourse')} <code>{skill.source_id}</code></span>
         ) : skill.source === 'experience' ? (
-          experience ? <><span className="muted">{t('a3.profile.experienceSourceExcerpt')}: </span>{summarize(experience.text)} <code>{skill.source_id}</code></> : <span className="banner banner-error">{t('a3.profile.missingExperience')} <code>{skill.source_id}</code></span>
+          experience ? <><span className="muted">{t('a3.profile.experienceSourceExcerpt')}: </span>{summarize(experience.text)}</> : <span className="banner banner-error">{t('a3.profile.missingExperience')}</span>
         ) : t('a3.profile.source.manual')}
       </p>
-      <p className="note">{t('a3.profile.confirmedAt')} <code>{skill.confirmed_at}</code></p>
+      <p className="note">{t('a3.profile.confirmedAt')} {displayDate(skill.confirmed_at, lang, 'local')}</p>
       <button type="button" className="link-button" onClick={onRevoke} disabled={busy}>{t('a3.profile.revoke')}</button>
     </li>
   )

@@ -10,6 +10,8 @@ import {
 import type { Session, User } from '@supabase/supabase-js'
 import { createDeletionClient, getSupabase, SUPABASE_CONFIGURED } from '../lib/supabase'
 import type { MailCallback } from './emailCallback'
+import { clearEventPreferences } from '../features/weekly/eventPreferences'
+import { clearAccountDrafts } from '../features/planner/draft'
 
 /**
  * Real Supabase Auth session state.
@@ -31,11 +33,13 @@ export type AuthPhase =
 
 export interface SignUpResult {
   outcome: 'confirmation-required' | 'signed-in' | 'error'
+  signedInUserId?: string
   message?: string
 }
 
 export interface SignInResult {
   outcome: 'signed-in' | 'error'
+  signedInUserId?: string
   message?: string
 }
 
@@ -61,11 +65,17 @@ function redirectToSite() {
   return new URL('/', window.location.origin).href
 }
 
+// A previous confirmation or invalid-link notice belongs to that callback.
+// Explicit form sign-in starts a new flow. Pending verification is left intact.
+function clearCompletedCallback(current: MailCallback | null) {
+  return current?.kind === 'invalid' || current?.kind === 'confirmation-redirect' ? null : current
+}
+
 export function AuthProvider({ children, callback = null }: { children: ReactNode; callback?: MailCallback | null }) {
   const [phase, setPhase] = useState<AuthPhase>(() =>
     SUPABASE_CONFIGURED ? { kind: 'loading' } : { kind: 'unconfigured' },
   )
-  const [userKey, setUserKey] = useState<string | null>(null)
+  const userId = phase.kind === 'signedIn' ? phase.user.id : null
   const [mail, setMail] = useState(callback)
   const [recoveryUserId, setRecoveryUserId] = useState<string | null>(null)
   const [accountDeleted, setAccountDeleted] = useState(false)
@@ -75,36 +85,42 @@ export function AuthProvider({ children, callback = null }: { children: ReactNod
     if (!supabase) return
 
     let cancelled = false
+    let authEventObserved = false
+    let activeUserId: string | null = null
     supabase.auth
       .getSession()
-      .then(({ data }) => {
-        if (cancelled) return
+      .then(({ data, error }) => {
+        if (cancelled || authEventObserved) return
         const session: Session | null = data.session
         if (session?.user) {
-          setUserKey(session.user.id)
+          activeUserId = session.user.id
           setPhase({ kind: 'signedIn', user: session.user })
           if (callback?.kind === 'recovery-redirect') setRecoveryUserId(session.user.id)
         } else {
+          if (!error) clearAccountDrafts()
           setPhase({ kind: 'signedOut' })
         }
       })
       .catch(() => {
-        if (!cancelled) setPhase({ kind: 'signedOut' })
+        if (!cancelled && !authEventObserved) setPhase({ kind: 'signedOut' })
       })
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'INITIAL_SESSION') return // handled by getSession above
+      if (cancelled || event === 'INITIAL_SESSION') return // handled by getSession above
+      authEventObserved = true
       const user = session?.user ?? null
       if (user) {
         // SIGNED_IN / TOKEN_REFRESHED / USER_UPDATED: switching identity
         // changes the user key, which invalidates profile caches downstream.
-        setUserKey(user.id)
+        if (activeUserId && activeUserId !== user.id) clearAccountDrafts(activeUserId)
+        activeUserId = user.id
         setPhase({ kind: 'signedIn', user })
         setRecoveryUserId(current => event === 'PASSWORD_RECOVERY' ? user.id : current === user.id ? current : null)
       } else {
-        setUserKey(null)
+        activeUserId = null
+        clearAccountDrafts()
         setPhase({ kind: 'signedOut' })
         setRecoveryUserId(null)
       }
@@ -118,12 +134,13 @@ export function AuthProvider({ children, callback = null }: { children: ReactNod
 
   const signUp = useCallback(async (email: string, password: string): Promise<SignUpResult> => {
     setAccountDeleted(false)
+    setMail(clearCompletedCallback)
     const supabase = getSupabase()
     if (!supabase) return { outcome: 'error', message: 'Supabase is not configured' }
     const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: redirectToSite() } })
     if (error) return { outcome: 'error', message: error.message }
     if (data.session && data.user) {
-      return { outcome: 'signed-in' }
+      return { outcome: 'signed-in', signedInUserId: data.session.user.id }
     }
     // Registration accepted but no session: the project requires email
     // confirmation. This MUST NOT be presented as a signed-in state.
@@ -132,6 +149,7 @@ export function AuthProvider({ children, callback = null }: { children: ReactNod
 
   const signIn = useCallback(async (email: string, password: string): Promise<SignInResult> => {
     setAccountDeleted(false)
+    setMail(clearCompletedCallback)
     const supabase = getSupabase()
     if (!supabase) return { outcome: 'error', message: 'Supabase is not configured' }
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
@@ -139,7 +157,7 @@ export function AuthProvider({ children, callback = null }: { children: ReactNod
     if (!data.session?.user) {
       return { outcome: 'error', message: 'Sign-in returned no session' }
     }
-    return { outcome: 'signed-in' }
+    return { outcome: 'signed-in', signedInUserId: data.session.user.id }
   }, [])
 
   const signOut = useCallback(async () => {
@@ -191,12 +209,16 @@ export function AuthProvider({ children, callback = null }: { children: ReactNod
       return false
     }
     setAccountDeleted(true)
-    const { data: current } = await supabase.auth.getSession()
-    if (current.session?.user.id === user.id) {
-      await supabase.auth.signOut({ scope: 'local' })
-      setUserKey(null)
-      setPhase({ kind: 'signedOut' })
-      setRecoveryUserId(null)
+    try {
+      const { data: current } = await supabase.auth.getSession()
+      if (current.session?.user.id === user.id) {
+        await supabase.auth.signOut({ scope: 'local' })
+        setPhase({ kind: 'signedOut' })
+        setRecoveryUserId(null)
+      }
+    } finally {
+      clearEventPreferences(user.id)
+      clearAccountDrafts(user.id)
     }
     return true
   }, [])
@@ -205,10 +227,10 @@ export function AuthProvider({ children, callback = null }: { children: ReactNod
     ? (mail.intent === 'recovery' ? 'verify-recovery' : 'verify')
     : mail?.kind === 'invalid' ? 'invalid'
       : mail?.kind === 'confirmation-redirect' ? 'confirmed' : null
-  const recovery = Boolean(recoveryUserId && recoveryUserId === userKey)
+  const recovery = Boolean(recoveryUserId && recoveryUserId === userId)
   const value = useMemo<AuthContextValue>(
-    () => ({ phase, userId: userKey, signUp, signIn, signOut, requestReset, mailState, verifyEmailLink, recovery, setNewPassword, deleteAccount, accountDeleted }),
-    [phase, userKey, signUp, signIn, signOut, requestReset, mailState, verifyEmailLink, recovery, setNewPassword, deleteAccount, accountDeleted],
+    () => ({ phase, userId, signUp, signIn, signOut, requestReset, mailState, verifyEmailLink, recovery, setNewPassword, deleteAccount, accountDeleted }),
+    [phase, userId, signUp, signIn, signOut, requestReset, mailState, verifyEmailLink, recovery, setNewPassword, deleteAccount, accountDeleted],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

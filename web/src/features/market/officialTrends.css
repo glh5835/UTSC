@@ -1,0 +1,228 @@
+/* rgb() keeps these out of the automatic night palette: the lines have night values of their own. */
+.official-trends {
+  --ot-line-0: rgb(31 79 143);
+  --ot-line-1: rgb(217 100 26);
+  --ot-line-2: rgb(42 157 92);
+  --ot-line-3: rgb(142 91 208);
+  --ot-line-4: rgb(232 123 164);
+  --ot-tint: color-mix(in srgb, var(--accent) 8%, var(--panel));
+  --ot-up: rgb(11 110 95);
+  --ot-down: rgb(179 38 30);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  font-size: .95rem;
+  line-height: 1.5;
+}
+.official-trends :is(h2, p) { margin: 0; }
+.official-trends h2 { font-size: 1.14rem; line-height: 1.35; }
+.official-trends button, .official-trends select { font: inherit; }
+.official-trends :is(button, select, input, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ot-small { color: var(--ink-muted); font-size: .85rem; }
+.ot-small > strong { color: var(--ink); }
+.ot-none { color: var(--ink-muted); font-size: .85rem; }
+.ot-card { min-width: 0; padding: 20px 24px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+
+.ot-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.ot-tools .market-official { margin-inline-start: auto; }
+.official-trends select {
+  min-height: 44px; max-width: 100%; padding: 0 12px; color: var(--ink);
+  background-color: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+}
+.ot-field { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-muted); }
+.ot-program-select { display: none; }
+.ot-segments { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 13px; }
+.ot-segments button { min-height: 44px; padding: 0 14px; color: var(--ink-muted); font-weight: 600; background: transparent; border: 0; border-radius: 9px; cursor: pointer; }
+.ot-segments button:hover { color: var(--ink); background: var(--ot-tint); }
+.ot-segments button[aria-pressed='true'] { color: var(--accent-ink); background: var(--accent); }
+
+.ot-highlights {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ot-main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 540px), 1fr)); gap: 16px; }
+.ot-chart, .ot-compare { display: flex; flex-direction: column; gap: 12px; }
+.ot-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
+
+.ot-plot { min-width: 0; overflow: hidden; }
+.ot-plot svg { display: block; max-width: 100%; }
+.ot-grid { stroke: var(--line); stroke-width: 1; opacity: .7; }
+.ot-zero { opacity: 1; }
+.ot-axis { fill: var(--ink-muted); font-size: 12px; }
+.ot-cursor { stroke: var(--ink-muted); stroke-dasharray: 3 4; }
+.ot-line path { stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.ot-line circle { stroke-width: 2; }
+.ot-line-name { fill: var(--ink); font-size: 13px; font-weight: 600; }
+.ot-line.is-highlighted path { stroke-width: 4.5; }
+.ot-line.is-dimmed { opacity: .22; }
+.ot-empty { padding: 48px 12px; color: var(--ink-muted); text-align: center; }
+
+.ot-readings { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding-top: 12px; border-top: 1px solid var(--line); }
+.ot-readings select { margin-inline-end: 6px; }
+.ot-readings button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 9px; color: inherit; font-size: .9rem; text-align: start; background: transparent; border: 1px solid transparent; border-radius: 9px; cursor: pointer; }
+.ot-readings button.is-highlighted { background: var(--ot-tint); }
+.ot-readings button[aria-pressed='true'] { border-color: var(--accent); }
+.ot-readings i { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+
+.ot-compare table { width: 100%; min-width: 0; border-collapse: collapse; font-size: .9rem; }
+.ot-compare :is(th, td) { padding: 11px 6px; text-align: end; vertical-align: middle; overflow-wrap: normal; border-bottom: 1px solid var(--line); }
+.ot-compare td { white-space: nowrap; }
+.ot-compare :is(td small, .ot-none) { white-space: normal; }
+.ot-compare th:first-child { padding-inline-start: 4px; text-align: start; }
+.ot-compare thead th { background: none; color: var(--ink-muted); font-size: .82rem; font-weight: 500; line-height: 1.35; }
+.ot-compare tbody tr:last-child > * { border-bottom: 0; }
+.ot-compare tbody tr.is-highlighted { background: var(--ot-tint); }
+.ot-compare tbody th { font-weight: 600; }
+.ot-compare label { display: flex; align-items: center; gap: 9px; min-height: 28px; cursor: pointer; }
+.ot-compare label:has(input:disabled) { cursor: default; }
+.ot-compare input { flex: none; width: 18px; height: 18px; margin: 0; }
+.ot-compare td small, .ot-compare label small { display: block; color: var(--ink-muted); font-size: .8rem; font-weight: 400; }
+.ot-up { color: var(--ot-up); }
+.ot-down { color: var(--ot-down); }
+.ot-outlook { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.ot-bars { display: inline-flex; gap: 3px; }
+.ot-bars i { width: 12px; height: 7px; background: var(--line); border-radius: 2px; }
+.ot-bars i.on { background: var(--accent); }
+
+.ot-guide { padding-block: 4px; }
+.ot-guide summary { padding: 12px 0; font-weight: 600; cursor: pointer; }
+.official-trends .ot-guide ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; margin: 14px 0; padding: 0; list-style: none; }
+.ot-guide li { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.ot-guide li > span:last-child { color: var(--ink-muted); font-size: .9rem; }
+.official-trends .ot-guide > p:last-child { margin-bottom: 14px; }
+
+@media (max-width: 720px) {
+  .official-trends { gap: 12px; }
+  .ot-card { padding: 16px; }
+  .ot-programs { display: none; }
+  .ot-program-select { display: flex; }
+  .ot-field { flex: 1 1 130px; flex-direction: column; align-items: stretch; gap: 4px; font-size: .85rem; }
+  /* Below 16px, iPhones zoom in on a focused control. */
+  .official-trends select { font-size: 16px; }
+  .ot-tools .market-official { flex: 1 1 100%; justify-content: center; }
+  .ot-highlights { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .ot-highlights > div { align-items: center; padding: 10px 14px; }
+  .ot-highlights strong { order: 1; margin-inline-start: auto; font-size: 1.25rem; }
+  .ot-highlights span { flex: 1 1 0; }
+  .ot-readings button { min-height: 44px; }
+  .ot-guide { padding-block: 4px; }
+  .official-trends .ot-guide ul { grid-template-columns: minmax(0, 1fr); }
+}
+/* The table needs about 480px. Each row then becomes a block, its figures under their names. */
+@media (max-width: 580px) {
+  .ot-compare :is(table, tbody) { display: block; }
+  .ot-compare thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .ot-compare tbody tr { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-inline: -8px; padding: 12px 8px; border-top: 1px solid var(--line); border-radius: 8px; }
+  .ot-compare tbody tr > * { padding: 0; text-align: start; border: 0; }
+  .ot-compare tbody th { grid-column: 1 / -1; padding: 0; }
+  .ot-compare tbody label { min-height: 32px; }
+  .ot-compare tbody td { grid-column: span 2; font-weight: 600; white-space: normal; }
+  .ot-compare tbody td:nth-of-type(-n+2) { grid-column: span 3; }
+  .ot-compare tbody td::before { content: attr(data-label); display: block; color: var(--ink-muted); font-size: .8rem; font-weight: 400; line-height: 1.35; }
+  .ot-outlook { align-items: flex-start; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ot-line, .ot-line path { transition: opacity 120ms, stroke-width 120ms; }
+}
+@media screen {
+  :root[data-theme=night] .official-trends {
+    --ot-line-0: rgb(90 155 255);
+    --ot-line-1: rgb(200 105 31);
+    --ot-line-2: rgb(31 158 99);
+    --ot-line-3: rgb(142 91 208);
+    --ot-line-4: rgb(217 102 154);
+    --ot-up: var(--night-green);
+    --ot-down: var(--night-red);
+  }
+  :root[data-theme=night] :is(.official-trends, .market-official-panel) .ot-bars i.on { background: var(--night-blue); }
+}
+
+/* Highlights — refined visual design */
+
+.ot-highlights > .ot-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 16px 20px;
+
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, #7299ee 9%, var(--panel)),
+    var(--panel) 85%
+  );
+
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 3px 12px rgb(30 64 120 / 4%);
+}
+
+.ot-highlights small {
+  flex-basis: auto;
+  font-size: .83rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.ot-highlights strong {
+  color: #3267d6;
+  font-size: 1.85rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -.035em;
+  margin: 2px 0;
+}
+
+.ot-highlights span {
+  color: var(--ink);
+  font-size: .9rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* Hover interaction */
+
+@media (hover: hover) and (pointer: fine)
+  and (prefers-reduced-motion: no-preference) {
+
+  .ot-highlights > .ot-card {
+    transition:
+      transform 200ms ease,
+      box-shadow 200ms ease,
+      border-color 200ms ease;
+  }
+
+  .ot-highlights > .ot-card:hover {
+    transform: translateY(-4px);
+    border-color: #a5bce9;
+    box-shadow: 0 10px 24px rgb(50 103 214 / 12%);
+  }
+}
+
+/* Mobile layout */
+
+@media (max-width: 720px) {
+  .ot-highlights > .ot-card {
+    padding: 12px 16px;
+    gap: 4px;
+  }
+
+  .ot-highlights strong {
+    order: 0;
+    margin-inline-start: 0;
+    font-size: 1.5rem;
+  }
+
+  .ot-highlights span {
+    flex: initial;
+  }
+}
+
+/* Dark mode */
+
+:root[data-theme=night] .ot-highlights strong {
+  color: #8eb5ff;
+}

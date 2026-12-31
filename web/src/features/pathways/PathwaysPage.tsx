@@ -1,3 +1,7 @@
+import { useResultMotion } from '../../components/useResultMotion'
+import { displayDate } from '../../i18n/displayDate'
+import { Surface } from '../../components/Surface'
+import { marketDay, quarterEnding } from '../market/marketHistory'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FavoriteButton } from '../favorites/FavoritesContext'
@@ -9,20 +13,19 @@ import { useDataVersion } from '../../data/DataVersionContext'
 import { labelFor, LEVEL_LABELS, RESOURCE_TYPE_LABELS, ROLE_LABELS } from '../../data/labels'
 import type { Resource, UtscBundle } from '../../data/types'
 import {
-  RECOMMENDATION_RULE_SET_VERSION,
-  RECOMMENDATION_RULE_UPSTREAM_PATH,
   recommendResources,
   roleSkillOverview,
   type BeginnerFit,
 } from '../../lib/recommend'
-import { CANONICAL_ROLE_IDS, type CanonicalRoleId } from '../market/criteria'
-import { formatPercent } from '../market/stats'
+import { PathwaySkills } from './PathwayChoices'
+import { EMPTY_FILTER, type CanonicalRoleId } from '../market/criteria'
 import { DatasetStatePanels, useMarketBundle } from '../market/useMarketBundle'
 import { usePersonalSkills } from '../profile/usePersonalSkills'
 import type { UserSkillRecord } from '../profile/personalSkills'
 import type { PathItemInput, PathItemRecord, PathItemStatus } from './learningPaths'
 import { PATH_ITEM_STATUSES } from './learningPaths'
 import { useLearningPaths } from './useLearningPaths'
+import { SkillExploration } from './SkillExploration'
 
 const FIT_LABEL_KEY: Record<BeginnerFit, TxKey> = {
   beginner_friendly: 'a4.pathways.fit.beginner_friendly',
@@ -69,6 +72,7 @@ export function PathwaysPage() {
   // only when the account identity changes, never on a language switch.
   const [roleId, setRoleId] = useState<CanonicalRoleId | null>(null)
   const [targets, setTargets] = useState<string[]>([])
+  const results = useResultMotion<HTMLOListElement>(targets)
   const [checkedResources, setCheckedResources] = useState<string[]>([])
   const [activePathId, setActivePathId] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
@@ -102,10 +106,19 @@ export function PathwaysPage() {
     }
     return map
   }, [personalData])
-
+  
+  const explorationFilter = useMemo(
+  () =>
+    bundle
+      ? quarterEnding(
+          marketDay(bundle, config.mode !== 'published'),
+        )
+      : undefined,
+  [bundle, config.mode],
+)
   const overview = useMemo(
-    () => (bundle && roleId ? roleSkillOverview(bundle, roleId) : null),
-    [bundle, roleId],
+    () => (bundle && roleId ? roleSkillOverview(bundle, roleId, quarterEnding(marketDay(bundle, config.mode !== 'published'))) : null),
+    [bundle, roleId, config.mode],
   )
 
   const recommendations = useMemo(
@@ -114,7 +127,7 @@ export function PathwaysPage() {
   )
 
   const savedPaths = paths.phase.kind === 'ready' ? paths.phase.data.paths : []
-  const nameOf = (skillId: string) => skillsLabel(bundle, skillId)
+  const nameOf = (skillId: string) => skillsLabel(bundle, skillId) ?? t('a3.profile.unknownSkill')
 
   function clearFeedback() {
     setNotice('')
@@ -179,7 +192,7 @@ export function PathwaysPage() {
       )
       return
     }
-    setError(`${t('a4.pathways.saveError')} ${result.message ?? ''}`.trim())
+    setError(t('a4.pathways.saveError'))
   }
 
   async function retryPartialSave() {
@@ -224,7 +237,7 @@ export function PathwaysPage() {
         : t('a4.pathways.addItemSuccess', { count: result.savedCount ?? 1 })
       setNotice(message)
     } else {
-      setError(`${t('a4.pathways.itemActionError')} ${result.message ?? ''}`.trim())
+      setError(t('a4.pathways.itemActionError'))
     }
   }
 
@@ -237,7 +250,7 @@ export function PathwaysPage() {
     if (targetsMessage(result)) {
       setNotice(t('a4.pathways.statusSaved', { status: t(STATUS_LABEL_KEY[status]) }))
     } else {
-      setError(`${t('a4.pathways.itemActionError')} ${result.message ?? ''}`.trim())
+      setError(t('a4.pathways.itemActionError'))
     }
   }
 
@@ -250,7 +263,7 @@ export function PathwaysPage() {
     if (targetsMessage(result)) {
       setNotice(t('a4.pathways.itemRemoved'))
     } else {
-      setError(`${t('a4.pathways.itemActionError')} ${result.message ?? ''}`.trim())
+      setError(t('a4.pathways.itemActionError'))
     }
   }
 
@@ -265,7 +278,7 @@ export function PathwaysPage() {
       if (activePathId === pathId) setActivePathId('')
       setNotice(t('a4.pathways.pathDeleted'))
     } else {
-      setError(`${t('a4.pathways.itemActionError')} ${result.message ?? ''}`.trim())
+      setError(t('a4.pathways.itemActionError'))
     }
   }
 
@@ -277,6 +290,29 @@ export function PathwaysPage() {
         : [...current, skillId],
     )
   }
+
+  function selectLearningTarget(skillId: string) {
+  clearFeedback()
+
+  setTargets((current) =>
+    current.includes(skillId)
+      ? current
+      : [...current, skillId],
+  )
+}
+
+function exploreSkillResources(skillId: string) {
+  selectLearningTarget(skillId)
+
+  requestAnimationFrame(() => {
+    document
+      .getElementById('a4-recs-heading')
+      ?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      })
+  })
+}
 
   function toggleResourceCheck(resourceId: string) {
     setCheckedResources((current) =>
@@ -294,10 +330,7 @@ export function PathwaysPage() {
       <h1>{t('nav.pathways')}</h1>
       <p className="lead">{t('a4.pathways.intro')}</p>
       <p className="note">
-        {t('a4.pathways.ruleNote', {
-          version: RECOMMENDATION_RULE_SET_VERSION,
-          path: RECOMMENDATION_RULE_UPSTREAM_PATH,
-        })}
+        {t('a4.pathways.ruleNote')}
       </p>
       <p className={config.mode === 'demo' ? 'chip chip-synthetic' : 'chip'}>
         {t(
@@ -319,32 +352,32 @@ export function PathwaysPage() {
 
       <DatasetStatePanels phase={catalog.phase} onRetry={catalog.reload} />
 
-      <section className="panel" aria-labelledby="a4-role-heading">
-        <h2 id="a4-role-heading">{t('a4.pathways.roleHeading')}</h2>
-        <p className="note">{t('a4.pathways.roleNote')}</p>
-        <div className="chip-list" role="radiogroup" aria-label={t('a4.pathways.roleHeading')}>
-          {CANONICAL_ROLE_IDS.map((id) => (
-            <button
-              key={id}
-              type="button"
-              role="radio"
-              aria-checked={roleId === id}
-              className={roleId === id ? 'chip chip-active-all' : 'chip chip-muted'}
-              onClick={() => {
-                clearFeedback()
-                setRoleId(id)
-              }}
-            >
-              {labelFor(ROLE_LABELS, id, lang)} <code className="chip-id">{id}</code>
-            </button>
-          ))}
-        </div>
-        {roleId === null ? <p className="banner banner-warn">{t('a4.pathways.noRole')}</p> : null}
-      </section>
+      {bundle ? (
+  <SkillExploration
+    key={user?.id ?? 'guest'}
+    bundle={bundle}
+    roleId={roleId}
+    onRoleChange={(id) => {
+      clearFeedback()
+      setRoleId(id)
+    }}
+    onExploreResources={exploreSkillResources}
+    onToggleTarget={toggleTarget}
+    roleName={(id) =>
+      labelFor(ROLE_LABELS, id, lang)
+    }
+    confirmedSkillIds={[...confirmedBySkill.keys()]}
+    targetSkillIds={targets}
+    filter={{ ...EMPTY_FILTER, ...explorationFilter }}
+    lang={lang}
+  />
+) : null}
+
+
 
       {roleId !== null && overview ? (
-        <section className="panel" aria-labelledby="a4-skills-heading">
-          <h2 id="a4-skills-heading">{t('a4.pathways.skillsHeading')}</h2>
+        <details className="panel sx-manual-targets sx-pathway-support">
+          <summary>{lang.startsWith('zh') ? '手动选择学习目标' : lang.startsWith('fr') ? 'Choisir manuellement les objectifs' : 'Choose learning targets manually'}</summary>
           <p className="note">{t('a4.pathways.skillsNote')}</p>
           <dl className="def-list">
             <div className="def-row">
@@ -360,82 +393,37 @@ export function PathwaysPage() {
               </dd>
             </div>
           </dl>
-          {overview.d === 0 ? (
-            <p className="empty-state">{t('market.noAnalyzableData')}</p>
+          {overview.f === 0 ? (
+            <p className="empty-state" role="status">{t('market.noRoleRecords')}</p>
+          ) : !overview.rows.some(({ stat }) => stat.n > 0) ? (
+            <p className="empty-state">{t(overview.d ? 'market.noneMentioned' : 'market.noAnalyzableData')}</p>
           ) : (
-            <div className="compare-scroll">
-              <table className="market-table">
-                <caption className="sr-only-sm">{t('a4.pathways.skillsHeading')}</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">{t('a4.pathways.colSkill')}</th>
-                    <th scope="col" className="num">{t('a4.pathways.colMentioning')}</th>
-                    <th scope="col" className="num">{t('market.col.rate')}</th>
-                    <th scope="col">{t('a4.pathways.colConfirmState')}</th>
-                    <th scope="col">{t('a4.pathways.colTarget')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {overview.rows.map(({ skill, stat }) => {
-                    const confirmations = confirmedBySkill.get(skill.skill_id) ?? []
-                    const selected = targets.includes(skill.skill_id)
-                    return (
-                      <tr key={skill.skill_id}>
-                        <td>
-                          {skill.label} <code className="chip-id">{skill.skill_id}</code>
-                        </td>
-                        <td className="num">{stat.n}/{overview.d}</td>
-                        <td className="num">{formatPercent(stat.rate)}</td>
-                        <td>
-                          {confirmations.length > 0 ? (
-                            <span className="chip chip-active-all">
-                              {t('a4.pathways.confirmedChip', {
-                                source: confirmations
-                                  .map((entry) => t(confirmSourceKey(entry.source)))
-                                  .join(', '),
-                              })}
-                            </span>
-                          ) : (
-                            <span className="chip chip-muted">{t('a4.pathways.unconfirmedChip')}</span>
-                          )}
-                        </td>
-                        <td>
-                          <label className="market-option">
-                            <input
-                              type="checkbox"
-                              checked={selected}
-                              onChange={() => toggleTarget(skill.skill_id)}
-                              aria-label={t('a4.pathways.targetToggle', {
-                                skill: `${skill.label} (${skill.skill_id})`,
-                              })}
-                            />
-                            {t(selected ? 'a4.pathways.targetOn' : 'a4.pathways.targetOff')}
-                          </label>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <PathwaySkills overview={overview} targets={targets} toggle={toggleTarget} confirmation={id => {
+              const confirmations = confirmedBySkill.get(id) ?? []
+              return confirmations.length > 0
+                ? <span className="chip chip-active-all">{t('a4.pathways.confirmedChip', {
+                    source: confirmations.map(entry => t(confirmSourceKey(entry.source))).join(', '),
+                  })}</span>
+                : <span className="chip chip-muted">{t('a4.pathways.unconfirmedChip')}</span>
+            }} />
           )}
           <p className="note">{t('a4.pathways.confirmNote')}</p>
           {targets.length === 0 ? (
-            <p className="banner banner-warn" role="status">{t('a4.pathways.noTargets')}</p>
+            <p className="sx-support-note" role="status">{t('a4.pathways.noTargets')}</p>
           ) : (
             <p className="state state-ok" role="status">
               {t('a4.pathways.targetsSelected', { count: targets.length, skills: targets.map(nameOf).join(', ') })}
             </p>
           )}
-        </section>
+        </details>
       ) : null}
 
       {recommendations ? (
-        <section className="panel" aria-labelledby="a4-recs-heading">
-          <h2 id="a4-recs-heading">{t('a4.pathways.recommendationsHeading')}</h2>
+        <section className="panel sx-pathway-support" aria-labelledby="a4-recs-heading">
+          <h2 id="a4-recs-heading">{lang.startsWith('zh') ? '匹配学习资源' : lang.startsWith('fr') ? 'Ressources correspondantes' : 'Matching resources'}</h2>
           <p className="note">{t('a4.pathways.recommendationsNote')}</p>
           {targets.length === 0 ? (
-            <p className="banner banner-warn" role="status">{t('a4.pathways.noTargets')}</p>
+            <p className="sx-support-note" role="status">{t('a4.pathways.noTargets')}</p>
           ) : (
             <>
               {signedIn && savedPaths.length > 0 ? (
@@ -446,8 +434,8 @@ export function PathwaysPage() {
                       <option value="">{t('a4.pathways.addItemSelect')}</option>
                       {savedPaths.map((path) => (
                         <option key={path.id} value={path.id}>
-                          {labelFor(ROLE_LABELS, path.target_role_id, lang)} · {path.id.slice(0, 8)} ·{' '}
-                          {path.items.length}
+                          {labelFor(ROLE_LABELS, path.target_role_id, lang)} · {displayDate(path.created_at, lang, 'local')} ·{' '}
+                          {t('a4.pathways.itemCount', { count: path.items.length })}
                         </option>
                       ))}
                     </select>
@@ -456,7 +444,7 @@ export function PathwaysPage() {
               ) : null}
               {recommendations.unknownTargetSkillIds.length > 0 ? (
                 <p className="banner banner-warn">
-                  {t('a4.pathways.unknownTargets', { ids: recommendations.unknownTargetSkillIds.join(', ') })}
+                  {t('a4.pathways.unknownTargets')}
                 </p>
               ) : null}
               {recommendations.recommendations.length === 0 ? (
@@ -464,7 +452,7 @@ export function PathwaysPage() {
                   {t('a4.pathways.noMatches')}
                 </p>
               ) : (
-                <ol className="reason-list">
+                <ol ref={results} className="reason-list">
                   {recommendations.recommendations.map((entry) => (
                     <li key={entry.resource.resource_id} className="a4-recommendation">
                       <ResourceCard
@@ -512,15 +500,15 @@ export function PathwaysPage() {
         </section>
       ) : null}
 
-      <section className="panel" aria-labelledby="a4-paths-heading">
+      <section className="panel sx-pathway-support" aria-labelledby="a4-paths-heading">
         <h2 id="a4-paths-heading">{t('a4.pathways.pathsHeading')}</h2>
         <p className="note">{t('a4.pathways.pathsNote')}</p>
         {auth.phase.kind === 'unconfigured' ? (
-          <p className="banner banner-warn">{t('a4.pathways.unconfigured')}</p>
+          <p className="sx-support-note">{t('a4.pathways.unconfigured')}</p>
         ) : auth.phase.kind === 'loading' ? (
           <p className="state">{t('account.loadingSession')}</p>
         ) : !signedIn ? (
-          <p className="banner banner-warn">
+          <p className="sx-support-note">
             {t('a4.pathways.signedOut')}{' '}
             <Link to="/account">{t('a4.pathways.signIn')}</Link>
           </p>
@@ -548,7 +536,7 @@ export function PathwaysPage() {
             {paths.phase.kind === 'error' ? (
               <section className="panel panel-error">
                 <p>
-                  {t('a4.pathways.loadError')} <code>{paths.phase.message}</code>
+                  {t('a4.pathways.loadError')}
                 </p>
                 <button type="button" onClick={paths.reload}>{t('a4.pathways.retry')}</button>
               </section>
@@ -560,10 +548,9 @@ export function PathwaysPage() {
               <article key={path.id} className="a4-path card">
                 <h3>
                   {labelFor(ROLE_LABELS, path.target_role_id, lang)}{' '}
-                  <code className="chip-id">{path.target_role_id}</code>
                 </h3>
                 <p className="note">
-                  {t('a4.pathways.pathCreated')} <code>{path.created_at}</code> ·{' '}
+                  {t('a4.pathways.pathCreated')} {displayDate(path.created_at, lang, 'local')} ·{' '}
                   {t('a4.pathways.itemCount', { count: path.items.length })}
                 </p>
                 {path.items.length === 0 ? (
@@ -583,31 +570,20 @@ export function PathwaysPage() {
                   </ul>
                 )}
                 <p className="note">{t('a4.pathways.progressNote')}</p>
-                {pendingDeletePathId === path.id ? (
-                  <div className="banner banner-warn" role="alert">
-                    <p>{t('a4.pathways.deletePathConfirm')}</p>
-                    <div className="account-actions">
-                      <button type="button" onClick={() => void deletePath(path.id)} disabled={busy !== null}>
-                        {t('a4.pathways.confirmDelete')}
-                      </button>
-                      <button type="button" className="link-button" onClick={() => setPendingDeletePathId(null)}>
-                        {t('a3.common.cancel')}
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    className="link-button"
-                    onClick={() => {
-                      clearFeedback()
-                      setPendingDeletePathId(path.id)
-                    }}
-                    disabled={busy !== null}
-                  >
-                    {t('a4.pathways.deletePath')}
-                  </button>
-                )}
+                <button type="button" className="link-button" aria-haspopup="dialog" disabled={busy !== null}
+                  onClick={() => { clearFeedback(); setPendingDeletePathId(path.id) }}>
+                  {t('a4.pathways.deletePath')}
+                </button>
+                {pendingDeletePathId === path.id && <Surface title={t('a4.pathways.deletePath')} kind="confirm"
+                  onDismiss={() => setPendingDeletePathId(null)} dismissible={busy === null}
+                  footer={<div className="account-actions">
+                    <button type="button" disabled={busy !== null} onClick={() => setPendingDeletePathId(null)}>{t('a3.common.cancel')}</button>
+                    <button type="button" onClick={() => void deletePath(path.id)} disabled={busy !== null}>{t('a4.pathways.confirmDelete')}</button>
+                  </div>}>
+                  <strong>{labelFor(ROLE_LABELS, path.target_role_id, lang)}</strong>
+                  <p>{displayDate(path.created_at, lang, 'local')} · {t('a4.pathways.itemCount', { count: path.items.length })}</p>
+                  <p className="banner banner-warn">{t('a4.pathways.deletePathConfirm')}</p>
+                </Surface>}
               </article>
             ))}
             {notice ? <p className="state state-ok" role="status">{notice}</p> : null}
@@ -619,8 +595,8 @@ export function PathwaysPage() {
   )
 }
 
-function skillsLabel(bundle: UtscBundle | null, skillId: string): string {
-  return bundle?.skills.find((skill) => skill.skill_id === skillId)?.label ?? skillId
+function skillsLabel(bundle: UtscBundle | null, skillId: string) {
+  return bundle?.skills.find((skill) => skill.skill_id === skillId)?.label
 }
 
 function ResourceCard({
@@ -660,11 +636,10 @@ function ResourceCard({
         <p className="banner banner-warn">{t('a4.pathways.eligibilityUnknown')}</p>
       )}
       <p className="note">
-        {t('a4.pathways.verifiedAt')} <code>{resource.verified_at}</code> ·{' '}
+        {t('a4.pathways.verifiedAt')} {displayDate(resource.verified_at, lang)} ·{' '}
         <a href={resource.source_url} target="_blank" rel="noreferrer">
           {t('field.sourceUrl')}
         </a>{' '}
-        <code className="chip-id">{resource.resource_id}</code>
       </p>
     </article>
   )
@@ -683,7 +658,8 @@ function PathItemRow({
   onStatus: (status: PathItemStatus) => void
   onRemove: () => void
 }) {
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
+  const [confirmRemoval, setConfirmRemoval] = useState(false)
   const resource =
     item.resource_id !== null
       ? bundle?.resources.find((entry) => entry.resource_id === item.resource_id)
@@ -695,30 +671,28 @@ function PathItemRow({
       {item.resource_id !== null ? (
         resource ? (
           <p>
-            <strong>{resource.title}</strong> <code className="chip-id">{item.resource_id}</code>
+            <strong>{resource.title}</strong>
           </p>
         ) : (
           <p>
             <span className="banner banner-warn">{t('a4.pathways.sourceUnavailable')}</span>{' '}
-            <code className="chip-id">{item.resource_id}</code>
           </p>
         )
       ) : (
         <p>
           {skillLabel ? (
             <>
-              <strong>{skillLabel}</strong> <code className="chip-id">{item.skill_id}</code>
+              <strong>{skillLabel}</strong>
             </>
           ) : (
             <>
               <span className="banner banner-warn">{t('a3.profile.unknownSkill')}</span>{' '}
-              <code className="chip-id">{item.skill_id}</code>
             </>
           )}
         </p>
       )}
       <p className="note">
-        {t('a4.pathways.itemUpdated')} <code>{item.updated_at}</code>
+        {t('a4.pathways.itemUpdated')} {displayDate(item.updated_at, lang, 'local')}
       </p>
       <div className="account-actions">
         <label className="field">
@@ -736,10 +710,20 @@ function PathItemRow({
             ))}
           </select>
         </label>
-        <button type="button" className="link-button" onClick={onRemove} disabled={busy}>
+        <button type="button" className="link-button" aria-haspopup="dialog" onClick={() => setConfirmRemoval(true)} disabled={busy}>
           {t('a4.pathways.removeItem')}
         </button>
       </div>
+      {confirmRemoval && <Surface kind="confirm" title={t('a4.pathways.removeItem')} onDismiss={() => setConfirmRemoval(false)}
+        footer={<div className="account-actions">
+          <button type="button" onClick={() => setConfirmRemoval(false)}>{t('a3.common.cancel')}</button>
+          <button type="button" disabled={busy} onClick={() => { setConfirmRemoval(false); onRemove() }}>{t('a4.pathways.removeItem')}</button>
+        </div>}>
+        <p><strong>{resource?.title ?? skillLabel ?? t('a4.pathways.sourceUnavailable')}</strong></p>
+        <p>{{ zh: '从当前学习路径移除这项内容和它的进度记录？',
+          en: 'Remove this item and its progress from this learning path?',
+          fr: 'Retirer cet élément et sa progression de ce parcours ?' }[lang]}</p>
+      </Surface>}
     </li>
   )
 }

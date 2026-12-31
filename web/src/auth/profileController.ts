@@ -12,7 +12,9 @@ export type ProfilePhase =
   | { kind: 'error'; message: string }
   | { kind: 'ready'; data: ProfileData }
 
-export type ProfileUpdate = { display_name: string | null; completed_course_ids: string[] }
+export type ProfileUpdate =
+  | { display_name: string | null; completed_course_ids?: string[] }
+  | { display_name?: string | null; completed_course_ids: string[] }
 
 export type SaveResult =
   | { ok: false; message: string; staleOwner?: true }
