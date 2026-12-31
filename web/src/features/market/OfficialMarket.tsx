@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Surface } from '../../components/Surface'
 import data from '../../data/official_market.json'
 import { useLanguage } from '../../i18n/LanguageContext'
+import { outlookLevel, outlookMethodUrl } from './OutlookGuide'
 import './officialMarket.css'
 
 const majors: Record<string, string[]> = {
@@ -52,10 +53,7 @@ export function OfficialView({ trends, noc, region, setNoc, setRegion, asPanel, 
     n.toLocaleString(lang, { minimumFractionDigits: digits, maximumFractionDigits: digits })
   const fields = (ids: string[]) => ids.map(id => majors[id][index]).join(lang === 'zh' ? '、' : ', ') || label('无', 'None', 'Aucune')
   const note = lang === 'zh' ? occupation.major_note_zh : occupation.major_note_en
-  const outlook = [
-    label('非常有限', 'Very limited', 'Très limitées'), label('有限', 'Limited', 'Limitées'),
-    label('一般', 'Moderate', 'Modérées'), label('良好', 'Good', 'Bonnes'), label('非常良好', 'Very good', 'Très bonnes'),
-  ]
+  const outlook = outlookLevel(city?.outlook_rating)
   const period = (id: string) => data.sources.find(s => s.source_id === id)!.reference_period.replace(' to ', '–')
   function source(id: string, title: string) {
     const s = data.sources.find(item => item.source_id === id)!
@@ -117,7 +115,8 @@ export function OfficialView({ trends, noc, region, setNoc, setRegion, asPanel, 
         </dl>
         {source('job_bank_wages', 'Job Bank · ' + period('job_bank_wages'))}
         <h3>{label('多伦多就业前景', 'Toronto outlook', 'Perspectives à Toronto')} · {period('job_bank_outlook')}</h3>
-        <p><strong>{city?.outlook_rating ? outlook[city.outlook_rating - 1] + ' (' + city.outlook_rating + '/5)' : missing}</strong> · {label('相对评级，不代表求职成功率。', 'Relative rating, not a hiring probability.', 'Évaluation relative, sans estimation de la probabilité d’embauche.')}</p>
+        <p><strong>{outlook ? outlook.name[lang] + ' (' + outlook.rating + '/5)' : missing}</strong>{outlook && <> · {outlook.meaning[lang]}</>}</p>
+        <p className="note">{label('和多伦多地区所有职业的平均水平相比，不代表求职成功率。', 'Compared with the average of all occupations in the Toronto region. Not a hiring probability.', 'Par rapport à la moyenne de toutes les professions de la région de Toronto, sans estimation de la probabilité d’embauche.')} <a href={outlookMethodUrl}>{label('评级说明（英文）', 'About the ratings', 'À propos des évaluations (en anglais)')}</a></p>
         {source('job_bank_outlook', 'Job Bank')}
         <h3>{label('专业背景', 'Fields of study', 'Domaines d’études')}</h3>
         <p>{label('职业分类列出的专业', 'Fields named by NOC', 'Domaines cités par la CNP')} · {fields(occupation.direct_majors)}</p>
