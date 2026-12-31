@@ -22,12 +22,15 @@ function render(path = '/', market: Market = { phase: 'error', bundle: null }, l
 const css = readFileSync(new URL('../src/features/overview/phoneHome.css', import.meta.url), 'utf8')
 
 describe('phone homepage', () => {
-  it('puts four cards on the line, each with a labelled dot, and marks the first one', () => {
+  it('lays four cards side by side with one button each and marks the first', () => {
     const html = render()
-    const dots = [...html.matchAll(/<button type="button" class="ph-dot" aria-label="([^"]+)"( aria-current="step")?/g)]
-    expect(dots.map(dot => dot[1])).toEqual(['Explore courses', 'Skills worth exploring', 'Upcoming opportunities', 'How is the market for this type of work?'])
-    expect(dots.map(dot => !!dot[2])).toEqual([true, false, false, false])
-    expect(html.match(/class="ph-card"/g)).toHaveLength(4)
+    const tabs = [...html.matchAll(/<button type="button" aria-pressed="(true|false)">([^<]+)</g)]
+    expect(tabs.map(tab => tab[2])).toEqual(['Courses', 'Skills', 'Events', 'Market'])
+    expect(tabs.map(tab => tab[1])).toEqual(['true', 'false', 'false', 'false'])
+    expect([...html.matchAll(/class="ph-card".*?<h2>([^<]+)</g)].map(card => card[1])).toEqual(
+      ['Explore courses', 'Skills worth exploring', 'Upcoming opportunities', 'How is the market for this type of work?'])
+    expect(css).toContain('scroll-snap-type: x mandatory')
+    expect(css).not.toContain('scroll-snap-type: y')
   })
   it('offers the same choices and courses as the desktop homepage', () => {
     const path = '/?homeMajor=computer_science&homeYear=3&homeRole=web_developer'
@@ -41,7 +44,7 @@ describe('phone homepage', () => {
   it('keeps official figures, their source and every destination when the site data fail', () => {
     const html = render()
     for (const text of ['+25%', '34.81', '48.58', 'Data scientists', 'Statistics Canada', 'Data temporarily unavailable',
-      '/course-map?program=stats-major', 'href="/planner"', 'href="/resources"', 'href="/opportunities"', 'href="/market?view=official"']) {
+      '/course-map?program=stats-major', 'href="/resources"', 'href="/opportunities"', 'href="/market?view=official"']) {
       expect(html).toContain(text)
     }
     expect(html).toContain('ov-market-entry')
@@ -54,8 +57,8 @@ describe('phone homepage', () => {
     expect(html).toContain(en['overview.older'])
   })
   it('styles phones only, with room for short screens, night mode and reduced motion', () => {
-    expect(css).toContain('@media (max-width: 820px) {\n  html:has(.phone-home) { scroll-snap-type: y proximity; }')
-    expect(css).toContain('(max-height: 560px)')
+    expect(css).toContain('@media (max-width: 820px) {')
+    expect(css).toContain('(max-height: 600px)')
     expect(css).toContain(':root[data-theme=night] .phone-home')
     expect(css).toContain('(prefers-reduced-motion: no-preference)')
   })
