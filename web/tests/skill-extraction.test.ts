@@ -483,3 +483,36 @@ describe('language and input limits', () => {
     expect(statSync(fileURLToPath(new URL('../public/contracts/rules/experience-skill-extraction.json', import.meta.url))).size).toBeGreaterThan(100)
   })
 })
+
+
+describe('implicit resume actions preserve attribution and scope', () => {
+  it.each([
+    "My teammate's resume:\nUsed Python.",
+    "My teammate's resume:\nWork experience:\nUsed Python.",
+    "Job posting\nExperience:\nUsed Python.",
+    "Job description:\n- Used Python.",
+    "Quoted example:\nUsed Python.",
+    'Example: "First sentence. Used Python."',
+    'Python was used by the team.',
+    'Used by developers to test Python.',
+    'Built a team of Python developers.',
+  ])('keeps uncertain experience ambiguous: %s', (input) => {
+    const candidates = extractExperienceSkills(input, skills).candidates
+    expect(candidates.length).toBeGreaterThan(0)
+    expect(candidates.every(({ interpretation }) => interpretation === 'ambiguous')).toBe(true)
+  })
+
+  it.each([
+    ['Experience:\nUsed Python.', [['python', 'affirmed']]],
+    ['Job description:\nMy experience:\nUsed Python.', [['python', 'affirmed']]],
+    ['Used Python without SQL.', [['python', 'affirmed'], ['sql', 'negated']]],
+    ['- Did not use Python.', [['python', 'negated']]],
+    ['- Planned to use SQL.', [['sql', 'planned']]],
+    ['Used Python and developed in SQL.', [['python', 'affirmed'], ['sql', 'affirmed']]],
+    ['Used Python, SQL and Excel.', [['python', 'affirmed'], ['sql', 'affirmed'], ['excel', 'affirmed']]],
+    ['Used Python and SQL experts.', [['python', 'ambiguous'], ['sql', 'ambiguous']]],
+  ])('preserves the scope of resume predicates: %s', (input, expected) => {
+    expect(extractExperienceSkills(input, skills).candidates
+      .map(({ skill_id, interpretation }) => [skill_id, interpretation])).toEqual(expected)
+  })
+})
