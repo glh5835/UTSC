@@ -63,24 +63,6 @@
 .ov-skills:nth-child(2) i { background:#12896f; }
 .ov-fold { border-top:1px solid var(--ov-line); font-size:14px; }
 .ov-fold p,.ov-fold h3 { margin:8px 0; }
-.overview > .ov-market-entry {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: .75rem;
-  min-height: 68px;
-  color: var(--ov-blue);
-  background: #fff;
-  border: 1px solid var(--ov-line);
-  border-radius: 17px;
-  margin-block: .75rem 1rem;
-  padding: .75rem clamp(.75rem, 2vw, 1.5rem);
-}
-.overview > .ov-market-entry:hover { text-decoration: none; border-color: var(--ov-blue); }
-.ov-market-entry h2 { color: var(--ink); }
-.ov-market-icon { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; background: #e1f6ef; color: #04745c; border-radius: .7rem; }
-.ov-market-icon svg, .ov-market-action svg { width: 1.15rem; height: 1.15rem; }
-.ov-market-action { display: flex; align-items: center; gap: .5rem; font-weight: 650; font-size: .875rem; }
 .overview .ov-weekly {
   container: home-weekly / inline-size;
   margin: 16px 0; padding: 0 clamp(14px, 2.4vw, 30px) 6px; border-color: var(--event-border);
@@ -129,7 +111,6 @@
 @media(max-width:820px) {
   .site:has(.overview) .pocket-top { padding-top:calc(7px + env(safe-area-inset-top)); }
   .site:has(.ov-search input:focus) .pocket-dock { visibility:hidden; }
-  .overview .pocket-shortcuts a { color:inherit; }
 }
 @media(min-width:650px) and (max-width:1040px) {
   .ov-skill-grid,.ov-roles ul { display:grid; grid-template-columns:1fr 1fr; column-gap:28px; }
@@ -138,13 +119,6 @@
 @media(min-width:821px) {
   .site .site-main:has(.overview) { max-width:1190px; padding-top:26px; }
   .overview .ov-search { width:64%; max-width:605px; }
-  .overview .pocket-shortcuts { margin:16px 0; }
-  .overview .pocket-tiles { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
-  .overview .pocket-tiles a { background:white; color:#163963; font-weight:600; display:flex; align-items:center; gap:12px; border:1px solid var(--ov-line); border-radius:16px; padding:12px 18px; }
-  .pocket-shortcuts a span { display:grid; place-items:center; width:40px; height:40px; border-radius:13px; background:#e9f2ff; color:#1a64df; }
-  .pocket-shortcuts a:nth-child(2) span { background:#e5f7f1; color:#008368; }
-  .pocket-shortcuts a:nth-child(3) span { background:#fff1dc; color:#bc620b; }
-  .pocket-shortcuts a:nth-child(4) span { background:#f1ebff; color:#7244d0; }
   .ov-jobs,.ov-market { padding:16px 24px; }
   .ov-job h3 { font-size:20px; }
 }

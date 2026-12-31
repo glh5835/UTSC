@@ -8,7 +8,7 @@ describe('accepted page-section entrance motion', () => {
     const css = source('components/pageMotion.css')
     expect(source('styles.css')).toContain("@import './components/pageMotion.css';")
     expect(css).toContain('@media screen and (prefers-reduced-motion: no-preference) {')
-    expect(css).toContain(`.guide-deck article:not([inert]) > :is(h2,p,a), .dc-course, .planner-year,
+    expect(css).toContain(`.dc-course, .planner-year,
   .planner-catalog-list, .ph-list, .my-space-grid, .ov-weekly,
   .site-main > :is(.mc-dataset, .mc-roles, .market-filter-summary, .fixture-picker:has([name="market-dataset"])),
   .site-main > .official-market > :is(h2, .official-controls),

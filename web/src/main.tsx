@@ -10,6 +10,7 @@ import { accountRoute, type MailCallback } from './auth/emailCallback'
 import { getSupabase, initialMailCallback } from './lib/supabase'
 import type { DataVersionConfig } from './data/sources'
 import './styles.css'
+import './widePages.css'
 
 declare const __UTSC_RELEASE_DATA__: DataVersionConfig | undefined
 
