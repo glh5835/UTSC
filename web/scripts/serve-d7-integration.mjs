@@ -40,7 +40,7 @@ async function main() {
     courseBundlePath: bundlePath,
     pathwaysBundlePath: bundlePath,
     opportunitiesBundlePath: bundlePath,
-    opportunityReviews: verified.opportunityReviews,
+    opportunityReviews: verified.opportunityReviews, opportunityFirstPublished: verified.opportunityFirstPublished,
   }
   const files = new Map([
     [bundlePath, verified.bundleBytes],

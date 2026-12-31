@@ -44,6 +44,8 @@ export interface DataVersionConfig {
   eventEditionTarget?: 'staging' | 'production'
   /** Actual pinned live bundle identity, independent of an edition's source pin. */
   eventEditionLivePin?: { datasetVersion: string; contractCommit: string; bundleSha256: string; inventorySha256: string }
+  /** #68 approval timestamps, verified from the release sidecar; missing ID = historical. */
+  opportunityFirstPublished?: Readonly<Record<string, string | null>>
   opportunityReviews?: Readonly<Record<string, OpportunityReviewDecision>>
 }
 

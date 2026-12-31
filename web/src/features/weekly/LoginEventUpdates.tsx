@@ -52,20 +52,20 @@ function PendingNotice({ finish }: { finish: () => void }) {
   useEffect(() => {
     if (pending.current) return
     if (editionSource.id !== entryEdition) { setUpdates([]); return finish() }
-    if (phase.phase === 'loading' || editionSource.phase === 'loading' || editionSource.phase === 'waiting' || editionSource.receiptStatus === 'checking' || document.hidden) {
+    if (phase.phase === 'loading' || editionSource.receiptStatus === 'checking' || document.hidden) {
       setUpdates([]); return
     }
     if (phase.phase !== 'ok' || stale?.stale || phase.bundle.manifest.run_status !== 'complete' ||
-      !config.opportunityReviews || editionSource.phase !== 'ok' || !editionSource.manifest || editionSource.receiptStatus !== 'current' ||
+      !config.opportunityReviews || editionSource.phase !== 'ok' || !editionSource.times || editionSource.receiptStatus !== 'current' ||
       !state.remote?.notify || state.failed || document.querySelector('dialog[open]:not(.event-notice)')) return finish()
     if (state.saving) return
     const now = editionSource.now
     const { groups } = eventUpdates(phase.bundle, state.remote.filter, now, config.opportunityReviews)
-    const remaining = editionNoticeGroups(groups, now, editionSource.manifest, state.remote.seen)
+    const remaining = editionNoticeGroups(groups, now, editionSource.times, state.remote.seen)
     if (!remaining.length) { setUpdates([]); return finish() }
     setUpdates(sortNoticeGroups(remaining, now))
   }, [phase, stale, state.remote, state.failed, state.saving, config.opportunityReviews, editionSource.id,
-      editionSource.phase, editionSource.receiptStatus, editionSource.manifest, editionSource.now, entryEdition, finish])
+      editionSource.phase, editionSource.receiptStatus, editionSource.times, editionSource.now, entryEdition, finish])
   async function confirm(open: boolean) {
     if (pending.current) return
     pending.current = true; setBusy(true); setFailed(false)

@@ -115,35 +115,35 @@ export function useWeeklyFeed(recentSeriesIds: readonly string[] = []) {
   const { now, receiptStatus } = editionSource
   // A newer approved live deployment can contain cancellations or revisions.
   // Suppress weekly content instead of showing stale rows until deliberate reload.
-  const manifest = receiptStatus === 'current' ? editionSource.manifest : null
+  const times = receiptStatus === 'current' ? editionSource.times : undefined
   const bundle = phase.phase === 'ok' && phase.bundle.manifest.run_status !== 'failed' &&
     (config.mode !== 'published' || (config.opportunityReviews && !stale?.stale && phase.bundle.manifest.run_status === 'complete'))
     ? phase.bundle : null
   const allLive = useMemo(() => eventUpdates(bundle, EMPTY_EVENT_FILTER, now, config.opportunityReviews),
     [bundle, now, config.opportunityReviews])
-  const allIssue = useMemo(() => eventEditions(allLive.groups, now, manifest, { selected: true }), [allLive, now, manifest])
+  const allIssue = useMemo(() => eventEditions(allLive.groups, now, times, { selected: true }), [allLive, now, times])
   // Count and preview only current-edition verified eligible sessions.
   const editionBundle = useMemo(() => {
-    if (!bundle || !manifest) return null
+    if (!bundle || !times) return null
     const eligible = new Set(allIssue.groups.flatMap(group => group.map(item => item.id)))
     return { ...bundle, opportunities: bundle.opportunities.filter(item => eligible.has(item.opportunity_id)) }
-  }, [bundle, manifest, allIssue])
+  }, [bundle, times, allIssue])
   const { groups, total, facets } = useMemo(() => eventUpdates(editionBundle, filter, now, config.opportunityReviews),
     [editionBundle, filter, now, config.opportunityReviews])
 
   const selected = tagNames(filter, lang)
-  const issue = useMemo(() => eventEditions(groups, now, manifest, { selected: selected.length > 0,
-    recentSeriesIds }), [groups, now, manifest, selected.length, recentSeriesIds])
+  const issue = useMemo(() => eventEditions(groups, now, times, { selected: selected.length > 0,
+    recentSeriesIds }), [groups, now, times, selected.length, recentSeriesIds])
   const revision = JSON.stringify([issue.edition.id, filter.types, filter.topics, issue.groups.map(group => group.map(item => item.revisionKey))])
   return {
     ...preferences, filter, selected, revision, groups: issue.groups, total, facets, issue,
     excludedCount: allIssue.excludedCount,
-    loading: receiptStatus !== 'outdated' && (phase.phase === 'loading' || editionSource.phase === 'loading' || receiptStatus === 'checking'),
+    loading: receiptStatus !== 'outdated' && (phase.phase === 'loading' || receiptStatus === 'checking'),
     refreshNeeded: receiptStatus === 'outdated', refreshPage: editionSource.refreshPage,
     reload: () => { reload(); editionSource.reload() }, ready: !!editionBundle,
     preview: (draft: EventFilter) => {
       const preview = eventUpdates(editionBundle, draft, now, config.opportunityReviews)
-      return { ...preview, groups: eventEditions(preview.groups, now, manifest, {
+      return { ...preview, groups: eventEditions(preview.groups, now, times, {
         selected: draft.types.length + draft.topics.length > 0, recentSeriesIds,
       }).groups }
     },

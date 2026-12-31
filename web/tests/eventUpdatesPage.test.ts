@@ -12,14 +12,13 @@ import { eventCopy } from '../src/features/weekly/eventCopy'
 import { eventKey } from '../src/features/weekly/eventPreferences'
 import { LoginEventUpdates } from '../src/features/weekly/LoginEventUpdates'
 import type { Lang } from '../src/i18n/lang'
-import type { EditionManifest } from '../src/features/weekly/eventEdition'
 import en, { type TxKey } from '../src/i18n/en'
 import fr from '../src/i18n/fr'
 import zh from '../src/i18n/zh'
 
 const test = vi.hoisted(() => ({
   lang: 'en' as Lang, load: vi.fn(), reviews: undefined as undefined | Record<string, string>,
-  admitted: ['one'] as string[], manifestAvailable: true, receiptStatus:'current',
+  times: {} as Record<string,string|null>, metadataAvailable: true, receiptStatus:'current',
 }))
 vi.mock('../src/i18n/LanguageContext', () => ({
   useLanguage: () => ({ lang: test.lang, t: (k: TxKey) => ({ en, zh, fr })[test.lang][k] }),
@@ -33,15 +32,8 @@ vi.mock('../src/data/DataVersionContext', () => ({
 vi.mock('../src/features/market/useMarketBundle', () => ({ useMarketBundle: test.load }))
 vi.mock('../src/features/weekly/useEditionManifest', () => ({
   useEditionManifest: () => ({
-    now: new Date(), id: '2026-12-28', phase: test.manifestAvailable ? 'ok' : 'unavailable',
-    reload: vi.fn(), receiptStatus:test.receiptStatus, refreshPage: vi.fn(), manifest: test.manifestAvailable ? {
-      schema_version: 1, target: 'staging', edition_id: '2026-12-28', cutoff_at: '2026-12-28T05:00:00Z',
-      previous_edition_id: null, bootstrap: true, source_code_commit:'1'.repeat(40),
-      source_pin: {datasetVersion:'2.0.1',contractCommit:'2'.repeat(40),archiveSha256:'3'.repeat(64),
-        bundleSha256:'4'.repeat(64),inventorySha256:'5'.repeat(64)},
-      members: test.admitted.map(opportunity_id=>({opportunity_id,first_admitted_edition:null,
-        first_published_at:null,evidence_available_at:null})),
-    } satisfies EditionManifest : null,
+    now: new Date(), id: '2026-12-28', phase: test.metadataAvailable ? 'ok' : 'unavailable',
+    reload: vi.fn(), receiptStatus:test.receiptStatus, refreshPage: vi.fn(), times: test.metadataAvailable ? test.times : undefined,
   }),
 }))
 
@@ -64,8 +56,8 @@ beforeEach(() => {
   saved.clear()
   vi.stubGlobal('localStorage', { getItem: (key: string) => saved.get(key) ?? null })
   test.lang = 'en'
-  test.admitted = ['one']
-  test.manifestAvailable = true
+  test.times = {}
+  test.metadataAvailable = true
   test.receiptStatus = 'current'
   test.reviews = { one: 'human_approved', two: 'auto_candidate' }
   test.load.mockClear()
@@ -100,7 +92,7 @@ describe('activity weekly', () => {
         start_precision: 'date', start_date: '2027-01-' + day, start_at: null,
         end_precision: 'unknown', end_date: null, end_at: null, deadline_precision: 'unknown', deadline_at: null }
     })
-    test.admitted = opportunities.map(item=>item.opportunity_id)
+
     test.reviews = Object.fromEntries(opportunities.slice(0, 14).map(item => [item.opportunity_id, 'human_approved']))
     test.load.mockReturnValue({ phase: { phase: 'ok', bundle: { ...bundle, opportunities } } })
     const html = renderToStaticMarkup(createElement(MemoryRouter, {},
@@ -119,6 +111,7 @@ describe('activity weekly', () => {
   it('excludes unadmitted live events from the settings preview as well as the homepage', () => {
     const opportunities = [activity, {...activity, opportunity_id:'new', title:'Too soon', first_published_at:'2026-12-29T10:00:00Z'},
       {...activity, opportunity_id:'unknown', title:'Unknown date', first_published_at:null}]
+    test.times = { new:'2026-12-29T10:00:00Z', unknown:null }
     test.reviews = {one:'human_approved',new:'human_approved',unknown:'human_approved'}
     test.load.mockReturnValue({phase:{phase:'ok',bundle:{...bundle,opportunities}}})
     const html = page()
@@ -128,8 +121,8 @@ describe('activity weekly', () => {
     expect(html).toContain(eventCopy.en.editionExcluded)
     expect(html).toContain(eventCopy.en.editionHelp)
   })
-  it('reports unavailable with live Opportunities entry if the sealed route is absent', () => {
-    test.manifestAvailable = false
+  it('reports unavailable with live Opportunities entry if verified metadata is unavailable', () => {
+    test.metadataAvailable = false
     const html = page()
     expect(html).toContain(eventCopy.en.unavailable)
     expect(html).toContain('href="/opportunities"')
