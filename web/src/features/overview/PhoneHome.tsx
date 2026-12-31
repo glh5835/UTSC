@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { marketReturnFocus } from '../../components/marketReturnFocus'
-import { labelFor, ROLE_LABELS } from '../../data/labels'
 import type { Opportunity } from '../../data/types'
 import { displayDate } from '../../i18n/displayDate'
 import type { Lang } from '../../i18n/lang'
@@ -133,8 +132,7 @@ function PhoneContent(props: HomeSourcesProps) {
     { title: copy.sectionMarket, body: <>
       {market ? <>
         <strong className="ph-change">{formatChange(market.change, locales[lang], copy.missing)}{market.change !== null && market.lowQuality && <sup>*</sup>}</strong>
-        <p className="ph-basis">{phoneWords[lang].change}<b>{lang === 'zh' ? market.occupation.name_zh : market.occupation.name_en}</b></p>
-        {home.selection.role && <p>{copy.belongs.replace('{role}', labelFor(ROLE_LABELS, home.selection.role, lang))}</p>}
+        <p className="ph-basis">{phoneWords[lang].change}<b>{copy.officialClass}{lang === 'zh' ? '：' : ': '}{lang === 'zh' ? market.occupation.name_zh : market.occupation.name_en}</b></p>
         {measured.length > 0 && <TrendChart series={market.series} label={copy.chart} />}
         {first && latest && <p className="ph-ends"><span>{first.quarter}<b>{whole(first.vacancies)}</b></span><span>{latest.quarter}<b>{whole(latest.vacancies)}</b></span></p>}
         <dl>

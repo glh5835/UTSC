@@ -42,7 +42,7 @@ describe('phone homepage', () => {
   })
   it('keeps official figures, their source and every destination when the site data fail', () => {
     const html = render()
-    for (const text of ['+25%', '34.81', '48.58', 'Data scientists', 'Statistics Canada', 'Data temporarily unavailable',
+    for (const text of ['+25%', '34.81', '48.58', 'Official category: Data scientists', 'Statistics Canada', 'Data temporarily unavailable',
       '/course-map?program=stats-major', 'href="/planner"', 'href="/resources"', 'href="/opportunities"', 'href="/market?view=official"']) {
       expect(html).toContain(text)
     }
