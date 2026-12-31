@@ -1,4 +1,3 @@
-import { GuideStack } from './GuideStack'
 import { Surface } from './Surface'
 import { closeOverlayLink } from './overlayNavigation'
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
@@ -102,14 +101,6 @@ export function PocketNav({ publicOnly = false, myMenu }: { publicOnly?: boolean
         <Tiles pages={pages} close={close} />
       </div>
     </Surface>}
-  </>
-}
-
-export function PocketHome({ examples = false }: { examples?: boolean }) {
-  const { t } = useLanguage()
-  return <>
-    <GuideStack examples={examples} />
-    <nav className="pocket-shortcuts" aria-label={t('pocket.quick')}><Tiles pages={quick}/></nav>
   </>
 }
 

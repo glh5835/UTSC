@@ -25,13 +25,6 @@
     background: var(--night-layer); color: var(--night-muted);
   }
   :root[data-theme=night] dialog.surface::backdrop { background: rgb(0 0 0 / .64); }
-  :root[data-theme=night] .guide-deck article {
-    background: radial-gradient(ellipse at 90% 0%, rgb(48 48 48), transparent 70%), var(--night-panel);
-    box-shadow: inset 0 0 0 1px var(--night-line), 0 6px 16px rgb(0 0 0 / .55);
-  }
-  :root[data-theme=night] .guide-deck article[inert] { background: var(--night-layer); }
-  :root[data-theme=night] .site .guide-deck a { background: var(--night-blue-bg); color: var(--night-ink); }
-  :root[data-theme=night] .guide-controls { background: rgb(0 0 0 / .7); }
   :root[data-theme=night] .site :is(input,select,textarea) { color-scheme: dark; }
 }
 @property --reveal-radius { syntax: '<length>'; initial-value: 0px; inherits: false; }

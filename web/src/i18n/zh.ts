@@ -67,7 +67,6 @@ const zh: Dictionary = {
   "pocket.more": "全部工具",
   "pocket.less": "收起",
   "pocket.search": "按技能搜索学习资源",
-  "pocket.quick": "快捷入口",
   "pocket.explore": "常用工具",
   "pocket.demo": "SYNTHETIC · 模拟数据",
   "menu.close": "关闭",
