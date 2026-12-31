@@ -121,7 +121,7 @@ function PhoneContent(props: HomeSourcesProps) {
             <DayTile item={item} lang={lang} empty={item.kind === 'event' ? copy.noDate : copy.ongoing} />
             <div>
               <a href={(sourceLink(item.registration_url) ?? sourceLink(item.source_url))!} target="_blank" rel="noreferrer">{item.title}</a>
-              <small>{home.reasonLabel(actions.opportunityReasons[item.opportunity_id])}{deadline ? ' · ' + copy.deadline + ': ' + deadline : ''}</small>
+              <small>{home.reasonLabel(item, actions.opportunityReasons[item.opportunity_id])}{deadline ? ' · ' + copy.deadline + ': ' + deadline : ''}</small>
               {item.eligibility_note && <small>{copy.eligibility}: {item.eligibility_note.replace(/^Eligibility:\s*/i, '')}</small>}
             </div>
           </li>

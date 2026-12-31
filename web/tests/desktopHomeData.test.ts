@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { homeActions, homeCategories, homeMarket, homeRoles, nextHomeOpportunities, validatedOfficialChange, type HomeQuarter } from '../src/features/overview/desktopHomeData'
-import { HOME_ROLE_IDS, restricted, ROLE_GUIDES } from '../src/features/overview/homeMatch'
+import { HOME_ROLE_IDS, ROLE_GUIDES } from '../src/features/overview/homeMatch'
 import { COURSE_BY_ID } from '../src/features/planner/courseMap'
 import official from '../src/data/official_market.json'
 import type { Opportunity,UtscBundle } from '../src/data/types'
@@ -165,13 +165,6 @@ describe('desktop homepage evidence', () => {
     }
   })
 
-  it('sets aside only posts limited to a named group', () => {
-    for (const note of ['Eligibility: Management Co-op students', 'Open to ALL Registered HOSA UTSC members', 'Eligibility: international students',
-      "Exclusively for undergraduate students registered in CPA Ontario's PSAP program.", 'Exclusively for registered members']) expect(restricted(note), note).toBe(true)
-    for (const note of [null, 'UTSC students only', 'Open to all University of Toronto students', 'Members and non-members welcome', 'Open to all registered U of T students',
-      'Open to delegates, non-delegates, and students outside of UTSC', 'Open to students who first attend one preparation session: Wed, Jan 13']) expect(restricted(note), String(note)).toBe(false)
-  })
-
   it('changes courses and starter skills with the role, and keeps a required course in view', () => {
     const bundle = sample()
     bundle.skills = [...new Set(Object.values(ROLE_GUIDES).flatMap(g => g.starter))].map(id => ({ ...bundle.skills[0], skill_id: id, label: id }))
@@ -211,7 +204,7 @@ describe('desktop homepage evidence', () => {
     expect(pick('data_analyst')).toMatchObject({ roleSampleD: 0, skillBasis: 'starter' })
   })
 
-  it('picks opportunities for the career and field, then lists them by date', () => {
+  it('lists the nearest three event groups regardless of role, while labels reflect real matches', () => {
     const bundle = sample()
     const base: Opportunity = {
       ...bundle.opportunities[0], kind: 'event', organizer_id: 'other', source_url: 'https://utsc.utoronto.ca/test',
@@ -221,7 +214,7 @@ describe('desktop homepage evidence', () => {
     }
     const event = (id: string, day: string, patch: Partial<Opportunity> = {}) => ({ ...base, opportunity_id: id, start_date: day, ...patch })
     bundle.opportunities = [
-      event('party', '2027-01-04'), event('talk', '2027-01-05'), event('walk', '2027-01-06'),
+      event('party', '2027-01-04'), event('talk', '2027-01-05', { topic_ids: ['data_ai'] }), event('walk', '2027-01-06', { organizer_id: 'amacss_utsc', eligibility_note: 'Only registered members; waitlist available' }),
       event('finance', '2027-01-20', { topic_ids: ['finance'] }), event('ai', '2027-02-06', { topic_ids: ['data_ai'] }),
       event('closed_group', '2027-01-07', { topic_ids: ['data_ai', 'finance'], eligibility_note: 'Exclusively for registered members' }),
       event('call', '2027-01-01', { kind: 'ongoing_opportunity', organizer_id: 'amacss_utsc', start_precision: 'unknown', start_date: null }),
@@ -230,8 +223,13 @@ describe('desktop homepage evidence', () => {
       const actions = homeActions(bundle, major, '2', role, true, now)
       return actions.opportunities.map(o => o.opportunity_id + ':' + actions.opportunityReasons[o.opportunity_id])
     }
-    expect(pick('statistics', 'data_scientist')).toEqual(['party:upcoming', 'ai:data_ai', 'call:major'])
-    expect(pick('statistics', 'financial_risk_analyst')).toEqual(['party:upcoming', 'finance:finance', 'call:major'])
+    expect(pick('statistics', 'data_scientist')).toEqual(['party:upcoming', 'talk:data_ai', 'walk:major'])
+    expect(pick('statistics', 'financial_risk_analyst')).toEqual(['party:upcoming', 'talk:upcoming', 'walk:major'])
     expect(pick('', '')).toEqual(['party:upcoming', 'talk:upcoming', 'walk:upcoming'])
+    const walk = nextHomeOpportunities(bundle, now)[2]
+    expect(walk.eligibility_note).toBe('Only registered members; waitlist available')
+    // An undated ongoing call is still not an upcoming event even when space is available.
+    bundle.opportunities = bundle.opportunities.filter(o => o.kind !== 'event')
+    expect(nextHomeOpportunities(bundle, now)).toEqual([])
   })
 })

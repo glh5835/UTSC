@@ -68,28 +68,11 @@ const MAJOR_CLUBS: Readonly<Record<string, readonly string[]>> = {
   statistics: ['amacss_utsc', 'ds3_utsc', 'wicsm_utsc', 'utsc_qfsa'],
   mathematics: ['amacss_utsc', 'wicsm_utsc', 'ds3_utsc', 'utsc_qfsa'],
 }
-const EARLY_TYPES = ['workshop', 'talk', 'social'], LATER_TYPES = ['competition', 'networking', 'recruitment']
-
-/** The shared topic id, a club in the student's field, or only a coming date. */
+/** A short, factual tag for an already selected event. It never changes the order. */
 export type MatchReason = 'data_ai' | 'software' | 'finance' | 'business' | 'major' | 'upcoming'
 export interface HomeSelection { major: string; year: string; role: string }
 
-/** Open to a named group only, such as one co-op programme or one club's members.
- * "UTSC students only" or "non-members welcome" is not such a limit. */
-export function restricted(note: string | null): boolean {
-  if (!note || /\bopen to (?:all|any|every)\b(?! registered\b[^.]*\bmembers)|\bnon-?members\b/i.test(note)) return false
-  return /\bco-?op students?\b|\binternational students\b|\bmembers\b|\bregistered in\b/i.test(note)
-}
-
-export function matchOpportunity(item: Opportunity, { major, year, role }: HomeSelection): { score: number; reason: MatchReason } {
-  const topics = guideOf(role)?.topics ?? []
-  const topic = topics.findIndex(id => item.topic_ids.includes(id))
-  const club = MAJOR_CLUBS[major]?.includes(item.organizer_id) ?? false
-  const career = topic >= 0
-  let score = (career ? 5 - topic : 0) + (club ? 3 : 0)
-  // The year only orders otherwise similar matches: posts rarely state one.
-  const types = !year ? [] : ['1', '2'].includes(year) ? EARLY_TYPES : LATER_TYPES
-  if (score && item.activity_type_ids.some(type => types.includes(type))) score += .5
-  if (restricted(item.eligibility_note)) score -= 10
-  return { score, reason: career ? topics[topic] : club ? 'major' : 'upcoming' }
+export function opportunityReason(item: Opportunity, { major, role }: HomeSelection): MatchReason {
+  const topic = guideOf(role)?.topics.find(id => item.topic_ids.includes(id))
+  return topic ?? (MAJOR_CLUBS[major]?.includes(item.organizer_id) ? 'major' : 'upcoming')
 }

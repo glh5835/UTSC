@@ -10,7 +10,7 @@ import { localDay } from '../opportunities/criteria'
 import { SMALL_SAMPLE_THRESHOLD } from '../market/stats'
 import { sourceLink } from './model'
 import { homeActions, homeCategories, homeMarket, homeRoles, type HomeMarket, type HomeRole } from './desktopHomeData'
-import { labelFor, ROLE_LABELS, TOPIC_LABELS } from '../../data/labels'
+import { labelFor, ACTIVITY_TYPE_LABELS, ROLE_LABELS, TOPIC_LABELS } from '../../data/labels'
 import type { MatchReason } from './homeMatch'
 import './desktopHome.css'
 
@@ -41,7 +41,7 @@ export const words = {
     electiveNote: "高年级开放选修参考；非必修，请核对校历与资格。",
     either: "与 {course} 二选一",
     sourceCourse: "推荐课程会用到",
-    careerCourse: '和这个方向相关', starterSkill: '常见入门技能', matchMajor: '你的专业社团', matchUpcoming: '近期活动', ongoing: '长期开放', until: '截止 ',
+    careerCourse: '和这个方向相关', starterSkill: '常见入门技能', matchMajor: '专业相关社团', matchUpcoming: '近期活动', ongoing: '长期开放', until: '截止 ',
     sampleCount: "{d} 份岗位里 {n} 份提到",
     sourceSample: "全站招聘样本",
     skillNote: '根据推荐课程和全站招聘样本挑选，仅供参考。', roleSampleNote: '按本站收集的 {d} 份{role}岗位统计，不是职业要求。', starterNote: '由编辑挑选，不是统计结果。目前有 {d} 份可分析的{role}岗位，满 {min} 份后按岗位统计排序。',
@@ -269,7 +269,12 @@ export function useHome({marketSource,courseSource,pathwaySource,opportunitySour
     next.set(key,value)
     setParams(next,{replace:true})
   }
-  const reasonLabel=(reason:MatchReason)=>reason==='major'?copy.matchMajor:reason==='upcoming'?copy.matchUpcoming:labelFor(TOPIC_LABELS,reason,lang)
+  const reasonLabel = (event: Opportunity, reason: MatchReason) => {
+    if (reason === 'major') return copy.matchMajor
+    if (reason !== 'upcoming') return labelFor(TOPIC_LABELS, reason, lang)
+    const type = event.activity_type_ids.find(id => id !== 'other' && Object.hasOwn(ACTIVITY_TYPE_LABELS, id))
+    return type ? labelFor(ACTIVITY_TYPE_LABELS, type, lang) : copy.matchUpcoming
+  }
   const actionKey=major+'|'+year+'|'+role
   const skillMeta=(skill:typeof actions.skills[number])=>[
     skill.basis==='starter'?copy.starterSkill:skill.basis==='course-candidates'?copy.sourceCourse
@@ -346,7 +351,7 @@ function DesktopContent(props:HomeSourcesProps) {
                   const href=sourceLink(event.registration_url)??sourceLink(event.source_url), deadline=eventDate(event,'deadline')
                   return <li key={event.opportunity_id}>
                     <a href={href!} target="_blank" rel="noreferrer" title={sourceLink(event.registration_url)?copy.register:copy.original}><strong>{event.kind==='event'?eventDate(event,'start')??copy.noDate:deadline?copy.until+deadline:copy.ongoing}</strong><span>{event.title}</span></a>
-                    <small className="dh-row-meta">{reasonLabel(actions.opportunityReasons[event.opportunity_id])}{deadline&&event.kind==='event'?' · '+copy.deadline+': '+deadline:''}</small>
+                    <small className="dh-row-meta">{reasonLabel(event, actions.opportunityReasons[event.opportunity_id])}{deadline&&event.kind==='event'?' · '+copy.deadline+': '+deadline:''}</small>
                     {event.eligibility_note&&<small className="dh-row-meta dh-event-eligibility">{copy.eligibility}: {event.eligibility_note.replace(/^Eligibility:\s*/i,'')}</small>}
                   </li>
                 })}</ul><p>{copy.opportunityNote}</p></>:<p>{unavailable(opportunitySource)?copy.dataUnavailable:copy.opportunityEmpty}</p>}
