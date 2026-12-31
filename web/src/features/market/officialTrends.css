@@ -629,3 +629,179 @@
     display: none;
   }
 }
+
+/* Official trends visual refinement */
+
+.ot-dashboard {
+  --ot-point-bg: var(--panel, #ffffff);
+  --ot-card-blue: #2563eb;
+  --ot-card-orange: #c05b13;
+}
+
+.ot-highlights > div {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 16px;
+  padding: 20px;
+  transition:
+    transform 220ms ease,
+    box-shadow 220ms ease,
+    border-color 220ms ease;
+}
+
+.ot-highlights > div:nth-child(1) {
+  background: linear-gradient(
+    145deg, #edf5ff, #ffffff 85%
+  );
+  border-color: #d5e4fa;
+}
+
+.ot-highlights > div:nth-child(2) {
+  background: linear-gradient(
+    145deg, #fff0df, #ffffff 85%
+  );
+  border-color: #f1dcc5;
+}
+
+.ot-highlights > div:nth-child(3) {
+  background: linear-gradient(
+    125deg, #eaf3ff, #fff2e5
+  );
+  border-color: #e0e3eb;
+}
+
+.ot-highlights > div:nth-child(2) > strong {
+  color: var(--ot-card-orange);
+}
+
+.ot-highlights > div::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 85% 0%,
+    rgba(255, 255, 255, 0.7),
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity 250ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ot-highlights > div:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 28px rgba(37, 99, 235, 0.13);
+    border-color: rgba(37, 99, 235, 0.35);
+  }
+
+  .ot-highlights > div:nth-child(2):hover {
+    box-shadow: 0 12px 28px rgba(192, 91, 19, 0.15);
+    border-color: rgba(192, 91, 19, 0.35);
+  }
+
+  .ot-highlights > div:hover::before {
+    opacity: 1;
+  }
+}
+
+/* Program selection */
+
+.ot-program > .ot-buttons {
+  width: fit-content;
+  max-width: 100%;
+  padding: 5px;
+  gap: 5px;
+  border: 1px solid var(--ot-border);
+  border-radius: 14px;
+  background: var(--ot-soft);
+}
+
+.ot-program > .ot-buttons > button {
+  position: relative;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  min-height: 44px;
+  font-weight: 600;
+  transition:
+    background 200ms ease,
+    color 200ms ease,
+    box-shadow 200ms ease,
+    transform 150ms ease;
+}
+
+.ot-program > .ot-buttons > button[aria-pressed="true"] {
+  background: var(--ot-accent);
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.22);
+}
+
+.ot-program > .ot-buttons > button:active {
+  transform: scale(0.96);
+}
+
+/* Night theme */
+
+:root[data-theme=night] .ot-dashboard {
+  --ot-point-bg: var(--night-panel);
+  --ot-accent: var(--night-blue);
+  --ot-card-blue: var(--night-blue);
+  --ot-card-orange: var(--night-amber);
+  --ot-border: var(--night-line);
+  --ot-blue-soft: rgba(156, 198, 255, 0.10);
+}
+
+:root[data-theme=night] .ot-highlights > div {
+  color: var(--night-ink);
+  border-color: var(--night-line);
+}
+
+:root[data-theme=night] .ot-highlights > div:nth-child(1) {
+  background: linear-gradient(
+    145deg, #172b47, var(--night-panel)
+  );
+}
+
+:root[data-theme=night] .ot-highlights > div:nth-child(2) {
+  background: linear-gradient(
+    145deg, #39291c, var(--night-panel)
+  );
+}
+
+:root[data-theme=night] .ot-highlights > div:nth-child(3) {
+  background: linear-gradient(
+    125deg, #172b47, #39291c
+  );
+}
+
+:root[data-theme=night] .ot-highlights > div::before {
+  background: radial-gradient(
+    ellipse at 85% 0%,
+    rgba(156, 198, 255, 0.10),
+    transparent 65%
+  );
+}
+
+:root[data-theme=night] .ot-program > .ot-buttons > button[aria-pressed="true"] {
+  background: var(--night-action);
+  color: #ffffff;
+}
+
+@media (max-width: 480px) {
+  .ot-program > .ot-buttons {
+    width: 100%;
+  }
+
+  .ot-highlights > div {
+    padding: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ot-highlights > div:hover,
+  .ot-program > .ot-buttons > button:active {
+    transform: none;
+  }
+}

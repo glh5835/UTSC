@@ -121,7 +121,7 @@ export function ResourcesPage() {
 
   return (
     <>
-      <h1>{t('nav.resources')}</h1>
+      <h1 className="wide-page-title">{t('nav.resources')}</h1>
       <DatasetStatePanels phase={phase} onRetry={reload} loadingMotion />
       <p className="lead">{t('resources.intro')}</p>
       {phase.phase === 'ok' && phase.bundle.manifest.run_status === 'failed' && <p role="alert">{t('market.failedRefusal')}</p>}
