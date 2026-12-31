@@ -23,7 +23,8 @@ export function EventUpdatesPage({ guestTags = null, onSignIn }: {
   const feed = useWeeklyFeed()
   const { userId, filter, groups, total, facets, selected, revision, ready, loading, reload } = feed
   const { change } = feed
-  const canSave = !userId || (feed.state.phase === 'ready' && !feed.state.legacy)
+  const date = new Intl.DateTimeFormat({en:'en-CA',zh:'zh-CN',fr:'fr-CA'}[lang], { dateStyle:'medium',timeZone:'America/Toronto' })
+  const canSave = !userId || (feed.state.phase === 'ready' && !feed.state.legacy && !feed.state.temporary)
   const { notify } = feed.value
   const [suggestion, setSuggestion] = useState(userId ? guestTags : null)
   const results = useResultMotion<HTMLDivElement>(ready ? revision : null)
@@ -36,6 +37,8 @@ export function EventUpdatesPage({ guestTags = null, onSignIn }: {
     <header className="event-header">
       <h1>{t('my.weekly')} <WeeklySchedule /></h1>
       <p>{copy.intro}</p>
+      <p>{copy.editionDate} {date.format(feed.issue.edition.start)} · {copy.nextEdition} {date.format(feed.issue.edition.next)}</p>
+      {ready && feed.excludedCount > 0 && <p>{copy.editionExcluded}</p>}
     </header>
     {suggestion && canSave && <div className="event-suggestion">
       <p><strong>{copy.visitorChoices}</strong> · {tagNames(suggestion, lang).join(' · ')}</p>
@@ -73,7 +76,10 @@ export function EventUpdatesPage({ guestTags = null, onSignIn }: {
           <span role="status">{ready ? copy.matches(groups.length) : loading ? t('public.loading') : null}</span>
         </div>
         {!ready && !loading && <div className="event-empty" role="alert">
-          <p>{copy.unavailable}</p><button type="button" onClick={reload}>{t('sample.retry')}</button>
+          <p>{feed.refreshNeeded ? copy.refreshNeeded : copy.unavailable}</p>
+          <button type="button" onClick={feed.refreshNeeded ? feed.refreshPage : reload}>
+            {feed.refreshNeeded ? copy.refreshPage : t('sample.retry')}
+          </button>
         </div>}
         <div ref={results} className="event-results">
           {ready && (groups.length > 0
@@ -83,7 +89,7 @@ export function EventUpdatesPage({ guestTags = null, onSignIn }: {
               {total > 0 && <button type="button" className="event-clear" onClick={reset}>{copy.clear}</button>}
             </div>)}
         </div>
-        <Link className="event-explore" to="/opportunities">{copy.all}<Icon name="next" /></Link>
+        <Link className="event-explore" to="/opportunities">{copy.editionHelp}<Icon name="next" /></Link>
       </section>
     </div>
   </div>

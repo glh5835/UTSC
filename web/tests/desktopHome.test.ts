@@ -19,13 +19,13 @@ function render(path='/',market: Parameters<typeof DesktopHome>[0]['market']={ph
     })})))
 }
 describe('desktop homepage boundary and real-source display',()=>{
-  it('mounts the established phone homepage only on the existing compact breakpoint; legacy redirects precede it',()=>{
+  it('mounts the phone homepage only on the existing compact breakpoint; legacy redirects precede it',()=>{
     const overview=file('features/overview/Overview.tsx')
     expect(overview).toContain('const compact = useCompact()')
-    expect(overview).toContain('compact ? <><PocketHome examples={examples} /><MarketEntry /></> : <DesktopOverview')
+    expect(overview).toContain('const Layout = compact ? PhoneHome : DesktopHome')
     expect(overview).not.toMatch(/<DigestEntry|<Week\b|digest-frame/)
-    expect(overview.indexOf("params.has('job')")).toBeLessThan(overview.indexOf('<DesktopHome'))
-    for(const preserved of ['<DatasetStatePanels','<Weekly/>','public.home.scopeTitle','public.home.accounts']) {
+    expect(overview.indexOf("params.has('job')")).toBeLessThan(overview.indexOf('<HomeLayout'))
+    for(const preserved of ['<DatasetStatePanels','<Weekly recentSeriesIds={recentSeriesIds}','public.home.scopeTitle','public.home.accounts']) {
       expect(overview).toContain(preserved)
     }
   })
@@ -40,6 +40,7 @@ describe('desktop homepage boundary and real-source display',()=>{
   it('preserves desktop official source when sample requests fail and exposes all actionable links',()=>{
     const html=render()
     expect(html).toContain('NOC 21211')
+    expect(html).toContain('<h3>Data scientists</h3>')
     expect(html).toContain('+25%')
     expect(html).toContain('34.81')
     expect(html).toContain('48.58')
@@ -48,8 +49,9 @@ describe('desktop homepage boundary and real-source display',()=>{
     expect(html).toContain('/course-map?program=stats-major')
     expect(html).toContain('/planner')
     expect(html).toContain('Skills worth exploring')
-    expect(html).toContain('MATB41H3')
-    expect(html).toContain('Techniques of the Calculus of Several Variables I')
+    expect(html).toContain('STAB57H3')
+    expect(html).toContain('An Introduction to Statistics')
+    expect(html).toContain('Fits this direction')
     expect(html).not.toContain('Take a seat')
     expect(html).not.toContain('dh-desk')
     expect(html).toContain('/resources')
@@ -58,24 +60,38 @@ describe('desktop homepage boundary and real-source display',()=>{
     expect(html).toContain('aria-pressed="true"')
   })
   it('labels both mutually exclusive course options and retains the planner link',()=> {
-    const html=render('/?homeMajor=statistics&homeYear=1&homeNoc=21211')
+    const html=render('/?homeMajor=statistics&homeYear=1&homeRole=data_scientist')
     expect(html).toContain('CSCA08H3')
     expect(html).toContain('CSCA20H3')
     expect(html).toContain('Choose this course or CSCA20H3, not both')
     expect(html).toContain('Choose this course or CSCA08H3, not both')
     expect(html).toContain('Open course plan')
-    const senior=render('/?homeMajor=statistics&homeYear=4&homeNoc=21211')
+    const senior=render('/?homeMajor=statistics&homeYear=4&homeRole=data_scientist')
     expect(senior).toContain('Upper-level open electives; not required courses')
     expect(senior).toContain('STAD37H3')
   })
-  it('handles the no-data NOC without drawing a fabricated line, and retains explicit undecided selection',()=>{
-    const teacher=render('/?homeMajor=mathematics&homeYear=5&homeNoc=41220')
-    expect(teacher).toContain('NOC 41220')
-    expect(teacher).toContain('Not available')
-    expect(teacher).not.toContain('class="dh-chart"')
-    const empty=render('/?homeMajor=&homeYear=&homeNoc=')
-    expect(empty).toContain('Exploration preview')
+  it('heads the market section with official categories and says which one the chosen role belongs to',()=>{
+    const cards=(html:string)=>[...html.matchAll(/class="dh-role-card".*?<strong>(.*?)<\/strong>/g)].map(m=>m[1])
+    const pressed=(html:string)=>[...html.matchAll(/aria-pressed="true" class="dh-role-card".*?<strong>(.*?)<\/strong>/g)].map(m=>m[1])
+    const engineer=render('/?homeMajor=statistics&homeRole=data_engineer')
+    expect(engineer).toContain('<h3>Data scientists</h3>')
+    expect(engineer).toContain('Your choice, Data Engineer, belongs to this category.')
+    expect(engineer).toContain('Includes: Data Scientist, Data Engineer')
+    expect(pressed(engineer)).toEqual(['Data scientists'])
+    expect(cards(engineer)).toEqual(cards(render('/?homeMajor=statistics&homeRole=data_scientist')))
+    expect(new Set(cards(engineer)).size).toBe(5)
+    const support=render('/?homeMajor=statistics&homeRole=it_support')
+    expect(cards(support)).toHaveLength(5)
+    expect(cards(support).at(-1)).toBe('User support technicians')
+    const empty=render('/?homeMajor=&homeYear=&homeRole=')
+    expect(empty).not.toContain('Your choice,')
+    expect(empty).not.toContain('Your direction')
     expect(empty).toContain('Undecided career')
+  })
+  it('lets a category card change only the market section',()=>{
+    const source=file('features/overview/DesktopHome.tsx')
+    expect(source).toContain('onClick={()=>setShown(noc)}')
+    expect(source.match(/update\(SELECT_ROLE/g)).toHaveLength(1)
   })
   it('uses the accepted section entry, reduced-motion gate and desktop-scoped style, without adding history entries',()=>{
     const css=file('features/overview/desktopHome.css')

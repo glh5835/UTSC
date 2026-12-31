@@ -84,7 +84,6 @@ describe('common course-suite navigation', () => {
     expect(source('components/Layout.tsx')).not.toContain("{ to: '/planner'")
     expect(source('components/PublicLayout.tsx')).not.toContain("{ to: '/planner'")
     expect(source('components/Pocket.tsx')).toContain("const quick = ['compare','courses'] as const")
-    expect(source('pocket.css')).toContain(".pocket-shortcuts .pocket-tiles { grid-template-columns: repeat(2,minmax(0,1fr)); }")
     expect(source('pages/MySpace.tsx')).toContain("{ path: '/planner', label: 'plan.title'")
   })
 

@@ -155,8 +155,14 @@ function verifyProvenance(bundle, provenance, formal) {
   const firstSeen = []
   const lastSeen = []
   const sourceTypes = new Set()
+  const firstPublished = []
   const entries = bundle.opportunities.map(item => {
     const record = byId.get(item.opportunity_id)
+    // #68: old records lack this optional field; unsigned candidates may have null.
+    if (Object.hasOwn(record, 'first_published_at')) {
+      if (record.first_published_at !== null) instant(record.first_published_at)
+      firstPublished.push([item.opportunity_id, record.first_published_at])
+    }
     const eligibility = record.eligibility
     if (!['auto_candidate', 'human_approved'].includes(eligibility?.decision) ||
         eligibility.content_revision !== item.content_revision || item.review_status !== 'approved') {
@@ -187,7 +193,7 @@ function verifyProvenance(bundle, provenance, formal) {
     const source = sourceTypes.size > 1 ? 'mixed' : (sourceTypes.values().next().value ?? 'instagram')
     if (opportunities.source !== source) throw new Error('D7 opportunity provenance summary does not match the individual records')
   }
-  return { opportunityReviews: Object.fromEntries(entries), synthetic }
+  return { opportunityReviews: Object.fromEntries(entries), opportunityFirstPublished: Object.fromEntries(firstPublished), synthetic }
 }
 
 export const productionBundleFiles = new Set(commonFiles)
@@ -221,6 +227,6 @@ export async function verifyD7Package(packageDirectory, expectedInventorySha256,
         { ...actual, skills: [...actual.skills].sort((a, b) => a.skill_id < b.skill_id ? -1 : Number(a.skill_id > b.skill_id)) },
         referenceStatistics(bundle.market_jobs),
       )) throw new Error('D7 reference statistics do not match the bundle')
-  const { opportunityReviews, synthetic } = verifyProvenance(bundle, json(files.get('dataset_provenance.json')), Boolean(formalContract))
-  return { bundle, bundleBytes, opportunityReviews, synthetic, bundleSha256: hash(bundleBytes), schemaBytes, contractCommit, files }
+  const { opportunityReviews, opportunityFirstPublished, synthetic } = verifyProvenance(bundle, json(files.get('dataset_provenance.json')), Boolean(formalContract))
+  return { bundle, bundleBytes, opportunityReviews, opportunityFirstPublished, synthetic, bundleSha256: hash(bundleBytes), schemaBytes, contractCommit, files }
 }

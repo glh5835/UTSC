@@ -55,7 +55,7 @@
   .pocket-dock > .my-menu { background: transparent; border: 0; font-family: inherit; }
   .pocket-dock > [aria-current] { background: #e7f1ff; color: #115acb; font-weight: 700; }
   .pocket-dock > [aria-current] svg { stroke-width: 2.1; }
-  .site .panel, .pocket-shortcuts {
+  .site .panel {
     background: white; border: 1px solid #e9edf4; border-radius: 17px;
     padding: 17px; margin: 0 0 12px; box-shadow: 0 2px 6px #18365904;
   }
@@ -81,9 +81,7 @@
   .pocket-top[data-page] ~ .site-main .my-space-content > h1:first-child {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0;
   }
-  .pocket-shortcuts { margin-top: 12px; padding: 16px 6px; }
   .pocket-tiles { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px 2px; }
-  .pocket-shortcuts .pocket-tiles { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .pocket-tiles a { gap: 7px; justify-content: flex-start; }
   .pocket-tiles span, .pocket-list span {
     background: #e9f2ff; color: #1a64df; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 16px;

@@ -148,7 +148,7 @@ export async function verifyProductionPackage(directory, pin) {
   const earlier = pin.contractCommit === EARLIER_CONTRACT
   if (!earlier && pin.contractCommit !== contract.contractCommit) throw new Error('Approval points to a different upstream contract commit')
   const result = await verifyD7Package(directory, pin.inventorySha256, contract)
-  const { bundle, bundleSha256, synthetic, files, opportunityReviews } = result
+  const { bundle, bundleSha256, synthetic, files, opportunityReviews, opportunityFirstPublished } = result
   if (earlier && (bundle.manifest.query_config_version !== 'jsearch-role-career-matrix-v1' ||
       bundle.market_jobs.some(job => job.role_id !== null && !LEGACY_ROLE_IDS.includes(job.role_id)))) {
     throw new Error('The approved contract does not include the roles or searches of this package')
@@ -177,6 +177,9 @@ export async function verifyProductionPackage(directory, pin) {
   const organizers = new Map(bundle.organizers.map(organizer => [organizer.organizer_id, organizer]))
   const generated = Date.parse(bundle.manifest.generated_at)
   const confirmed = Date.parse(attestation.confirmed_at)
+  if (Object.values(opportunityFirstPublished).some(time => time === null || Date.parse(time) > confirmed)) {
+    throw new Error('Approved first-publication timestamps must be confirmed at or before this approval')
+  }
   if (bundle.opportunities.some(item => {
     const verified = Date.parse(item.verified_at)
     const organizer = organizers.get(item.organizer_id)
@@ -187,5 +190,5 @@ export async function verifyProductionPackage(directory, pin) {
   })) {
     throw new Error('Every production opportunity requires current human approval')
   }
-  return { bundle, bundleBytes: result.bundleBytes, schemaBytes: result.schemaBytes, opportunityReviews }
+  return { bundle, bundleBytes: result.bundleBytes, schemaBytes: result.schemaBytes, opportunityReviews, opportunityFirstPublished }
 }
