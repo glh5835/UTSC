@@ -4,6 +4,7 @@ import { Link, Navigate, useLocation } from 'react-router-dom'
 import type { Handover } from '../features/planner/planSync'
 import type { User } from '@supabase/supabase-js'
 import { useAuth } from '../auth/AuthContext'
+import { SignUpConsent } from '../features/policies/PolicyPage'
 import { usePageTitle } from '../usePageTitle'
 import { useLanguage } from '../i18n/LanguageContext'
 
@@ -104,6 +105,7 @@ export function AccountPage({ guestPlan, signedInHere, onHandoverLogin }: {
           {notice.text}
         </p>
       ) : null}
+      {mode === 'signUp' ? <SignUpConsent /> : null}
       <div className="account-actions">
         <button type="submit" disabled={busy}>
           {t(busy ? 'account.working' : mode === 'signIn' ? 'account.signIn' : mode === 'signUp' ? 'account.signUp' : 'account.sendReset')}
