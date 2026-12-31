@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { labelFor, ROLE_LABELS } from '../../data/labels'
-import { CANONICAL_ROLE_IDS, type CanonicalRoleId } from './criteria'
+import { roleOptions, type CanonicalRoleId } from './criteria'
 import { formatPercent, SMALL_SAMPLE_THRESHOLD, type RoleComparisonRow } from './stats'
 import { skillBars, type SkillBars, type SkillCategory } from './compareCharts'
 import { CompareChart } from './CompareChart'
@@ -125,7 +125,7 @@ export function ComparisonRoles({ selected, onToggle }: {
     <h2 id="compare-roles-heading">{t('compare.pickHeading')}</h2>
     <p className="note">{t('compare.pickNote')}</p>
     <div className="market-option-row">
-      {CANONICAL_ROLE_IDS.map(roleId =>
+      {roleOptions(selected).map(roleId =>
         <label key={roleId} className="market-option">
           <input type="checkbox" checked={selected.includes(roleId)} onChange={() => onToggle(roleId)} />
           <span className="market-option-copy"><span className="market-option-name">{labelFor(ROLE_LABELS, roleId, lang)}</span></span>

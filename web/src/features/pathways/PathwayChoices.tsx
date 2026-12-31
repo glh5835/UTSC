@@ -3,7 +3,7 @@ import { useCompact } from '../../components/Pocket'
 import { labelFor, ROLE_LABELS } from '../../data/labels'
 import { useLanguage } from '../../i18n/LanguageContext'
 import type { RoleSkillOverview } from '../../lib/recommend'
-import { CANONICAL_ROLE_IDS, type CanonicalRoleId } from '../market/criteria'
+import { roleOptions, type CanonicalRoleId } from '../market/criteria'
 import { formatPercent } from '../market/stats'
 import './pathwayChoices.css'
 
@@ -17,10 +17,10 @@ export function PathwayRole({ role, onChange }: {
   if (compact) return <select className="pw-role-picker" aria-label={t('a4.pathways.roleHeading')}
     value={role ?? ''} onChange={event => onChange(event.target.value as CanonicalRoleId)}>
     <option disabled value="">{{ zh: '选择岗位方向', en: 'Choose a role', fr: 'Choisir un métier' }[lang]}</option>
-    {CANONICAL_ROLE_IDS.map(id => <option key={id} value={id}>{labelFor(ROLE_LABELS, id, lang)}</option>)}
+    {roleOptions(role ? [role] : []).map(id => <option key={id} value={id}>{labelFor(ROLE_LABELS, id, lang)}</option>)}
   </select>
   return <div className="pw-role-options" role="radiogroup" aria-label={t('a4.pathways.roleHeading')}>
-    {CANONICAL_ROLE_IDS.map(id => <label key={id}>
+    {roleOptions(role ? [role] : []).map(id => <label key={id}>
       <input type="radio" name={name} checked={role === id} onChange={() => onChange(id)} />
       {labelFor(ROLE_LABELS, id, lang)}
     </label>)}

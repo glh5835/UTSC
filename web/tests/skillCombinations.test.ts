@@ -9,6 +9,7 @@ import type {
 import {
   EMPTY_FILTER,
   CANONICAL_ROLE_IDS,
+  RETIRED_ROLE_IDS,
 } from '../src/features/market/criteria'
 
 import {
@@ -654,7 +655,7 @@ describe('B3 career discovery', () => {
     )
 
     expect(rows).toHaveLength(
-      CANONICAL_ROLE_IDS.length,
+      CANONICAL_ROLE_IDS.length - RETIRED_ROLE_IDS.length,
     )
 
     expect(rows[0]).toMatchObject({

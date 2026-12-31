@@ -8,7 +8,7 @@ import en from '../src/i18n/en'
 import zh from '../src/i18n/zh'
 import fr from '../src/i18n/fr'
 import type { TxKey } from '../src/i18n/en'
-import { EMPTY_FILTER, type MarketFilter } from '../src/features/market/criteria'
+import { CANONICAL_ROLE_IDS, EMPTY_FILTER, isSearchedRole, RETIRED_ROLE_IDS, roleOptions, type MarketFilter } from '../src/features/market/criteria'
 import { comparisonParams, comparisonSelection, currentMarketView, legacyMarketDestination, marketParams, marketViews, usesDefaultRange, type MarketView } from '../src/features/market/marketViews'
 import { viewFilter } from '../src/features/market/marketHistory'
 import { computeMarketOverview } from '../src/features/market/stats'
@@ -154,6 +154,17 @@ describe('revised market navigation', () => {
     expect(dict['compare.softTab']).not.toBe(dict['overview.soft'])
   })
 
+  it('offers the eleven searched roles, and a retired one only where it is already chosen', () => {
+    expect(roleOptions()).toHaveLength(11)
+    expect(roleOptions().some(id => RETIRED_ROLE_IDS.includes(id))).toBe(false)
+    expect(roleOptions(['bi_analyst'])).toEqual(CANONICAL_ROLE_IDS.filter(id => id === 'bi_analyst' || isSearchedRole(id)))
+    for (const dictionary of [en, zh, fr]) expect(Object.values(dictionary).join('\n')).not.toMatch(/14 (?:roles|个岗位|métiers)/)
+    mock.lang = 'en'
+    mock.load.mockReturnValue({ phase: { phase: 'ok', bundle }, stale: null, reload: vi.fn() })
+    expect(renderPage('/market?view=compare').match(/market-option-name/g)).toHaveLength(11)
+    expect(renderPage('/market?view=compare&compare=bi_analyst,data_analyst')).toContain('BI / Reporting Analyst</span>')
+  })
+
   it('mounts real market role and skill reports and never mounts removed reports', () => {
     mock.lang = 'en'
     mock.load.mockReturnValue({ phase: { phase: 'ok', bundle }, stale: null, reload: vi.fn() })
@@ -170,8 +181,11 @@ describe('revised market navigation', () => {
     expect(official).toContain('class="market-official"')
     expect(official).not.toContain('class="market-source"')
     const overview = computeMarketOverview(bundle, EMPTY_FILTER)
-    for (const row of overview.roleDistribution.filter(row => row.count))
-      expect(report('roles')).toContain(row.d + '/' + row.count)
+    for (const row of overview.roleDistribution.filter(row => row.count && isSearchedRole(row.roleId)))
+      expect(report('roles')).toContain('data-market-role="' + row.roleId + '"')
+    // Older postings of the retired roles stay in the total and are explained, without a row of their own.
+    for (const id of RETIRED_ROLE_IDS) expect(report('roles')).not.toContain('data-market-role="' + id + '"')
+    expect(report('roles')).toContain('6 more postings are for roles no longer collected: BI / Reporting Analyst, Product Analyst, Operations Analyst.')
     for (const view of ['technical', 'soft'] as const)
       for (const row of overview.stats[view].filter(row => row.n > 0))
         expect(report(view)).toContain(row.n + '/' + overview.stats.d)

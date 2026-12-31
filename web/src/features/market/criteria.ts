@@ -50,6 +50,16 @@ export const CANONICAL_ROLE_IDS = [
 
 export type CanonicalRoleId = (typeof CANONICAL_ROLE_IDS)[number]
 
+/** No longer searched, because too few postings came back. Records and saved links that already use them stay valid. */
+export const RETIRED_ROLE_IDS: readonly CanonicalRoleId[] = ['bi_analyst', 'product_analyst', 'operations_analyst']
+
+export const isSearchedRole = (id: CanonicalRoleId) => !RETIRED_ROLE_IDS.includes(id)
+
+/** The roles offered for a new choice, plus a retired one that is already chosen so it can be seen and changed. */
+export function roleOptions(chosen: readonly CanonicalRoleId[] = []): CanonicalRoleId[] {
+  return CANONICAL_ROLE_IDS.filter(id => isSearchedRole(id) || chosen.includes(id))
+}
+
 export const FORMAL_CAREER_LEVELS = ['internship', 'new_grad', 'entry_level'] as const
 export type FormalCareerLevel = (typeof FORMAL_CAREER_LEVELS)[number]
 

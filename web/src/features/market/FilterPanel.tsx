@@ -4,7 +4,7 @@ import { labelFor, CAREER_LEVEL_LABELS, MARKET_AREA_LABELS, ROLE_LABELS, type Bi
 import type { UtscBundle } from '../../data/types'
 import { FilterSheet } from '../catalog/FilterSheet'
 import {
-  CANONICAL_ROLE_IDS,
+  roleOptions,
   EMPTY_FILTER,
   FORMAL_CAREER_LEVELS,
   MARKET_AREAS,
@@ -72,7 +72,7 @@ export function FilterPanel({ filter, onChange, bundle, compareMode, timeline, i
       {(draft, change, errorId) => <div className="market-filter market-choice-panel">
         <p className="note" hidden>{t('market.filterSemanticsNote')}</p>
         {chooseRoles && dimension(t(compareMode ? 'compare.pickHeading' : 'market.dimension.role'), t('market.allRoles'),
-          CANONICAL_ROLE_IDS, ROLE_LABELS, draft.roles, id => change({ roles: toggleInDimension(draft.roles, id) }), compareMode)}
+          roleOptions([...filter.roles, ...draft.roles]), ROLE_LABELS, draft.roles, id => change({ roles: toggleInDimension(draft.roles, id) }), compareMode)}
         {dimension(t('market.dimension.area'), t('market.allAreas'), MARKET_AREAS, MARKET_AREA_LABELS,
           draft.areas, id => change({ areas: toggleInDimension(draft.areas, id) }))}
         {dimension(t('market.dimension.level'), t('market.allLevels'), FORMAL_CAREER_LEVELS, CAREER_LEVEL_LABELS,
