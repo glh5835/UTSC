@@ -11,7 +11,6 @@ import { compareRoles, computeMarketOverview, type MarketOverview } from './stat
 import { marketDay, viewFilter } from './marketHistory'
 import { comparisonParams, comparisonSelection, currentMarketView, isComparisonView, marketParams, usesDefaultRange, type MarketView } from './marketViews'
 import { MarketNav } from './MarketNav'
-import { OfficialMarket } from './OfficialMarket'
 import { DatasetPicker, marketDatasets } from './DatasetPicker'
 import { DatasetPanel } from './DatasetPanel'
 import { FilterPanel } from './FilterPanel'
@@ -181,11 +180,11 @@ export function MarketPage() {
     <h1>{t('nav.market')}</h1>
     <p className="lead">{t('market.intro')}</p>
     <MarketNav view={view} params={params} onAgain={() => setPresses(presses + 1)} />
-    <div className="market-tools">
-      {view !== 'official' && bundle && <FilterPanel filter={comparing ? { ...sharedFilter, roles: selected } : filter} bundle={bundle} implicitRange={usesDefaultRange(params)}
+    {view !== 'official' && <div className="market-tools">
+      {bundle && <FilterPanel filter={comparing ? { ...sharedFilter, roles: selected } : filter} bundle={bundle} implicitRange={usesDefaultRange(params)}
         compareMode={comparing} onChange={applyFilter} />}
-      {view === 'official' ? <OfficialMarket asPanel /> : bundle && <p className="market-source">{t(sample ? 'market.sampleSource' : 'market.dataset.demo.note')}</p>}
-      {view !== 'official' && bundle && overview && <DatasetPanel bundle={bundle} stale={stale}>
+      {bundle && <p className="market-source">{t(sample ? 'market.sampleSource' : 'market.dataset.demo.note')}</p>}
+      {bundle && overview && <DatasetPanel bundle={bundle} stale={stale}>
         {sample && <><p>{t('market.sampleOrigin')}</p><p>{t('market.sampleMeaning')}</p></>}
         {!isFilterEmpty(reportFilter) && <p className="state state-ok" role="status" aria-live="polite">{t('market.filterActive')}</p>}
         <StatsSummary stats={overview.stats} formalTotal={overview.formalTotal} />
@@ -202,7 +201,7 @@ export function MarketPage() {
           levelReview: overview.exclusions.levelNeedsReview + overview.exclusions.levelNotFormal,
         })}</p>
       </DatasetPanel>}
-    </div>
+    </div>}
     {view !== 'official' && <DatasetStatePanels phase={phase} onRetry={reload} loadingMotion={comparing} />}
     {view !== 'official' && phase.phase === 'ok' && phase.bundle.manifest.run_status === 'failed' && (
       <section className="panel panel-error" role="alert">
@@ -210,7 +209,7 @@ export function MarketPage() {
         <p>{t('market.failedRefusal')}</p>
       </section>
     )}
-    {view === 'official' ? <div className="market-report"><OfficialTrends /> </div> : bundle && overview && <>
+    {view === 'official' ? <div className="market-report"><OfficialTrends /></div> : bundle && overview && <>
       {comparing && <>
         <div className="market-comparison-intro">
           <p className="lead">{t('compare.intro')}</p>

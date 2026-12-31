@@ -1,16 +1,27 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useLanguage } from '../../i18n/LanguageContext'
+import { displayDate } from '../../i18n/displayDate'
 import {
   occupations as allOccupations,
-  getOccupations,
+  defaultLines,
   getComparisonTrends,
+  getMarketData,
+  getRecentAverage,
+  getTorontoData,
   getTrendHighlights,
-  sources,
+  getTrendSummary,
+  hasVacancyData,
+  maxLines,
+  rankOccupations,
   retrievedOn,
+  sources,
+  toggleLine,
   trendDisplayFrom,
   type Major,
   type Region,
 } from './officialTrends'
+import { OfficialMarket } from './OfficialMarket'
+import { OutlookBars, OutlookGuide, outlookLevel } from './OutlookGuide'
 import './officialTrends.css'
 
 type Metric = 'vacancies' | 'relativeGrowth'
@@ -32,129 +43,64 @@ const frenchNames: Record<string, string> = {
   '41220': 'Enseignants au secondaire',
 }
 
-const colors = [
-  '#2563eb', '#087f70', '#a14bad',
-  '#b45309', '#b42350', '#5165a8',
-  '#526c19', '#087c9e', '#925a43',
-  '#475569', '#a23916', '#7849a8',
-  '#356a45',
-]
-
-const dashes = [
-  '', '7 4', '2 4', '10 4 2 4',
-  '4 3', '12 5', '3 5', '9 3 2 3',
-  '6 3 2 3', '14 4', '5 5',
-  '2 2 6 2', '10 6 3 6',
-]
-
-function appearance(noc: string) {
-  const index = Math.max(
-    0,
-    allOccupations.findIndex(o => o.noc_2021 === noc)
-  )
-
-  return {
-    color: colors[index % colors.length],
-    dash: dashes[index % dashes.length],
-  }
+/** Names short enough to stand at the end of a line. The table has the full ones. */
+const lineNames: Record<string, [en: string, fr: string]> = {
+  '21232': ['Software developers', 'Dév. de logiciels'],
+  '21231': ['Software engineers', 'Ingénieurs logiciel'],
+  '21222': ['Information systems', 'Systèmes informat.'],
+  '22221': ['User support', 'Soutien technique'],
+  '11101': ['Financial analysts', 'Analystes financiers'],
+  '21211': ['Data scientists', 'Science des données'],
+  '21221': ['Business systems', 'Systèmes commerc.'],
+  '21223': ['Database analysts', 'Bases de données'],
+  '21220': ['Cybersecurity', 'Cybersécurité'],
+  '21234': ['Web developers', 'Développeurs Web'],
+  '21230': ['Systems developers', 'Dév. de systèmes'],
+  '21210': ['Math and statistics', 'Math et statistique'],
+  '41220': ['Secondary teachers', 'Enseignants'],
 }
 
 function axisBounds(values: number[], metric: Metric) {
   const low = Math.min(0, ...values)
-  const high = Math.max(
-    metric === 'vacancies' ? 1 : 0,
-    ...values
-  )
-
+  const high = Math.max(metric === 'vacancies' ? 1 : 0, ...values)
   const raw = (high - low || 1) / 4
   const unit = 10 ** Math.floor(Math.log10(raw))
-
-  const step =
-    ([1, 2, 5, 10].find(n => n * unit >= raw) ?? 10) * unit
-
-  const safeStep =
-    metric === 'vacancies' ? Math.max(1, step) : step
-
-  const min = Math.floor(low / safeStep) * safeStep
-
-  const max = Math.max(
-    min + safeStep,
-    Math.ceil(high / safeStep) * safeStep
-  )
-
-  const ticks = Array.from(
-    {
-      length: Math.round((max - min) / safeStep) + 1,
-    },
-    (_, i) => min + i * safeStep
-  )
-
+  const nice = ([1, 2, 5, 10].find(n => n * unit >= raw) ?? 10) * unit
+  const step = metric === 'vacancies' ? Math.max(1, nice) : nice
+  const min = Math.floor(low / step) * step
+  const max = Math.max(min + step, Math.ceil(high / step) * step)
+  const ticks = Array.from({ length: Math.round((max - min) / step) + 1 }, (_, i) => min + i * step)
   return { min, max, ticks }
 }
 
+const color = (slot: number) => `var(--ot-line-${slot})`
+
 export function OfficialTrends() {
   const { lang } = useLanguage()
+  const label = (zh: string, en: string, fr: string) => ({ zh, en, fr })[lang]
 
-  const label = (zh: string, en: string, fr: string) =>
-    ({ zh, en, fr })[lang]
+  const [major, setMajor] = useState<Major>('statistics')
+  const [region, setRegion] = useState<Region>('Canada')
+  const [lines, setLines] = useState(() => defaultLines('statistics', 'Canada'))
+  const [metric, setMetric] = useState<Metric>('vacancies')
+  const [quarter, setQuarter] = useState<string | null>(null)
+  // The mouse brings out one line for as long as it stays; a press keeps it out.
+  const [hovered, setHovered] = useState<string | null>(null)
+  const [pinned, setPinned] = useState<string | null>(null)
 
-  const [major, setMajor] =
-    useState<Major>('statistics')
-
-  const [selection, setSelection] =
-    useState<string[] | null>(null)
-
-  const [region, setRegion] =
-    useState<Region>('Canada')
-
-  const [metric, setMetric] =
-    useState<Metric>('vacancies')
-
-  const [hidden, setHidden] =
-    useState<string[]>([])
-
-  const [activeQuarter, setActiveQuarter] =
-    useState<string | null>(null)
-
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [legendOpen, setLegendOpen] = useState(false)
-  
-  const [hoveredLine, setHoveredLine] = useState<string | null>(null)
-
-  const [tooltip, setTooltip] = useState<{
-    noc: string
-    x: number
-    y: number
-  } | null>(null)
-
-  const chartRef = useRef<HTMLDivElement>(null)
-
-  const [chartWidth, setChartWidth] = useState(720)
-
+  const plot = useRef<HTMLDivElement>(null)
+  const [plotSize, setPlotSize] = useState(640)
   useEffect(() => {
-    const element = chartRef.current
-
+    const element = plot.current
     if (!element) return
-
     const measure = () => {
-      const width = Math.floor(
-        element.getBoundingClientRect().width
-      )
-
-      if (width > 0) setChartWidth(width)
+      const width = Math.floor(element.getBoundingClientRect().width)
+      if (width > 0) setPlotSize(width)
     }
-
     measure()
-
-    const observer =
-      typeof ResizeObserver !== 'undefined'
-        ? new ResizeObserver(measure)
-        : null
-
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
     observer?.observe(element)
-
     window.addEventListener('resize', measure)
-
     return () => {
       observer?.disconnect()
       window.removeEventListener('resize', measure)
@@ -162,1211 +108,319 @@ export function OfficialTrends() {
   }, [])
 
   const programs: { id: Major; name: string }[] = [
-    {
-      id: 'all',
-      name: label(
-        '全部专业',
-        'All programs',
-        'Tous les programmes'
-      ),
-    },
-    {
-      id: 'statistics',
-      name: label(
-        '统计学',
-        'Statistics',
-        'Statistique'
-      ),
-    },
-    {
-      id: 'mathematics',
-      name: label(
-        '数学',
-        'Mathematics',
-        'Mathématiques'
-      ),
-    },
-    {
-      id: 'computer_science',
-      name: label(
-        '计算机科学',
-        'Computer science',
-        'Informatique'
-      ),
-    },
+    { id: 'all', name: label('全部专业', 'All programs', 'Tous les programmes') },
+    { id: 'statistics', name: label('统计学', 'Statistics', 'Statistique') },
+    { id: 'mathematics', name: label('数学', 'Mathematics', 'Mathématiques') },
+    { id: 'computer_science', name: label('计算机科学', 'Computer science', 'Informatique') },
   ]
+  const programLabel = label('专业', 'Program', 'Programme')
+  const regionLabel = label('空缺地区', 'Vacancy region', 'Région des postes')
+  const regionName = region === 'Canada'
+    ? label('加拿大全国', 'Canada', 'Canada') : label('安大略省', 'Ontario', 'Ontario')
+  const missing = label('暂无数据', 'No data', 'Aucune donnée')
 
-  const available = getOccupations(major)
-
-  const availableCodes = available.map(
-    o => o.noc_2021
-  )
-
-  const selected =
-    selection === null
-      ? availableCodes
-      : selection.filter(noc =>
-          availableCodes.includes(noc)
-        )
-
-  const activeMetric =
-    selected.length > 1 ? metric : 'vacancies'
-
-  const comparison =
-    getComparisonTrends(selected, region)
-
-  const visible = comparison.series.filter(
-    s => !hidden.includes(s.noc)
-  )
-
-  const latestQuarter =
-    comparison.quarters.at(-1) ?? null
-
-  const active =
-    comparison.quarters.includes(activeQuarter ?? '')
-      ? activeQuarter
-      : latestQuarter
-
-  const name = (o?: Occupation) =>
-    !o
-      ? label(
-          '未知职业',
-          'Unknown occupation',
-          'Profession inconnue'
-        )
-      : lang === 'zh'
-        ? o.name_zh
-        : lang === 'fr'
-          ? frenchNames[o.noc_2021] ?? o.name_en
-          : o.name_en
-
-  const number = (n: number, decimals = 1) =>
-    n.toLocaleString(lang, {
-      maximumFractionDigits: decimals,
-    })
-
-  const percent = (n: number) =>
-    `${n > 0 ? '+' : ''}${number(n)}%`
-
-  const missing = label(
-    '暂无数据',
-    'No data',
-    'Données indisponibles'
-  )
-
-  const regionName =
-    region === 'Canada'
-      ? label('加拿大', 'Canada', 'Canada')
-      : label('安大略省', 'Ontario', 'Ontario')
-
-  const programName =
-    programs.find(p => p.id === major)?.name ?? ''
-
-  const statSource = sources.find(
-    s => s.source_id === 'statcan_job_vacancies'
-  )
-
-  const wageSource = sources.find(
-    s => s.source_id === 'job_bank_wages'
-  )
-
-  function updateSelection(next: string[] | null) {
-    setSelection(next)
-    setHidden([])
-    setActiveQuarter(null)
-
-    if (next !== null && next.length < 2) {
-      setMetric('vacancies')
-    }
+  const name = (o?: Occupation) => !o ? '—' : lang === 'zh' ? o.name_zh
+    : lang === 'fr' ? frenchNames[o.noc_2021] ?? o.name_en : o.name_en
+  const lineName = (o?: Occupation) => !o ? '—' : lang === 'zh' ? o.name_zh
+    : lineNames[o.noc_2021]?.[lang === 'fr' ? 1 : 0] ?? name(o)
+  const number = (n: number, digits = 0) => n.toLocaleString(lang, { maximumFractionDigits: digits })
+  const percent = (n: number) => {
+    const text = Math.abs(n).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+    const zero = Math.abs(n) < 0.05
+    return (zero ? '' : n > 0 ? '+' : '−') + text + (lang === 'fr' ? ' %' : '%')
   }
+  const money = (n: number) => n.toLocaleString(lang, { style: 'currency', currency: 'CAD', currencyDisplay: 'narrowSymbol' })
 
-  function toggleOccupation(noc: string) {
-    const next = selected.includes(noc)
-      ? selected.filter(code => code !== noc)
-      : [...selected, noc]
+  const ranked = rankOccupations(major, region)
+  const codes = ranked.map(o => o.noc_2021)
+  const comparison = getComparisonTrends(codes, region)
+  const { quarters } = comparison
+  const shown = comparison.series.filter(s => s.noc in lines)
+  const count = Object.keys(lines).length
+  const full = count >= maxLines
+  const picked = hovered ?? pinned
+  const highlighted = picked !== null && picked in lines ? picked : null
 
-    updateSelection(
-      next.length === availableCodes.length
-        ? null
-        : next
-    )
-  }
+  const latestQuarter = quarters.at(-1) ?? null
+  const active = quarter !== null && quarters.includes(quarter) ? quarter : latestQuarter
+  const activeIndex = quarters.indexOf(active ?? '')
+
+  // Vacancies are ranked within one period only.
+  const samePeriod = comparison.series.filter(s => s.summary.latestQuarter === latestQuarter).map(s => s.noc)
+  const { mostVacancies, fastestGrowth } = getTrendHighlights(samePeriod, region)
+  const { highestMedianWage } = getTrendHighlights(codes, region)
 
   function changeProgram(next: Major) {
     setMajor(next)
-    updateSelection(null)
-    setMetric('vacancies')
-    setMenuOpen(false)
-    setHoveredLine(null)
-    setTooltip(null)
+    setLines(defaultLines(next, region))
+    setHovered(null)
+    setPinned(null)
+  }
+  function toggle(noc: string) {
+    setLines(toggleLine(lines, noc))
+    setPinned(null)
+  }
+  const pin = (noc: string | null) => {
+    setHovered(null)
+    setPinned(noc === pinned ? null : noc)
   }
 
-  const samePeriod = comparison.series
-    .filter(
-      s => s.summary.latestQuarter === latestQuarter
-    )
-    .map(s => s.noc)
+  // Chart geometry, in CSS pixels
+  const values = shown.flatMap(s => s.points.flatMap(p => p[metric] ?? []))
+  const axis = axisBounds(values, metric)
+  const width = Math.max(240, plotSize)
+  const named = width >= 460
+  const height = named ? 360 : 290
+  const left = 50
+  const right = width - (named ? (lang === 'zh' ? 122 : lang === 'fr' ? 158 : 146) : 10)
+  const top = 14
+  const bottom = height - 30
+  const spacing = (right - left) / Math.max(1, quarters.length - 1)
+  const x = (i: number) => quarters.length === 1 ? (left + right) / 2 : left + i * spacing
+  const y = (v: number) => bottom - (v - axis.min) / (axis.max - axis.min) * (bottom - top)
+  const every = Math.max(1, Math.ceil(68 / spacing))
+  // Without names on the right, the last quarter is written to the left of its point and takes more room.
+  const labelled = (i: number) => {
+    const back = quarters.length - 1 - i
+    return back === 0 || (back % every === 0 && back * spacing >= (named ? 68 : 94))
+  }
 
-  const { mostVacancies, fastestGrowth } =
-    getTrendHighlights(samePeriod, region)
+  const drawn = shown.flatMap(s => {
+    const available = s.points.flatMap((p, i) => p[metric] === null ? [] : [i])
+    if (!available.length) return []
+    let path = ''
+    s.points.forEach((p, i) => {
+      const v = p[metric]
+      if (v !== null) path += (i > 0 && s.points[i - 1][metric] !== null ? 'L' : 'M') + x(i) + ' ' + y(v)
+    })
+    return [{ ...s, path, color: color(lines[s.noc]), labelY: y(s.points[available.at(-1)!][metric]!) + 4 }]
+  })
+  // Names at the ends of the lines, moved apart where they would touch
+  const ends = [...drawn].sort((a, b) => a.labelY - b.labelY)
+  ends.forEach((line, i) => { if (i) line.labelY = Math.max(line.labelY, ends[i - 1].labelY + 17) })
+  for (let i = ends.length - 1, limit = bottom + 4; i >= 0; i--) {
+    ends[i].labelY = Math.min(ends[i].labelY, limit)
+    limit = ends[i].labelY - 17
+  }
+  // The highlighted line goes last, on top of the others.
+  const layered = [...drawn].sort((a, b) => Number(a.noc === highlighted) - Number(b.noc === highlighted))
 
-  const { highestMedianWage } =
-    getTrendHighlights(selected, region)
+  function nearestLine(event: MouseEvent<HTMLElement>, reach: number) {
+    const box = event.currentTarget.getBoundingClientRect()
+    const px = event.clientX - box.left
+    const py = event.clientY - box.top
+    let nearest: string | null = null
+    let best = reach
+    const measure = (noc: string, distance: number) => {
+      if (distance < best) {
+        best = distance
+        nearest = noc
+      }
+    }
+    for (const line of drawn) {
+      if (named && px > right + 6) {
+        measure(line.noc, Math.abs(py - (line.labelY - 4)))
+        continue
+      }
+      line.points.forEach((point, i) => {
+        const v = point[metric]
+        if (v === null) return
+        const ax = x(i), ay = y(v)
+        const next = line.points[i + 1]?.[metric] ?? null
+        const dx = next === null ? 0 : x(i + 1) - ax
+        const dy = next === null ? 0 : y(next) - ay
+        const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1)))
+        measure(line.noc, Math.hypot(px - ax - t * dx, py - ay - t * dy))
+      })
+    }
+    return nearest
+  }
 
-  const ranked = comparison.series.filter(
-    s =>
-      s.summary.comparable &&
-      s.summary.latestQuarter === latestQuarter &&
-      s.summary.changePercent !== null
-  )
+  const undrawn = shown.filter(s => !drawn.some(line => line.noc === s.noc))
+  const source = (id: string) => sources.find(s => s.source_id === id)!
+  const period = (id: string) => source(id).reference_period.replace(' to ', '–')
+  const metricFrom = label(`较 ${trendDisplayFrom}`, `Since ${trendDisplayFrom}`, `Depuis ${trendDisplayFrom}`)
+  const columns = {
+    average: label('平均空缺', 'Vacancies', 'Postes vacants'),
+    change: label('变化', 'Change', 'Variation'),
+    entry: label('入门时薪', 'Entry-level pay', 'Salaire débutant'),
+    median: label('多伦多工资中位数', 'Toronto median pay', 'Salaire médian à Toronto'),
+    outlook: label('多伦多前景', 'Toronto outlook', 'Perspectives à Toronto'),
+  }
 
-  const up = ranked.filter(
-    s => s.summary.changePercent! > 0
-  ).length
+  return <section className="official-trends" aria-label={label('官方就业趋势', 'Official employment trends', 'Tendances officielles de l’emploi')}>
+    <div className="ot-tools">
+      <div className="ot-segments ot-programs" role="group" aria-label={programLabel}>
+        {programs.map(p => <button key={p.id} type="button" aria-pressed={major === p.id} onClick={() => changeProgram(p.id)}>{p.name}</button>)}
+      </div>
+      <label className="ot-field ot-program-select">{programLabel}
+        <select value={major} onChange={e => changeProgram(e.target.value as Major)}>
+          {programs.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </select>
+      </label>
+      <label className="ot-field">{regionLabel}
+        <select value={region} onChange={e => setRegion(e.target.value as Region)}>
+          <option value="Canada">{label('加拿大全国', 'Canada', 'Canada')}</option>
+          <option value="Ontario">{label('安大略省', 'Ontario', 'Ontario')}</option>
+        </select>
+      </label>
+      <OfficialMarket asPanel />
+    </div>
 
-  const down = ranked.filter(
-    s => s.summary.changePercent! < 0
-  ).length
+    <div className="ot-highlights" role="group" aria-label={label('数据亮点', 'Highlights', 'Faits saillants')}>
+      {[
+        { id: 'most', title: label('平均空缺最多 · 近四季', 'Most vacancies · last four quarters', 'Plus de postes vacants · quatre trimestres'), row: mostVacancies,
+          value: mostVacancies && number(getRecentAverage(mostVacancies.noc, region)!) },
+        { id: 'growth', title: label('空缺增长最快 · 比前四季', 'Fastest growth · vs. prior four quarters', 'Plus forte hausse · contre les quatre précédents'), row: fastestGrowth,
+          value: fastestGrowth && percent(fastestGrowth.summary.changePercent!) },
+        { id: 'pay', title: label('工资中位数最高 · 多伦多', 'Highest median pay · Toronto', 'Salaire médian le plus élevé · Toronto'), row: highestMedianWage,
+          value: highestMedianWage && money(highestMedianWage.toronto!.hourly_wage_median!) + label('/小时', '/h', '/h') },
+      ].map(card => <div className="ot-card" key={card.id}>
+        <small>{card.title}</small>
+        <strong>{card.value ?? missing}</strong>
+        <span>{name(card.row?.occupation)}</span>
+      </div>)}
+    </div>
 
-  const steady = ranked.length - up - down
-  const excluded = selected.length - ranked.length
-
-  const single =
-    comparison.series.length === 1
-      ? comparison.series[0]
-      : null
-
-  const singleChange =
-    single?.summary.changePercent ?? null
-
-  const conclusion =
-    single &&
-    single.summary.comparable &&
-    singleChange !== null
-      ? label(
-          `${name(single.occupation)}：近四季度平均职位空缺较此前四季度${singleChange > 0 ? '增加' : singleChange < 0 ? '减少' : '变化'} ${number(Math.abs(singleChange))}%。`,
-          `${name(single.occupation)}: average vacancies ${singleChange > 0 ? 'increased' : singleChange < 0 ? 'decreased' : 'changed'} by ${number(Math.abs(singleChange))}% versus the preceding four quarters.`,
-          `${name(single.occupation)} : variation de ${percent(singleChange)} de la moyenne des postes vacants par rapport aux quatre trimestres précédents.`
-        )
-      : ranked.length > 0
-        ? label(
-            `近四季度与此前四季度相比：${up} 个职业增加，${down} 个减少，${steady} 个持平；${excluded} 个不可比较。`,
-            `${up} occupations increased, ${down} decreased and ${steady} were unchanged versus the preceding four-quarter average; ${excluded} not comparable.`,
-            `Moyenne des quatre derniers trimestres : ${up} en hausse, ${down} en baisse, ${steady} stables ; ${excluded} non comparables.`
-          )
-        : label(
-            '目前没有可比较的四季度趋势数据。',
-            'No comparable four-quarter trend data.',
-            'Aucune tendance comparable sur quatre trimestres.'
-          )
-
-  const caution = label(
-    '含 E 级数据，谨慎解读',
-    'Includes E-rated data; use with caution',
-    'Données de qualité E : prudence'
-  )
-
-  const values = visible.flatMap(s =>
-    s.points.flatMap(p =>
-      p[activeMetric] === null
-        ? []
-        : [p[activeMetric]!]
-    )
-  )
-
-  const axis = axisBounds(values, activeMetric)
-
-  const width = Math.max(180, chartWidth)
-  const height = width < 500 ? 300 : 340
-
-  const left = width < 500 ? 42 : 70
-  const right = 18
-  const top = 18
-  const bottom = 44
-
-  const plotWidth = Math.max(
-    1,
-    width - left - right
-  )
-
-  const plotHeight = height - top - bottom
-
-  const x = (i: number) =>
-    left +
-    (
-      comparison.quarters.length === 1
-        ? plotWidth / 2
-        : i /
-            Math.max(1, comparison.quarters.length - 1) *
-          plotWidth
-    )
-
-  const y = (v: number) =>
-    top +
-    (axis.max - v) /
-      (axis.max - axis.min) *
-      plotHeight
-
-  const spacing =
-    plotWidth /
-    Math.max(1, comparison.quarters.length - 1)
-
-    const tickEvery = Math.max(
-    1,
-    Math.ceil(100 / spacing)
-  )
-
-  const activeIndex =
-    comparison.quarters.indexOf(active ?? '')
-
-  const axisLabel = (v: number) =>
-    activeMetric === 'relativeGrowth'
-      ? `${number(v)}%`
-      : v.toLocaleString(lang, {
-          notation: 'compact',
-          maximumFractionDigits: 1,
-        })
-
-  return (
-    <section className="panel official-trends ot-dashboard">
-
-      <h2>
-        {label(
-          '官方就业趋势',
-          'Official employment trends',
-          'Tendances officielles de l’emploi'
-        )}
-      </h2>
-
-      <div className="ot-program">
-        <strong>
-          {label('专业', 'Program', 'Programme')}
-        </strong>
-
-        <div
-          className="ot-buttons"
-          role="group"
-          aria-label={label(
-            '专业',
-            'Program',
-            'Programme'
-          )}
-        >
-          {programs.map(p => (
-            <button
-              key={p.id}
-              type="button"
-              aria-pressed={major === p.id}
-              onClick={() => changeProgram(p.id)}
-            >
-              {p.name}
-            </button>
-          ))}
+    <div className="ot-main">
+      <div className="ot-card ot-chart">
+        <div className="ot-heading">
+          <div>
+            <h2>{label('季度趋势', 'Quarterly trend', 'Tendance trimestrielle')}</h2>
+            <p className="ot-small">{regionName} · {metric === 'vacancies' ? label('职位空缺数', 'job vacancies', 'postes vacants')
+              : label(`空缺比 ${trendDisplayFrom} 多或少百分之几`, `change in vacancies since ${trendDisplayFrom}`, `variation des postes vacants depuis ${trendDisplayFrom}`)}</p>
+          </div>
+          <div className="ot-segments" role="group" aria-label={label('统计指标', 'Metric', 'Indicateur')}>
+            <button type="button" aria-pressed={metric === 'vacancies'} onClick={() => setMetric('vacancies')}>{label('空缺数', 'Vacancies', 'Postes')}</button>
+            <button type="button" aria-pressed={metric === 'relativeGrowth'} onClick={() => setMetric('relativeGrowth')}>{metricFrom}</button>
+          </div>
         </div>
+
+        <div className="ot-plot" ref={plot}
+          onPointerMove={e => { if (e.pointerType === 'mouse') setHovered(nearestLine(e, 16)) }}
+          onPointerLeave={e => { if (e.pointerType === 'mouse') setHovered(null) }}
+          onClick={e => pin(nearestLine(e, 26))}>
+          {drawn.length ? <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img"
+            aria-label={label('季度趋势折线图：', 'Quarterly trend chart: ', 'Graphique des tendances : ') + drawn.map(s => name(s.occupation)).join(label('、', ', ', ', '))}>
+            {axis.ticks.map(v => <g key={v}>
+              <line className={v === 0 ? 'ot-grid ot-zero' : 'ot-grid'} x1={left} x2={right} y1={y(v)} y2={y(v)} />
+              <text className="ot-axis" x={left - 8} y={y(v) + 4} textAnchor="end">{number(v).replace('-', '−')}{metric === 'relativeGrowth' && (lang === 'fr' ? ' %' : '%')}</text>
+            </g>)}
+            {quarters.map((q, i) => labelled(i) &&
+              <text key={q} className="ot-axis" x={x(i)} y={height - 8}
+                textAnchor={i === quarters.length - 1 && !named ? 'end' : 'middle'}>{q}</text>)}
+            {activeIndex >= 0 && <line className="ot-cursor" x1={x(activeIndex)} x2={x(activeIndex)} y1={top} y2={bottom} />}
+            {layered.map(line => <g key={line.noc}
+              className={'ot-line' + (highlighted === null ? '' : line.noc === highlighted ? ' is-highlighted' : ' is-dimmed')}>
+              <path d={line.path} fill="none" style={{ stroke: line.color }} />
+              {line.points.map((p, i) => {
+                const v = p[metric]
+                if (v === null) return null
+                // Every quarter would be too busy: mark the chosen one, weak data and points that no line reaches.
+                const alone = (line.points[i - 1]?.[metric] ?? null) === null && (line.points[i + 1]?.[metric] ?? null) === null
+                return i === activeIndex || p.lowQuality || alone
+                  ? <circle key={p.quarter} cx={x(i)} cy={y(v)} r={i === activeIndex ? 5 : 3.5}
+                    style={{ stroke: line.color, fill: p.lowQuality ? 'var(--panel)' : line.color }} /> : null
+              })}
+              {named && <text className="ot-line-name" x={right + 12} y={line.labelY}>{lineName(line.occupation)}</text>}
+            </g>)}
+            {quarters.map((q, i) => <rect key={q} x={x(i) - spacing / 2} y={0} width={spacing} height={bottom} fill="transparent"
+              onMouseEnter={() => setQuarter(q)} onClick={() => setQuarter(q)} />)}
+          </svg> : <p className="ot-empty" role="status">{count === 0
+            ? label('在表里勾选职业，就会画在这里。', 'Tick an occupation in the table to draw it here.', 'Cochez une profession dans le tableau pour la tracer ici.')
+            : label('选中的职业没有可以画的数据。', 'The selected occupations have no data to draw.', 'Aucune donnée à tracer pour cette sélection.')}</p>}
+        </div>
+
+        {shown.length > 0 && <div className="ot-readings">
+          <select aria-label={label('查看季度', 'Quarter', 'Trimestre')} value={active ?? ''} onChange={e => setQuarter(e.target.value)}>
+            {quarters.map(q => <option key={q}>{q}</option>)}
+          </select>
+          {shown.map(s => {
+            const point = s.points[activeIndex]
+            const value = point?.[metric] ?? null
+            return <button key={s.noc} type="button" aria-pressed={pinned === s.noc}
+              title={label('突出这条线', 'Highlight this line', 'Mettre cette ligne en évidence')}
+              className={highlighted === s.noc ? 'is-highlighted' : undefined}
+              onPointerEnter={e => { if (e.pointerType === 'mouse') setHovered(s.noc) }}
+              onPointerLeave={() => setHovered(null)} onClick={() => pin(s.noc)}>
+              <i style={{ background: color(lines[s.noc]) }} aria-hidden="true" />
+              {lineName(s.occupation)} <strong>{value === null ? missing : metric === 'vacancies' ? number(value) : percent(value)}{point?.lowQuality && ' E'}</strong>
+            </button>
+          })}
+        </div>}
+
+        {drawn.some(s => s.points.some(p => p.lowQuality)) && <p className="ot-small">{label(
+          '空心点（E）：官方提醒这个数字不太可靠，谨慎参考。', 'Hollow points (E): Statistics Canada advises using these figures with caution.', 'Points vides (E) : Statistique Canada recommande la prudence.')}</p>}
+        {drawn.some(s => s.points.some(p => p.vacancies === null)) && <p className="ot-small">{label(
+          '线断开的季度，数据不够可靠，官方没有公布。', 'A gap in a line is a quarter whose figure was too unreliable to publish.', 'Une interruption indique un trimestre non publié, faute de fiabilité.')}</p>}
+        {drawn.length > 0 && undrawn.length > 0 && <p className="ot-small">{label('没有画出：', 'Not drawn: ', 'Non tracées : ')}{undrawn.map(s => name(s.occupation)).join(label('、', ', ', ', '))}{label(
+          `。${trendDisplayFrom} 没有数据，没法比较。`, `. There is no ${trendDisplayFrom} figure to compare with.`, `. Aucune donnée pour ${trendDisplayFrom}.`)}</p>}
       </div>
 
-      <div className="ot-program-content">
-
-        <h3>
-          {label(
-            `探索：${programName}`,
-            `Explore: ${programName}`,
-            `Explorer : ${programName}`
-          )}
-        </h3>
-
-        <div className="ot-filters">
-
-          <div className="ot-occupation-picker">
-
-            <strong>
-              {label(
-                '职业',
-                'Occupation',
-                'Profession'
-              )}
-            </strong>
-
-            <button
-              className="ot-select"
-              type="button"
-              aria-expanded={menuOpen}
-              onClick={() => setMenuOpen(!menuOpen)}
-            >
-              {selection === null
-                ? label(
-                    `全部相关职业 (${selected.length})`,
-                    `All related occupations (${selected.length})`,
-                    `Toutes les professions associées (${selected.length})`
-                  )
-                : label(
-                    `已选 ${selected.length} 个职业`,
-                    `${selected.length} occupations selected`,
-                    `${selected.length} professions sélectionnées`
-                  )}
-
-              <span aria-hidden="true">
-                {menuOpen ? '▴' : '▾'}
-              </span>
-            
-            </button>
-
-            {menuOpen && (
-              <div className="ot-menu">
-
-              
-              <div className="ot-menu-actions">
-              <button
-                    type="button"
-                    onClick={() => updateSelection(null)}
-                  >
-                    {label(
-                      '全选',
-                      'Select all',
-                      'Tout sélectionner'
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => updateSelection([])}
-                  >
-                    {label(
-                      '清空',
-                      'Clear all',
-                      'Tout désélectionner'
-                    )}
-                  </button>
-                </div>
-
-                {available.map(o => (
-                  <label
-                    className="ot-check"
-                    key={o.noc_2021}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={selected.includes(o.noc_2021)}
-                      onChange={() =>
-                        toggleOccupation(o.noc_2021)
-                      }
-                    />
-
-                    {name(o)}
-                  </label>
-                ))}
-
-                <button
-                  type="button"
-                  onClick={() => setMenuOpen(false)}
-                >
-                  {label('完成', 'Done', 'Terminé')}
-                </button>
-
-              </div>
-            )}
-          </div>
-
-          <label className="ot-region">
-
-            <strong>
-              {label('地区', 'Region', 'Région')}
-            </strong>
-
-            <select
-              value={region}
-              onChange={e => {
-                setRegion(e.target.value as Region)
-                setActiveQuarter(null)
-              }}
-            >
-              <option value="Canada">
-                {label(
-                  '加拿大全国',
-                  'Canada',
-                  'Canada'
-                )}
-              </option>
-
-              <option value="Ontario">
-                {label(
-                  '安大略省',
-                  'Ontario',
-                  'Ontario'
-                )}
-              </option>
-            </select>
-
-          </label>
+      <div className="ot-card ot-compare">
+        <div>
+          <h2 id="ot-compare-title">{label('各职业对比', 'Compare occupations', 'Comparer les professions')}</h2>
+          <p className="ot-small">{label(
+            `空缺是近四季平均，变化是和前四季比。空缺和入门时薪：${regionName}。勾选后画在图上，最多 ${maxLines} 个。`,
+            `Vacancies are a four-quarter average, compared with the prior four. Vacancies and entry-level pay: ${regionName}. Tick to draw, up to ${maxLines}.`,
+            `Moyenne des postes vacants sur quatre trimestres, contre les quatre précédents. Postes et salaire débutant : ${regionName}. Cochez pour tracer, ${maxLines} au maximum.`)}{' '}
+            <strong role="status">{full ? label(`已选满 ${maxLines} 个，先取消一个才能换。`, `${maxLines} selected. Untick one to swap.`, `${maxLines} sélectionnées. Décochez-en une pour changer.`)
+              : label(`已选 ${count} 个。`, `${count} selected.`, `${count} sélectionnée${count > 1 ? 's' : ''}.`)}</strong></p>
         </div>
-
-
-        {selected.length > 1 && (
-          <div
-            className="ot-highlights"
-            aria-label={label(
-              '数据亮点',
-              'Highlights',
-              'Faits saillants'
-            )}
-          >
-
-            <div>
-              <small>
-                {label(
-                  '平均空缺最多',
-                  'Most vacancies',
-                  'Plus de postes vacants'
-                )}
-              </small>
-
-              <strong>
-                {mostVacancies?.summary.recentAverage != null
-                  ? number(mostVacancies.summary.recentAverage)
-                  : missing}
-              </strong>
-
-              <span>
-                {mostVacancies
-                  ? name(mostVacancies.occupation)
-                  : '—'}
-              </span>
-
-              <small>
-                {label(
-                  '近四季度均值',
-                  'Latest four-quarter average',
-                  'Moyenne des quatre derniers trimestres'
-                )}
-              </small>
-
-              {mostVacancies?.summary.lowQuality && (
-                <small>{caution}</small>
-              )}
-            </div>
-
-            <div>
-              <small>
-                {label(
-                  '最高变化率',
-                  'Highest growth rate',
-                  'Taux de croissance le plus élevé'
-                )}
-              </small>
-
-              <strong>
-                {fastestGrowth?.summary.changePercent != null
-                  ? percent(fastestGrowth.summary.changePercent)
-                  : missing}
-              </strong>
-
-              <span>
-                {fastestGrowth
-                  ? name(fastestGrowth.occupation)
-                  : '—'}
-              </span>
-
-              <small>
-                {label(
-                  '前后四季度均值比较',
-                  'Four quarters vs. prior four',
-                  'Quatre trimestres contre les quatre précédents'
-                )}
-              </small>
-
-              {fastestGrowth?.summary.lowQuality && (
-                <small>{caution}</small>
-              )}
-            </div>
-
-            <div>
-              <small>
-                {label(
-                  '最高工资中位数 · 多伦多',
-                  'Highest median wage · Toronto',
-                  'Salaire médian le plus élevé · Toronto'
-                )}
-              </small>
-
-              <strong>
-                {highestMedianWage?.toronto?.hourly_wage_median != null
-                  ? `CAD ${highestMedianWage.toronto.hourly_wage_median.toLocaleString(lang, {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}/h`
-                  : missing}
-              </strong>
-
-              <span>
-                {highestMedianWage
-                  ? name(highestMedianWage.occupation)
-                  : '—'}
-              </span>
-
-              <small>
-                {label(
-                  '在职时薪 · Job Bank',
-                  'Workers’ hourly wage · Job Bank',
-                  'Salaire horaire · Guichet-Emplois'
-                )}
-              </small>
-
-              {wageSource && (
-                <a href={wageSource.url}>
-                  {wageSource.reference_period}
-                </a>
-              )}
-            </div>
-
-          </div>
-        )}
-
-        {selected.length > 1 && (
-          <p className="note">
-            {label(
-              '亮点按已选职业计算；空缺及增长排名仅纳入同一时期且可比较的数据，工资仅比较有数据的职业。',
-              'Highlights use selected occupations. Vacancy and growth rankings use comparable periods only; wages use available Toronto data.',
-              'Les classements portent sur les professions sélectionnées, les périodes comparables et les salaires disponibles à Toronto.'
-            )}
-          </p>
-        )}
-
-        <p className="ot-conclusion" role="status">
-          {conclusion}
-        </p>
-
-        {comparison.series.some(
-          s => s.summary.lowQuality
-        ) && (
-          <p className="note">{caution}</p>
-        )}
-
-        <div className="ot-chart-frame">
-
-          <div className="ot-chart-heading">
-
-            <div>
-              <h3>
-                {label(
-                  '季度趋势',
-                  'Quarterly trends',
-                  'Tendances trimestrielles'
-                )}
-              </h3>
-
-              <small>
-                {regionName} · {trendDisplayFrom}
-                {latestQuarter
-                  ? ` – ${latestQuarter}`
-                  : ''}
-              </small>
-            </div>
-
-            {selected.length > 1 && (
-              <div
-                className="ot-buttons ot-metric"
-                role="group"
-                aria-label={label(
-                  '统计指标',
-                  'Metric',
-                  'Indicateur'
-                )}
-              >
-
-                <button
-                  type="button"
-                  aria-pressed={activeMetric === 'vacancies'}
-                  onClick={() => setMetric('vacancies')}
-                >
-                  {label(
-                    '职位空缺',
-                    'Job Vacancies',
-                    'Postes vacants'
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  aria-pressed={activeMetric === 'relativeGrowth'}
-                  onClick={() => setMetric('relativeGrowth')}
-                >
-                  {label(
-                    '相对增长',
-                    'Relative Growth',
-                    'Croissance relative'
-                  )}
-                </button>
-
-              </div>
-            )}
-
-          </div>
-
-          <p className="note">
-            {activeMetric === 'vacancies'
-              ? label(
-                  '职位空缺数量（非就业率）',
-                  'Number of vacancies (not an employment rate)',
-                  'Nombre de postes vacants (pas un taux d’emploi)'
-                )
-              : label(
-                  `相对 ${trendDisplayFrom} 的百分比变化；非前后四季增长率。`,
-                  `Percentage change from ${trendDisplayFrom}; not the four-quarter comparison.`,
-                  `Variation depuis ${trendDisplayFrom} ; distincte de la comparaison sur quatre trimestres.`
-                )}
-          </p>
-          <button
-            type="button"
-            className="ot-legend-toggle"
-            aria-expanded={legendOpen}
-            onClick={() => setLegendOpen(!legendOpen)}
-          >
-            {legendOpen
-              ? label('收起图例', 'Hide legend', 'Masquer la légende')
-              : label('展开图例', 'Show legend', 'Afficher la légende')}
-            {legendOpen ? ' ▲' : ' ▼'}
-          </button>
-          <div
-            className={`ot-legend ${legendOpen ? 'is-open' : ''}`}
-            aria-label={label('图例', 'Chart legend', 'Légende')}
-          >
-
-            {comparison.series.map(s => {
-              const style = appearance(s.noc)
-
-              const shown = !hidden.includes(s.noc)
-
-              const unavailable = !s.points.some(
-                p => p[activeMetric] !== null
-              )
-
-              return (
-                <button
-                  key={s.noc}
-                  type="button"
-                  aria-pressed={shown}
-                  onClick={() =>
-                    setHidden(old =>
-                      shown
-                        ? [...old, s.noc]
-                        : old.filter(n => n !== s.noc)
-                    )
-                  }
-                >
-                  <svg
-                    width="28"
-                    height="12"
-                    viewBox="0 0 28 12"
-                    aria-hidden="true"
-                  >
-                    <line
-                      x1="1"
-                      y1="6"
-                      x2="27"
-                      y2="6"
-                      stroke={style.color}
-                      strokeWidth="3"
-                      strokeDasharray={style.dash || undefined}
-                    />
-                  </svg>
-
-                  <span>
-                    {name(s.occupation)}
-                    {unavailable && ` · ${missing}`}
-                  </span>
-                </button>
-              )
+        {/* The roles keep this a table where the narrow layout stacks its cells. */}
+        <table role="table" aria-labelledby="ot-compare-title">
+          <thead role="rowgroup"><tr role="row">
+            <th role="columnheader" scope="col">{label('职业', 'Occupation', 'Profession')}</th>
+            {Object.entries(columns).map(([id, title]) => <th role="columnheader" scope="col" key={id}>{title}</th>)}
+          </tr></thead>
+          <tbody role="rowgroup">
+            {ranked.map(o => {
+              const noc = o.noc_2021
+              const on = noc in lines
+              const drawable = hasVacancyData(noc, region)
+              const average = getRecentAverage(noc, region)
+              const summary = getTrendSummary(noc, region)
+              const change = summary.changePercent
+              const entry = getMarketData(noc, region)?.entry_level_offered_hourly_wage ?? null
+              const toronto = getTorontoData(noc)
+              const level = outlookLevel(toronto?.outlook_rating)
+              return <tr role="row" key={noc} className={highlighted === noc ? 'is-highlighted' : undefined}
+                onPointerEnter={e => { if (e.pointerType === 'mouse') setHovered(on ? noc : null) }}
+                onPointerLeave={() => setHovered(null)}
+                onClick={e => { if (on && !(e.target as Element).closest('label')) pin(noc) }}>
+                <th role="rowheader" scope="row"><label>
+                  <input type="checkbox" checked={on} disabled={!on && (full || !drawable)} onChange={() => toggle(noc)}
+                    style={on ? { accentColor: color(lines[noc]) } : undefined} />
+                  <span>{name(o)}{!drawable && <small>{label('没有空缺数据，不能画图', 'No vacancy data to draw', 'Aucune donnée à tracer')}</small>}</span>
+                </label></th>
+                <td role="cell" data-label={columns.average}>{average === null ? <span className="ot-none">{missing}</span> : number(average)}</td>
+                <td role="cell" data-label={columns.change}>{change === null ? <span className="ot-none">{missing}</span>
+                  : <strong className={change >= 0.05 ? 'ot-up' : change <= -0.05 ? 'ot-down' : undefined}>{percent(change)}</strong>}
+                  {summary.comparable && summary.lowQuality && <small>{label('含 E 级数据', 'Includes E data', 'Données E')}</small>}</td>
+                <td role="cell" data-label={columns.entry}>{entry === null ? <span className="ot-none">{missing}</span> : money(entry)}</td>
+                <td role="cell" data-label={columns.median}>{toronto?.hourly_wage_median == null ? <span className="ot-none">{missing}</span> : money(toronto.hourly_wage_median)}</td>
+                <td role="cell" data-label={columns.outlook}>{level ? <span className="ot-outlook"><OutlookBars rating={level.rating} />{level.name[lang]}</span>
+                  : <span className="ot-none">{missing}</span>}</td>
+              </tr>
             })}
-
-          </div>
-
-                    {activeMetric === 'relativeGrowth' &&
-            visible.some(s => s.baselineValue === null) && (
-              <p className="note">
-                {label(
-                  '基准季度数据缺失或为零的职业无法计算相对增长率。',
-                  'Relative growth is unavailable when the baseline is missing or zero.',
-                  'La croissance relative est indisponible si la valeur de référence est manquante ou nulle.'
-                )}
-              </p>
-            )}
-
-          {activeMetric === 'relativeGrowth' &&
-            visible.some(s =>
-              s.baselineValue !== null && s.baselineLowQuality
-            ) && (
-              <p className="note">
-                {label(
-                  '部分职业的基准季度为 E 级数据，其相对增长率均需谨慎解读。',
-                  'Some occupations use E-rated baseline data. Interpret their relative growth rates with caution.',
-                  'Certaines professions utilisent des données de référence de qualité E. Interprétez leur croissance relative avec prudence.'
-                )}
-              </p>
-            )}
-        
-
-
-
-              <div
-                
-        className="ot-plot"
-        ref={chartRef}
-        onPointerMove={e => {
-          if (e.pointerType !== 'mouse') return
-
-          const rect = e.currentTarget.getBoundingClientRect()
-          const mx = e.clientX - rect.left
-          const my = e.clientY - rect.top
-
-          let nearest: string | null = null
-          let minDistance = 12
-
-          for (const s of visible) {
-            s.points.forEach((p, i) => {
-              const value = p[activeMetric]
-
-              if (value === null) return
-
-              const px = x(i)
-              const py = y(value)
-
-              let distance = Math.hypot(mx - px, my - py)
-
-              const next = s.points[i + 1]
-              const nextValue = next?.[activeMetric]
-
-              if (nextValue != null) {
-                const dx = x(i + 1) - px
-                const dy = y(nextValue) - py
-
-                const t = Math.max(
-                  0,
-                  Math.min(
-                    1,
-                    ((mx - px) * dx + (my - py) * dy) /
-                      (dx * dx + dy * dy || 1)
-                  )
-                )
-
-                distance = Math.min(
-                  distance,
-                  Math.hypot(
-                    mx - (px + t * dx),
-                    my - (py + t * dy)
-                  )
-                )
-              }
-
-              if (distance < minDistance) {
-                minDistance = distance
-                nearest = s.noc
-              }
-            })
-          }
-
-          setHoveredLine(nearest)
-
-          setTooltip(
-            nearest
-              ? { noc: nearest, x: mx, y: my }
-              : null
-          )
-        }}
-                    onClick={e => {
-              const rect = e.currentTarget.getBoundingClientRect()
-              const mx = e.clientX - rect.left
-              const my = e.clientY - rect.top
-
-              let nearest: string | null = null
-              let minDistance = 20
-
-              for (const s of visible) {
-                s.points.forEach((p, i) => {
-                  const value = p[activeMetric]
-
-                  if (value === null) return
-
-                  const distance = Math.hypot(
-                    mx - x(i),
-                    my - y(value)
-                  )
-
-                  if (distance < minDistance) {
-                    minDistance = distance
-                    nearest = s.noc
-                  }
-                })
-              }
-
-              setHoveredLine(nearest)
-              setTooltip(
-                nearest
-                  ? { noc: nearest, x: mx, y: my }
-                  : null
-              )
-            }}
-            onPointerLeave={e => {
-              if (e.pointerType === 'mouse') {
-                setHoveredLine(null)
-                setTooltip(null)
-              }
-            }}
-      >
-            {values.length > 0 ? (
-              <svg
-                width="100%"
-                height={height}
-                viewBox={`0 0 ${width} ${height}`}
-                role="group"
-                aria-label={label(
-                  '季度趋势折线图',
-                  'Quarterly trend chart',
-                  'Graphique des tendances'
-                )}
-              >
-
-                {axis.ticks.map(v => (
-                  <g key={v}>
-                    <line
-                      x1={left}
-                      x2={width - right}
-                      y1={y(v)}
-                      y2={y(v)}
-                      stroke="currentColor"
-                      opacity={v === 0 ? 0.28 : 0.12}
-                    />
-
-                    <text
-                      x={left - 7}
-                      y={y(v) + 4}
-                      textAnchor="end"
-                      className="ot-axis"
-                    >
-                      {axisLabel(v)}
-                    </text>
-                  </g>
-                ))}
-
-                {activeIndex >= 0 && (
-                  <line
-                    x1={x(activeIndex)}
-                    x2={x(activeIndex)}
-                    y1={top}
-                    y2={height - bottom}
-                    stroke="currentColor"
-                    strokeDasharray="4 4"
-                    opacity={0.4}
-                  />
-                )}
-
-
-                {visible.map(s => {
-                  const style = appearance(s.noc)
-                
-                  const isHovered = hoveredLine === s.noc
-                  const isDimmed = hoveredLine !== null && !isHovered
-
-                  let path = ''
-                  let continuing = false
-
-                  s.points.forEach((p, i) => {
-                    const v = p[activeMetric]
-
-                    if (v === null) {
-                      continuing = false
-                      return
-                    }
-
-                    path +=
-                      `${continuing ? ' L' : ' M'} ${x(i)} ${y(v)}`
-
-                    continuing = true
-                  })
-
-                  return (
-                    <g
-                      key={s.noc}
-                      opacity={isDimmed ? 0.60 : 1}
-                    >
-
-                    <path
-                        d={path}
-                        fill="none"
-                        stroke={style.color}
-                        strokeWidth={isHovered ? 4 : 2.4}
-                        strokeDasharray={isHovered ? 'none' : style.dash || undefined}
-                        strokeLinejoin="round"
-                      />
-
-                      {s.points.map((p, i) =>
-                        p[activeMetric] === null
-                          ? null
-                          : (
-                              <circle
-                                key={p.quarter}
-                                cx={x(i)}
-                                cy={y(p[activeMetric]!)}
-                                r={active === p.quarter ? 4.5 : 3.2}
-                                fill={
-                                  p.lowQuality
-                                    ? 'var(--ot-point-bg, #fff)'
-                                    : style.color
-                                }
-                                stroke={style.color}
-                                strokeWidth="1.8"
-                              />
-                            )
-                      )}
-
-                    </g>
-                  )
-                })}
-
-                {comparison.quarters.map((q, i) => (
-                  <g key={q}>
-
-                    {visible.some(
-                      s => s.points[i]?.vacancies === null
-                    ) && (
-                      <text
-                        x={x(i)}
-                        y={height - bottom + 14}
-                        textAnchor="middle"
-                        className="ot-axis"
-                      >
-                        ×
-                      </text>
-                    )}
-
-                    {(width < 500
-                      ? q.endsWith('Q1')
-                      : i === 0 ||
-                        i === comparison.quarters.length - 1 ||
-                        (
-                          i % tickEvery === 0 &&
-                          comparison.quarters.length - 1 - i >= tickEvery
-                        )
-                    ) && (
-                      <text
-                        x={x(i)}
-                        y={height - 8}
-                        textAnchor={
-                          i === 0
-                            ? 'start'
-                            : i === comparison.quarters.length - 1
-                              ? 'end'
-                              : 'middle'
-                        }
-                        className="ot-axis"
-                      >
-                      {width < 500 ? q.slice(2).replace('-', ' ') : q}
-                      </text>
-                    )}
-
-                    <rect
-                      x={i === 0 ? left : x(i) - spacing / 2}
-                      y={top}
-                      width={
-                        comparison.quarters.length === 1
-                          ? plotWidth
-                          : i === 0 ||
-                              i === comparison.quarters.length - 1
-                            ? spacing / 2
-                            : spacing
-                      }
-                      height={plotHeight}
-                      fill="transparent"
-                      role="button"
-                      tabIndex={0}
-                      aria-label={q}
-                      onMouseEnter={() => setActiveQuarter(q)}
-                      onClick={() => setActiveQuarter(q)}
-                      onFocus={() => setActiveQuarter(q)}
-                      onKeyDown={e => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault()
-                          setActiveQuarter(q)
-                        }
-                      }}
-                    />
-
-                  </g>
-                ))}
-
-              </svg>
-            ) : (
-              <p role="status">
-                {visible.length === 0
-                  ? label(
-                      '请选择或显示至少一个职业。',
-                      'Select or show at least one occupation.',
-                      'Sélectionnez ou affichez au moins une profession.'
-                    )
-                  : label(
-                      '当前选择没有可绘制的数据。',
-                      'No plottable data for this selection.',
-                      'Aucune donnée à tracer pour cette sélection.'
-                    )}
-              </p>
-            )}
-                        {tooltip && visible.some(s => s.noc === tooltip.noc) && (
-              <div
-                className="ot-tooltip"
-                style={{
-                  left: Math.max(
-                    0,
-                    Math.min(
-                      tooltip.x + 12,
-                      Math.max(0, chartWidth - 228)
-                    )
-                  ),
-                  top: Math.max(0, tooltip.y - 45),
-                }}
-              >
-                {name(
-                  visible.find(s => s.noc === tooltip.noc)?.occupation
-                )}
-              </div>
-            )}
-
-          </div>
-
-          {comparison.quarters.length > 0 &&
-            visible.length > 0 && (
-
-              <div className="ot-details">
-
-                <label>
-                  {label(
-                    '查看季度',
-                    'View quarter',
-                    'Voir le trimestre'
-                  )}
-
-                  {' '}
-
-                  <select
-                    value={active ?? ''}
-                    onChange={e =>
-                      setActiveQuarter(e.target.value)
-                    }
-                  >
-                    {comparison.quarters.map(q => (
-                      <option key={q}>{q}</option>
-                    ))}
-                  </select>
-                </label>
-
-                <div
-                  className="ot-readings"
-                  aria-live="polite"
-                >
-
-                  {visible.map(s => {
-                    const point = s.points.find(
-                      p => p.quarter === active
-                    )
-
-                    return (
-                      <div key={s.noc}>
-
-                        <span className="ot-reading-name">
-                          <i
-                            style={{
-                              backgroundColor: appearance(s.noc).color,
-                            }}
-                            aria-hidden="true"
-                          />
-
-                          {name(s.occupation)}
-                        </span>
-
-                        <strong>
-                          {point?.vacancies == null
-                            ? missing
-                            : `${number(point.vacancies, 0)} ${label(
-                                '个空缺',
-                                'vacancies',
-                                'postes vacants'
-                              )}`}
-                        </strong>
-
-                        {selected.length > 1 && (
-                          <span>
-                            {point?.relativeGrowth == null
-                              ? '—'
-                              : percent(point.relativeGrowth)}
-                          </span>
-                        )}
-
-                        <small>
-                          {point?.vacancies == null
-                            ? label(
-                                '未公布 / 不可用',
-                                'Unavailable',
-                                'Indisponible'
-                              )
-                            : point.lowQuality
-                              ? label(
-                                  '○ E · 谨慎使用',
-                                  '○ E · Use with caution',
-                                  '○ E · Prudence'
-                                )
-                              : `● ${point.quality ?? ''}`}
-                        </small>
-
-                      </div>
-                    )
-                  })}
-
-                </div>
-              </div>
-            )}
-
-          <p className="note">
-            {label(
-              '● 已公布　○ E 级，谨慎使用　× 至少一个职业该季度数据不可用（折线断开）',
-              '● Published · ○ E: use with caution · × At least one occupation has unavailable data (line gap)',
-              '● Publié · ○ E : prudence · × Donnée indisponible pour au moins une profession (interruption)'
-            )}
-          </p>
-
-        </div>
-
-        <p className="note">
-          {label(
-            '统计面向全部劳动力市场，不仅限于学生。职位空缺不代表就业成功率。',
-            'Statistics cover the overall labour market, not just students. Vacancies do not measure hiring probability.',
-            'Les statistiques couvrent tout le marché du travail, pas uniquement les étudiants. Les postes vacants ne mesurent pas la probabilité d’embauche.'
-          )}
-        </p>
-
-        {statSource && (
-          <p className="note">
-            <a href={statSource.url}>
-              Statistics Canada · 14-10-0443-01
-            </a>
-
-            {' · '}
-
-            {label(
-              '数据获取日期',
-              'Retrieved',
-              'Consulté le'
-            )}
-
-            {' '}{retrievedOn}
-
-            {latestQuarter &&
-              ` · ${label(
-                '最新季度',
-                'Latest quarter',
-                'Dernier trimestre'
-              )} ${latestQuarter}`}
-          </p>
-        )}
-
+          </tbody>
+        </table>
       </div>
-    </section>
-  )
+    </div>
+
+    <OutlookGuide />
+
+    <p className="ot-small">
+      {label('空缺和入门时薪：', 'Vacancies and entry-level pay: ', 'Postes vacants et salaire débutant : ')}
+      <a href={source('statcan_job_vacancies').url}>Statistics Canada · 14-10-0443-01</a>{latestQuarter && label(`，截至 ${latestQuarter}`, `, through ${latestQuarter}`, `, jusqu’à ${latestQuarter}`)}
+      {label('；多伦多工资：', '; Toronto pay: ', ' ; salaires à Toronto : ')}
+      <a href={source('job_bank_wages').url}>Job Bank</a> {period('job_bank_wages')}
+      {label('；多伦多前景：', '; Toronto outlook: ', ' ; perspectives à Toronto : ')}
+      <a href={source('job_bank_outlook').url}>Job Bank</a> {period('job_bank_outlook')}
+      {label('。获取日期：', '. Retrieved ', '. Consulté le ')}{displayDate(retrievedOn, lang)}{label('。', '.', '.')}{' '}
+      {label('统计面向全部劳动力市场，不只是学生；空缺和前景都不代表求职成功率。',
+        'Figures cover the whole labour market, not just students. Neither vacancies nor the outlook measure your chance of being hired.',
+        'Les données couvrent tout le marché du travail, pas seulement les étudiants. Ni les postes vacants ni les perspectives ne mesurent la probabilité d’embauche.')}
+    </p>
+  </section>
 }

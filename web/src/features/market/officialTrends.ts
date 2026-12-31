@@ -265,3 +265,44 @@ export function getTrendHighlights(
     highestMedianWage,
   }
 }
+
+/** More lines than this are hard to tell apart, by position and by colour. */
+export const maxLines = 5
+
+/** Colour slot of each occupation on the chart. An occupation keeps its slot while it stays selected. */
+export type LineSlots = Record<string, number>
+
+export function hasVacancyData(noc: string, region: Region) {
+  return getQuarterlyTrend(noc, region).some(q => q.vacancies !== null)
+}
+
+/** The published four-quarter average, unless one of those quarters is unavailable. */
+export function getRecentAverage(noc: string, region: Region) {
+  const recent = getQuarterlyTrend(noc, region).slice(-4)
+  return recent.length === 4 && recent.every(q => q.vacancies !== null)
+    ? getMarketData(noc, region)?.vacancies_last_4_quarters ?? null
+    : null
+}
+
+/** Occupations of a program, the most vacancies first and those without a figure last. */
+export function rankOccupations(major: Major, region: Region) {
+  return getOccupations(major)
+    .map(occupation => ({ occupation, average: getRecentAverage(occupation.noc_2021, region) }))
+    .sort((a, b) => (b.average ?? -1) - (a.average ?? -1))
+    .map(row => row.occupation)
+}
+
+export function defaultLines(major: Major, region: Region): LineSlots {
+  return Object.fromEntries(rankOccupations(major, region)
+    .filter(occupation => hasVacancyData(occupation.noc_2021, region))
+    .slice(0, maxLines)
+    .map((occupation, slot) => [occupation.noc_2021, slot]))
+}
+
+/** Adds an occupation in the first free colour or takes it off. A full chart stays as it is. */
+export function toggleLine(lines: LineSlots, noc: string): LineSlots {
+  if (noc in lines) return Object.fromEntries(Object.entries(lines).filter(([id]) => id !== noc))
+  const used = Object.values(lines)
+  const slot = Array.from({ length: maxLines }, (_, i) => i).find(i => !used.includes(i))
+  return slot === undefined ? lines : { ...lines, [noc]: slot }
+}
