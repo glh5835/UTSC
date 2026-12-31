@@ -1,0 +1,45 @@
+/* Market, resources and opportunities use the full desktop width. Below 1000px the
+ * single-column pages stay as they were, so phones and tablets do not change. */
+@media screen and (min-width: 1000px) {
+  .site .site-main:has(.market-explorer, > .wide-page-title) { max-width: 1440px; padding-top: 28px; }
+  .site-main > .wide-page-title { font-size: 1.9rem; letter-spacing: -.03em; }
+
+  /* Cards share a row height; links and buttons line up at the bottom. */
+  .wide-page-title ~ .catalog-list {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+    gap: 1.25rem;
+  }
+  /* An opened session list must not stretch the cards beside it. */
+  .wide-page-title ~ .catalog-list:has(> .opportunity-card > details[open]) { align-items: start; }
+  .wide-page-title ~ .catalog-list > .catalog-card { display: flex; flex-direction: column; padding: 1.25rem 1.25rem .75rem; }
+  .wide-page-title ~ .catalog-list > .catalog-card > * { flex: none; }
+  .wide-page-title ~ .catalog-list > .catalog-card > h2 { font-size: 1.2rem; line-height: 1.35; }
+  .wide-page-title ~ .catalog-list > .catalog-card > :is(.op-actions, .resource-card-actions, .opportunity-session-disclosure) { margin-top: auto; }
+  .wide-page-title ~ .catalog-list > .catalog-card > :is(.opportunity-facts, .opportunity-next-session, .chip-list):has(+ :is(.op-actions, .resource-card-actions, .opportunity-session-disclosure)) { margin-bottom: .75rem; }
+
+  .market-report .ot-program { flex-flow: row wrap; align-items: center; gap: 12px 16px; margin: 12px 0 16px; }
+  .market-report .ot-program > * { margin: 0; }
+  .market-report .market-roles ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* Side by side only when both halves stay readable, also in French. */
+@media screen and (min-width: 1240px) {
+  /* Official trends: the readings sit beside the chart instead of far below it. */
+  .market-report .ot-chart-frame:has(> .ot-details) {
+    display: grid; grid-template-columns: minmax(0, 2fr) minmax(330px, 1fr); column-gap: 24px;
+  }
+  .market-report .ot-chart-frame > * { grid-column: 1; min-width: 0; }
+  .market-report .ot-chart-frame > .ot-chart-heading { grid-column: 1 / -1; }
+  .market-report .ot-chart-frame > .ot-details { grid-column: 2; grid-row: 2 / span 8; align-self: start; margin-top: 12px; }
+  .market-report .ot-readings > div { grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px; }
+  .market-report .ot-readings > div > :is(span:not(.ot-reading-name), small) { font-size: 12px; }
+  .market-report .ot-readings > div > :nth-child(even) { text-align: end; }
+
+  /* Comparison: overall shape on the left, exact values on the right. */
+  .market-explorer .cc-chart:has(> .cc-radar) {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); column-gap: 2.5rem; align-items: start;
+  }
+  .market-explorer .cc-chart:has(> .cc-radar) > * { grid-column: 1 / -1; }
+  .market-explorer .cc-chart > .cc-radar { grid-column: 1; }
+  .market-explorer .cc-chart:has(> .cc-radar) > .cc-rings { grid-column: 2; border-top: 0; padding-top: 1rem; }
+}

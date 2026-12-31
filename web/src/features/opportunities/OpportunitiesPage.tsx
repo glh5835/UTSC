@@ -62,7 +62,7 @@ export function OpportunitiesPage() {
 
   return (
     <>
-      <h1>{title}</h1>
+      <h1 className="wide-page-title">{title}</h1>
       <DatasetStatePanels phase={catalog.phase} onRetry={catalog.reload} loadingMotion />
       <p className="lead">{t('opportunities.intro')}</p>
       {bundle?.manifest.run_status === 'failed' ? (
