@@ -1,5 +1,5 @@
 import { serializeFilter } from './filterParams'
-import { explicitRange } from './marketHistory'
+import { explicitRange, usesDefaultRange } from './marketHistory'
 import { CANONICAL_ROLE_IDS, type CanonicalRoleId, type MarketFilter } from './criteria'
 
 export const marketViews = ['official', 'compare', 'technical', 'soft'] as const
@@ -13,10 +13,6 @@ export function currentMarketView(params: URLSearchParams, filter: MarketFilter)
   return marketViews.find(item => item === view) ?? (params.size === 0 ? 'official' : 'roles')
 }
 
-export function usesDefaultRange(params: URLSearchParams) {
-  return !params.has('from') && !params.has('to') && params.get('dates') !== 'all'
-}
-
 export function marketParams(params: URLSearchParams, view: MarketView, filter?: MarketFilter, previous?: MarketFilter) {
   const next = new URLSearchParams(params)
   if (filter) {
@@ -25,7 +21,7 @@ export function marketParams(params: URLSearchParams, view: MarketView, filter?:
   }
   // Changing a role alone must not turn the rolling date window into fixed dates.
   if (filter && previous && usesDefaultRange(params) &&
-    previous.postedFrom === filter.postedFrom && previous.postedTo === filter.postedTo) {
+    filter.useFirstSeenForUnknown && previous.postedFrom === filter.postedFrom && previous.postedTo === filter.postedTo) {
     next.delete('from')
     next.delete('to')
   }

@@ -352,6 +352,8 @@ const zh: Dictionary = {
   'market.inclusiveBounds': '边界日期当天含在内',
   'market.dateFrom': '发布起始',
   'market.dateTo': '发布截止',
+  'market.defaultDateWindow': '默认近六个月',
+  'market.defaultDateNote': '默认查看近六个月的岗位。发布日期未知时，以首次采集日期判断是否在此范围内。',
   'market.dateNote': "筛选包含起止两天。按日期筛选时，只显示已知发布日期的岗位。",
   'market.dateDraftNote':
     '日期修改会保留在输入框中，只有应用合法范围后才影响结果；范围不完整或起止颠倒时不会改变当前结果。',

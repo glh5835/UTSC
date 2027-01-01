@@ -1,7 +1,7 @@
 import type { MarketJob, UtscBundle } from '../../data/types'
 import { sourceLink } from '../../lib/sourceLink'
 import { ROLE_LABELS, CAREER_LEVEL_LABELS } from '../../data/labels'
-import { formalJobs } from '../market/criteria'
+import { formalJobs, knownPostedDate } from '../market/criteria'
 import { history, marketDay, skillPairs, viewFilter } from '../market/marketHistory'
 import { computeMarketOverview } from '../market/stats'
 
@@ -31,7 +31,7 @@ export function overview(bundle: UtscBundle, demo: boolean, now = new Date()) {
   // A market observation is not evidence of a live opening. Never infer a closing date.
   const listings = jobs.filter(j => j.description_status !== 'unavailable' &&
     (demo || sourceLink(j.source_url)) && !/\[(closed|expired)\]|\((closed|expired)\)|position filled/i.test(j.job_title))
-    .sort((a,b) => (b.posted_date ?? '').localeCompare(a.posted_date ?? '') || a.job_key.localeCompare(b.job_key))
+    .sort((a,b) => (knownPostedDate(b) ?? '').localeCompare(knownPostedDate(a) ?? '') || a.job_key.localeCompare(b.job_key))
     .filter(j => {
       const key = normalize([j.job_title,j.employer_name ?? j.job_key,j.market_area,j.posted_date].join(' '))
       const keys = [j.job_key, key, ...(j.source_url ? [j.source_url] : [])]

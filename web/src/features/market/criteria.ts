@@ -20,11 +20,9 @@ import type { MarketJob, UtscBundle } from '../../data/types'
  * - an empty dimension selection means "no restriction" (全部) — the UI must
  *   present it exactly that way;
  * - posted-date bounds are inclusive of both endpoints, matched on
- *   posted_date (contract date), never on first_seen_at/collected/generated
- *   times, and never by inventing a time-of-day for date-only values;
- * - a job with unknown posted date (posted_date null / precision "unknown")
- *   can never satisfy a date filter, so it is excluded while any date bound
- *   is active.
+ *   the contract's posted_date. The default rolling range can use the Toronto
+ *   calendar day of first_seen_at for a posting whose publication date is unknown.
+ *   Explicit date bounds only match known publication dates.
  */
 
 export const LEGACY_ROLE_IDS = [
@@ -68,6 +66,14 @@ export type MarketArea = (typeof MARKET_AREAS)[number]
 
 /** Date regex mirror of the contract date format (schema also enforces it). */
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+const marketDayFormatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit',
+})
+
+export function marketCalendarDay(date: Date): string {
+  const parts = marketDayFormatter.formatToParts(date)
+  return ['year', 'month', 'day'].map(type => parts.find(part => part.type === type)?.value).join('-')
+}
 
 export function isFormalScopeJob(job: MarketJob): boolean {
   return (
@@ -123,7 +129,11 @@ export interface MarketFilter {
   postedFrom: string | null
   /** Inclusive posted_date upper bound (YYYY-MM-DD) or null. */
   postedTo: string | null
+  /** Only set for the default rolling date range. */
+  useFirstSeenForUnknown?: boolean
 }
+
+export type MarketDateFilter = Pick<MarketFilter, 'postedFrom' | 'postedTo' | 'useFirstSeenForUnknown'>
 
 export const EMPTY_FILTER: MarketFilter = {
   roles: [],
@@ -147,15 +157,20 @@ function isValidDateBound(value: string | null): boolean {
   return value === null || DATE_RE.test(value)
 }
 
-/** A job satisfies an active date bound only when its posted_date exists and
- * falls inside [from, to] inclusive. Date-only precision compares the plain
- * calendar date; no time-of-day is invented for it. Unknown dates cannot
- * masquerade as matching. */
-export function matchesPostedDate(job: MarketJob, filter: MarketFilter): boolean {
+export function knownPostedDate(job: MarketJob): string | null {
+  return job.posted_precision === 'unknown' ? null : job.posted_date
+}
+
+/** Match the date inside [from, to] inclusive. The collection-day fallback
+ * affects eligibility only and leaves the publication date as supplied. */
+export function matchesPostedDate(job: MarketJob, filter: MarketDateFilter): boolean {
   if (filter.postedFrom === null && filter.postedTo === null) return true
-  if (job.posted_date === null || job.posted_precision === 'unknown') return false
-  const date = job.posted_date
-  if (!DATE_RE.test(date)) return false
+  let date = knownPostedDate(job)
+  if (date === null && filter.useFirstSeenForUnknown) {
+    const firstSeen = Date.parse(job.first_seen_at)
+    if (Number.isFinite(firstSeen)) date = marketCalendarDay(new Date(firstSeen))
+  }
+  if (date === null || !DATE_RE.test(date)) return false
   if (filter.postedFrom !== null && !DATE_RE.test(filter.postedFrom)) return false
   if (filter.postedTo !== null && !DATE_RE.test(filter.postedTo)) return false
   // Contract dates are YYYY-MM-DD, so lexicographic order is chronological.

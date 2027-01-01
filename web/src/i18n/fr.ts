@@ -318,6 +318,8 @@ const fr: Dictionary = {
   "market.inclusiveBounds": "Bornes incluses",
   "market.dateFrom": "Du",
   "market.dateTo": "Au",
+  "market.defaultDateWindow": "Six derniers mois par défaut",
+  "market.defaultDateNote": "La période par défaut couvre six mois. Pour les offres dont la date de publication est inconnue, le filtre utilise la date de première collecte.",
   "market.dateNote": "Les deux dates sont incluses. Le filtre exclut les offres sans date de publication connue.",
   "market.dateDraftNote": "Appliquez une période valide pour mettre à jour les résultats.",
   "market.dateApply": "Appliquer la période",

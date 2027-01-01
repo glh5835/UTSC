@@ -3,7 +3,8 @@ import { readTabSnapshotSaves } from '../../data/tabSnapshotSaves'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useLanguage } from '../../i18n/LanguageContext'
 import type { MarketJob } from '../../data/types'
-import { labelFor, CAREER_LEVEL_LABELS, MARKET_AREA_LABELS, ROLE_LABELS } from '../../data/labels'
+import { labelFor, CAREER_LEVEL_LABELS, DATE_PRECISION_LABELS, MARKET_AREA_LABELS, ROLE_LABELS } from '../../data/labels'
+import { knownPostedDate } from '../market/criteria'
 import { skillsOf, sourceLink, type OverviewData } from './model'
 
 export function useTabSaves(scopeVersion: string, migrate = false) {
@@ -39,6 +40,7 @@ function Job({ job, detail = false, data, demo, saves }: Props & {job: MarketJob
   params.set('job',job.job_key)
   const saved = saves.ids.includes(job.job_key)
   const company = job.employer_name || t('overview.company')
+  const postedDate = knownPostedDate(job)
   const skills = skillsOf(job)
   const href = demo ? null : sourceLink(job.source_url)
   return <article className="ov-job">
@@ -56,7 +58,9 @@ function Job({ job, detail = false, data, demo, saves }: Props & {job: MarketJob
     <div className="ov-tags">{skills.slice(0,detail ? skills.length : 3).map(id => detail
       ? <Link key={id} to={'/resources?'+new URLSearchParams({q:data.skillName(id)})}>{data.skillName(id)} ↗</Link>
       : <span key={id}>{data.skillName(id)}</span>)}</div>
-    <p className="ov-date">{t('overview.posted')} · <time>{job.posted_date}</time></p>
+    <p className="ov-date">{t('overview.posted')} · {postedDate
+      ? <time dateTime={postedDate}>{postedDate}</time>
+      : labelFor(DATE_PRECISION_LABELS, 'unknown', lang)}</p>
     {detail && <>
       <p>{labelFor(ROLE_LABELS,job.role_id!,lang)}</p>
       <p>{t('overview.seen')} · {new Date(job.first_seen_at).toISOString().slice(0,10)} UTC</p>

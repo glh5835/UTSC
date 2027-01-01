@@ -9,8 +9,8 @@ import zh from '../src/i18n/zh'
 import fr from '../src/i18n/fr'
 import type { TxKey } from '../src/i18n/en'
 import { CANONICAL_ROLE_IDS, EMPTY_FILTER, isSearchedRole, RETIRED_ROLE_IDS, roleOptions, type MarketFilter } from '../src/features/market/criteria'
-import { comparisonParams, comparisonSelection, currentMarketView, legacyMarketDestination, marketParams, marketViews, usesDefaultRange, type MarketView } from '../src/features/market/marketViews'
-import { viewFilter } from '../src/features/market/marketHistory'
+import { comparisonParams, comparisonSelection, currentMarketView, legacyMarketDestination, marketParams, marketViews, type MarketView } from '../src/features/market/marketViews'
+import { usesDefaultRange, viewFilter } from '../src/features/market/marketHistory'
 import { computeMarketOverview } from '../src/features/market/stats'
 import { MarketNav } from '../src/features/market/MarketNav'
 import { MarketPage, MarketReport } from '../src/features/market/MarketPage'
@@ -82,6 +82,10 @@ describe('revised market navigation', () => {
     expect(usesDefaultRange(next)).toBe(true)
     expect(next.get('dataset')).toBe('history')
     expect(usesDefaultRange(marketParams(rolling, 'soft', EMPTY_FILTER, previous))).toBe(false)
+    const explicit = marketParams(rolling, 'technical', { ...previous, useFirstSeenForUnknown: false }, previous)
+    expect(explicit.get('from')).toBe('2026-06-25')
+    expect(explicit.get('to')).toBe('2026-12-25')
+    expect(viewFilter(explicit, '2026-12-25').useFirstSeenForUnknown).toBeUndefined()
   })
 
   it('keeps empty comparison distinct from role filters and preserves shared context', () => {
@@ -108,7 +112,7 @@ describe('revised market navigation', () => {
     expect(implicit.get('role')).toBe('data_analyst')
     const singleBound = comparisonParams(rolling, 'compare', ['bi_analyst'],
       { ...previous, roles: [], postedTo: null }, previous)
-    expect(singleBound.get('from')).toBe('2026-09-25')
+    expect(singleBound.get('from')).toBe('2026-06-25')
     expect(singleBound.has('to')).toBe(false)
     expect(singleBound.has('dates')).toBe(false)
     expect(currentMarketView(new URLSearchParams('view=roles&role=data_analyst'), previous)).toBe('roles')
