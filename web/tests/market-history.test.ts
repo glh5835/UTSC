@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { MarketJob, UtscBundle } from '../src/data/types'
 import { EMPTY_FILTER } from '../src/features/market/criteria'
-import { explicitRange, history, marketDay, quarterEnding, skillPairs, viewFilter } from '../src/features/market/marketHistory'
+import { explicitRange, history, marketDay, recentMarketRange, skillPairs, viewFilter } from '../src/features/market/marketHistory'
 import en from '../src/i18n/en'
 import fr from '../src/i18n/fr'
 
@@ -15,8 +15,10 @@ function job(key: string, date: string, technical: string[], soft: string[] = []
 describe('market history', () => {
   it('uses the Toronto calendar day in production and clamps month ends', () => {
     expect(marketDay(fixture, false, new Date('2026-12-03T01:00:00Z'))).toBe('2026-12-02')
-    expect(quarterEnding('2024-05-31').postedFrom).toBe('2024-02-29')
-    expect(viewFilter(new URLSearchParams('role=data_analyst'), '2026-12-02').postedFrom).toBe('2026-09-02')
+    expect(recentMarketRange('2024-08-31').postedFrom).toBe('2024-02-29')
+    expect(viewFilter(new URLSearchParams('role=data_analyst'), '2026-12-02')).toMatchObject({
+      postedFrom: '2026-06-02', postedTo: '2026-12-02', useFirstSeenForUnknown: true,
+    })
     expect(viewFilter(new URLSearchParams('dates=all'), '2026-12-02').postedFrom).toBeNull()
     expect(viewFilter(new URLSearchParams('from=2025-01-01'), '2026-12-02').postedTo).toBeNull()
   })
@@ -33,7 +35,7 @@ describe('market history', () => {
     expect(series.total.technical[0]).toEqual({skillId:'sql',n:2,rate:2/3})
     expect(series.months[1].stats.technical[0].rate).toBeNull()
   })
-  it('keeps the complete monthly trend browsable when students clear the default quarter', () => {
+  it('keeps the complete monthly trend browsable when students clear the default range', () => {
     const params = explicitRange(new URLSearchParams(), EMPTY_FILTER)
     const filter = viewFilter(params, '2026-12-15')
     expect(filter.postedFrom).toBeNull()

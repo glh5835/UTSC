@@ -1,5 +1,5 @@
 import type { MarketJob, UtscBundle } from '../../data/types'
-import { formalJobs, type MarketFilter } from './criteria.ts'
+import { formalJobs, marketCalendarDay, type MarketFilter } from './criteria.ts'
 import { parseFilter } from './filterParams.ts'
 import { statsFor } from './stats.ts'
 
@@ -7,25 +7,27 @@ const DAY = 86_400_000
 const iso = (date: Date) => date.toISOString().slice(0, 10)
 const midnight = (date: string) => Date.parse(date + 'T00:00:00Z')
 export function marketDay(bundle: UtscBundle, demo: boolean, now = new Date()) {
-  return demo ? bundle.manifest.generated_at.slice(0, 10) :
-    new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
+  return demo ? bundle.manifest.generated_at.slice(0, 10) : marketCalendarDay(now)
 }
 
-// Roll back three calendar months, clamping March/May month ends to the last valid day.
-export function quarterEnding(end: string) {
+// Roll back six calendar months, clamping to the last valid day of the start month.
+export function recentMarketRange(end: string) {
   const from = new Date(midnight(end))
   const day = from.getUTCDate()
   from.setUTCDate(1)
-  from.setUTCMonth(from.getUTCMonth() - 3)
+  from.setUTCMonth(from.getUTCMonth() - 6)
   const last = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + 1, 0)).getUTCDate()
   from.setUTCDate(Math.min(day, last))
-  return { postedFrom: iso(from), postedTo: end }
+  return { postedFrom: iso(from), postedTo: end, useFirstSeenForUnknown: true }
+}
+
+export function usesDefaultRange(params: URLSearchParams) {
+  return !params.has('from') && !params.has('to') && params.get('dates') !== 'all'
 }
 
 export function viewFilter(params: URLSearchParams, end: string | null): MarketFilter {
   const filter = parseFilter(params)
-  return end && !params.has('from') && !params.has('to') && params.get('dates') !== 'all'
-    ? { ...filter, ...quarterEnding(end) } : filter
+  return end && usesDefaultRange(params) ? { ...filter, ...recentMarketRange(end) } : filter
 }
 
 export function explicitRange(params: URLSearchParams, filter: MarketFilter) {

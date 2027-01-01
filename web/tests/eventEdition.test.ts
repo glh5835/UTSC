@@ -46,4 +46,36 @@ describe('approval time editions',()=>{
     const remaining=all.filter(g=>g[0].id!=='before')
     expect(ids(eventEditions(remaining,mon,times,options).groups)).not.toContain('before')
   })
+
+  it('displays the default selection by newness and the civil date of the first eligible session', () => {
+    const at = (id: string, start: string, details: Partial<EventUpdate> = {}): EventUpdate =>
+      ({ ...row(id), start, ...details })
+    const schedule = [
+      [at('new-later', '2027-01-20')],
+      [at('tokyo', '2027-01-06T00:15:00+09:00', { timezone: 'Asia/Tokyo' })],
+      [at('new-sooner', '2027-01-09')],
+      [
+        at('series-pending', '2027-01-04', { seriesId: 'post:multiple' }),
+        at('series-next', '2027-01-07', { seriesId: 'post:multiple' }),
+        at('series-later', '2027-01-24', { seriesId: 'post:multiple' }),
+      ],
+      [at('toronto', '2027-01-05T21:30:00-05:00')],
+      [at('ongoing', '2027-01-03', { end: '2027-01-06' })],
+    ]
+    const approvals = {
+      'new-later': '2027-01-04T04:59:59Z',
+      'new-sooner': '2026-12-31T06:00:00Z',
+      'series-pending': '2027-01-04T05:00:00Z',
+    }
+
+    const result = eventEditions(schedule, mon, approvals, { selected: false })
+
+    expect(result.groups.map(group => group[0].id)).toEqual([
+      'new-sooner', 'new-later', 'ongoing', 'toronto', 'tokyo', 'series-next',
+    ])
+    expect(ids(result.newGroups)).toEqual(['new-sooner', 'new-later'])
+    expect(result.groups[5].map(item => item.id)).toEqual(['series-next', 'series-later'])
+    expect(result.excludedCount).toBe(1)
+    expect(schedule[3][0].id).toBe('series-pending')
+  })
 })

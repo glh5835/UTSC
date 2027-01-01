@@ -8,8 +8,8 @@ import { useDataVersion } from '../../data/DataVersionContext'
 import type { UtscBundle } from '../../data/types'
 import { isFilterEmpty, type CanonicalRoleId, type MarketFilter } from './criteria'
 import { compareRoles, computeMarketOverview, type MarketOverview } from './stats'
-import { marketDay, viewFilter } from './marketHistory'
-import { comparisonParams, comparisonSelection, currentMarketView, isComparisonView, marketParams, usesDefaultRange, type MarketView } from './marketViews'
+import { marketDay, usesDefaultRange, viewFilter } from './marketHistory'
+import { comparisonParams, comparisonSelection, currentMarketView, isComparisonView, marketParams, type MarketView } from './marketViews'
 import { MarketNav } from './MarketNav'
 import { DatasetPicker, marketDatasets } from './DatasetPicker'
 import { DatasetPanel } from './DatasetPanel'
@@ -189,7 +189,7 @@ export function MarketPage() {
         {!isFilterEmpty(reportFilter) && <p className="state state-ok" role="status" aria-live="polite">{t('market.filterActive')}</p>}
         <StatsSummary stats={overview.stats} formalTotal={overview.formalTotal} />
         {(filter.postedFrom || filter.postedTo) && <p className="note">
-          {t('overview.period')} · {filter.postedFrom ?? '…'} – {filter.postedTo ?? '…'}
+          {t(filter.useFirstSeenForUnknown ? 'market.defaultDateWindow' : 'overview.period')} · {filter.postedFrom ?? '…'} – {filter.postedTo ?? '…'}
         </p>}
         <p className="note">{t('overview.roles')} · {t('market.distributionKey')}</p>
         <p className="note">{t('market.scopeNote')}</p>

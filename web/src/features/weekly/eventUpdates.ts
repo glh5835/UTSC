@@ -5,6 +5,7 @@ import {
   EMPTY_OPPORTUNITY_FILTER, groupSessions, localDay, matchesOpportunityTags, opportunityFacets,
   TOPIC_IDS, TYPE_GROUPS, typeGroup,
 } from '../opportunities/criteria'
+import { opportunityEligibilityNote, organizerDisplayName } from '../opportunities/opportunityCopy'
 import { reviewedEvents } from '../opportunities/reviewedEvents'
 
 export { TOPIC_IDS, TYPE_GROUPS }
@@ -74,7 +75,6 @@ export function opportunitySeriesId(item: Opportunity) {
 
 function toUpdate(item: Opportunity, organizers: ReadonlyMap<string, string>): EventUpdate {
   const types = item.activity_type_ids.map(typeGroup)
-  const organizer = organizers.get(item.organizer_id)?.trim()
   return {
     id: item.opportunity_id,
     seriesId: opportunitySeriesId(item),
@@ -90,8 +90,8 @@ function toUpdate(item: Opportunity, organizers: ReadonlyMap<string, string>): E
     types: TYPE_GROUPS.filter(type => types.includes(type)),
     topics: TOPIC_IDS.filter(topic => item.topic_ids.includes(topic)),
     location: item.location?.trim() || null,
-    organizer: organizer && organizer !== item.organizer_id ? organizer : null,
-    eligibility: item.eligibility_note?.trim().replace(/^Eligibility:\s*/i, '') || null,
+    organizer: organizerDisplayName(item.organizer_id, organizers.get(item.organizer_id)),
+    eligibility: opportunityEligibilityNote(item)?.trim().replace(/^Eligibility:\s*/i, '') || null,
   }
 }
 

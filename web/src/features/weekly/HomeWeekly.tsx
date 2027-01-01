@@ -26,9 +26,13 @@ export function Weekly({ recentSeriesIds = [] }: { recentSeriesIds?: readonly st
       </div>
     </header>
     <div className="weekly-selection">
-      <span>{selected.length ? copy.homeSelected : copy.homeDefault} · <Link to="/weekly">{copy.editTags}</Link></span>
+      <span>{selected.length ? copy.homeSelected : copy.homeDefault}</span>
+      <Link className="weekly-edit" to="/weekly"><Icon name="settings" />{t('weekly.filter')}</Link>
     </div>
-    <p className="event-hint">{copy.editionDate} {date.format(issue.edition.start)} · {copy.nextEdition} {date.format(issue.edition.next)}</p>
+    <p className="event-hint weekly-dates">
+      <span>{copy.editionDate} {date.format(issue.edition.start)}</span>
+      <span>{copy.nextEdition} {date.format(issue.edition.next)}</span>
+    </p>
     {feed.userId && <EventSyncStatus feed={feed} compact />}
     {loading && <p className="event-empty" role="status">{t('public.loading')}</p>}
     {!ready && !loading && <div className="event-empty" role="alert">

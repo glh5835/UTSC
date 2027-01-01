@@ -1,7 +1,7 @@
 import type { Lang } from '../../i18n/lang'
 
 const en = {
-  homeSelected: 'Showing your tags', homeDefault: 'This edition’s picks', editTags: 'Edit',
+  homeSelected: 'Showing your tags', homeDefault: 'This edition’s picks',
   editionHelp: 'New listings between editions are in Opportunities.',
   editionExcluded: 'Activities not admitted to this edition remain in Opportunities.',
   editionDate: 'Edition', nextEdition: 'Next edition',
@@ -38,7 +38,7 @@ const en = {
 export const eventCopy: Record<Lang, typeof en> = {
   en,
   zh: {
-    homeSelected: '按你的标签显示', homeDefault: '本期推荐', editTags: '修改',
+    homeSelected: '按你的标签显示', homeDefault: '本期推荐',
     editionHelp: '两期之间新增的活动请前往实践机会查看。',
     editionExcluded: '未纳入本期的活动可在实践机会查看。',
     editionDate: '本期', nextEdition: '下期',
@@ -72,7 +72,7 @@ export const eventCopy: Record<Lang, typeof en> = {
     openAll: '确认并查看活动', dismiss: '确认本次全部',
   },
   fr: {
-    homeSelected: 'Selon vos étiquettes', homeDefault: 'Sélection de cette édition', editTags: 'Modifier',
+    homeSelected: 'Selon vos étiquettes', homeDefault: 'Sélection de cette édition',
     editionHelp: 'Les nouvelles activités entre les éditions figurent dans les occasions.',
     editionExcluded: 'Les activités non admises dans cette édition restent dans les occasions.',
     editionDate: 'Édition', nextEdition: 'Prochaine édition',

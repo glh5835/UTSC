@@ -6,11 +6,25 @@ import {CANONICAL_ROLE_IDS,formalJobs} from '../src/features/market/criteria'
 
 const fixture=():UtscBundle=>JSON.parse(readFileSync(new URL('../public/demo/a2-market-demo.json',import.meta.url),'utf8'))
 describe('Jobs V0.3 discovery',()=>{
- it('preserves formal three-month scope and stable latest order',()=>{
+ it('uses the formal six-month scope and preserves latest order by publication date',()=>{
   const b=fixture(),idx=createJobsIndex(b,true)
+  expect(idx.window).toMatchObject({postedFrom:'2026-04-27',postedTo:'2026-10-27'})
   expect(idx.rows.every(j=>formalJobs(b,idx.window).some(r=>r.job_key===j.job_key))).toBe(true)
   expect(idx.rows.map(j=>j.job_key)).toEqual(idx.find('',emptyFilters(),'latest').map(j=>j.job_key))
   expect(idx.rows.every((j,i)=>i===0||(idx.rows[i-1].posted_date??'')>=(j.posted_date??''))).toBe(true)
+ })
+ it('keeps unknown dates in default job results and out of manual date filters',()=>{
+  const b=fixture()
+  const known={...b.market_jobs[0],job_key:'known',posted_date:'2026-05-01',posted_precision:'date'} as const
+  const unknown={...known,job_key:'unknown',posted_date:null,posted_at:null,posted_precision:'unknown',first_seen_at:'2026-06-07T03:00:00Z'} as const
+  b.market_jobs=[known,unknown,{...unknown,job_key:'too-old',first_seen_at:'2026-04-27T03:59:59Z'}]
+  const idx=createJobsIndex(b,true)
+  const find=(query='')=>idx.find('',parseFilters(new URLSearchParams(query)),'latest')
+  expect(find()).toEqual([known,unknown])
+  expect(find('from=2026-04-27')).toEqual([known])
+  expect(find('to=2026-10-27')).toEqual([known])
+  expect(find('from=2026-04-27&to=2026-10-27')).toEqual([known])
+  expect(find()).toEqual([known,unknown])
  })
  it('preserves shared recruiting URL with distinct stable keys',()=>{
   const b=fixture(),j=b.market_jobs.find(x=>x.role_classification_status==='classified'&&x.career_level_status==='classified'&&x.description_status!=='unavailable'&&x.posted_date)!

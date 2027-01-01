@@ -6,6 +6,7 @@ import { displayDate } from '../../i18n/displayDate'
 import type { Lang } from '../../i18n/lang'
 import { sourceLink } from '../../lib/sourceLink'
 import { localDay } from '../opportunities/criteria'
+import { opportunityEligibilityNote } from '../opportunities/opportunityCopy'
 import { homeMarket } from './desktopHomeData'
 import {
   formatChange, formatWage, homeWeeklySlot, HomeSources, TrendChart, useHome, type HomeLayoutProps, type HomeSourcesProps,
@@ -101,12 +102,13 @@ function PhoneContent(props: HomeSourcesProps) {
       {opportunitySource.phase === 'loading' ? <p role="status">{t('market.loading')}</p> : actions.opportunities.length ? <>
         <ul>{actions.opportunities.map(item => {
           const deadline = item.kind === 'event' ? home.eventDate(item, 'deadline') : null
+          const eligibility = opportunityEligibilityNote(item)
           return <li key={item.opportunity_id} className="ph-event">
             <DayTile item={item} lang={lang} empty={item.kind === 'event' ? copy.noDate : copy.ongoing} />
             <div>
               <a href={(sourceLink(item.registration_url) ?? sourceLink(item.source_url))!} target="_blank" rel="noreferrer">{item.title}</a>
               <small>{home.reasonLabel(item, actions.opportunityReasons[item.opportunity_id])}{deadline ? ' · ' + copy.deadline + ': ' + deadline : ''}</small>
-              {item.eligibility_note && <small>{copy.eligibility}: {item.eligibility_note.replace(/^Eligibility:\s*/i, '')}</small>}
+              {eligibility && <small>{copy.eligibility}: {eligibility.replace(/^Eligibility:\s*/i, '')}</small>}
             </div>
           </li>
         })}</ul>
