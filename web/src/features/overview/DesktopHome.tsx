@@ -339,8 +339,8 @@ function DesktopContent(props:HomeSourcesProps) {
               <h2>{copy.courses}</h2><div key={'courses'+actionKey} className="dh-result">
                 {actions.courses.length?<><ul className="dh-course-list dh-three-rows">{actions.courses.map(c=><li key={c.id}>
                   <a href={c.officialUrl} target="_blank" rel="noreferrer"><strong>{c.id}</strong><span>{c.title}</span></a>
-                  {c.careerMatch&&<small className="dh-row-meta">{copy.careerCourse}</small>}
-                  {c.alternatives.length>0&&<small className="dh-row-meta">{copy.either.replace('{course}',c.alternatives.join(' / '))}</small>}
+                  {(c.careerMatch||c.alternatives.length>0)&&<small className="dh-row-meta">{[c.careerMatch&&copy.careerCourse,
+                    c.alternatives.length>0&&copy.either.replace('{course}',c.alternatives.join(' / '))].filter(Boolean).join(' · ')}</small>}
                 </li>)}</ul><p>{actions.courses.some(c=>c.openElective)?copy.electiveNote:copy.courseNote}{actions.programUrl&&<> <a href={actions.programUrl} target="_blank" rel="noreferrer">{copy.calendar}</a></>}</p></>:<p>{copy.courseEmpty}</p>}
               </div><div className="dh-course-actions"><Link className="dh-action-link" to={courseLink}>{copy.openCourses}<span aria-hidden="true">→</span></Link>
                 <Link className="dh-action-link" to="/planner">{copy.openPlanner}<span aria-hidden="true">→</span></Link></div>

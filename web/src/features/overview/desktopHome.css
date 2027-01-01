@@ -7,10 +7,10 @@
   .desktop-home :is(button,a,select,summary):focus-visible { outline:3px solid rgb(248,210,91); outline-offset:4px; }
   .desktop-home .dh-sr { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
   .desktop-home .dh-kicker { color:rgb(201,217,252); font-size:.82rem; font-weight:700; letter-spacing:.045em; }
-  .dh-hero .dh-tagline { font-size:1.1rem; color:#fff; }
+  .dh-hero .dh-tagline { font-size:1.35rem; color:#fff; }
   .desktop-home .dh-hero { color:rgb(255,255,255); background:radial-gradient(ellipse at 84% 2%,rgb(33,107,225) 0%,transparent 42%),linear-gradient(135deg,rgb(17,47,116) 2%,rgb(11,66,176) 67%,rgb(20,71,153) 100%); padding:clamp(28px,3.6vw,48px); }
   /* The three cards climb along the line: each starts higher than the one before and all end together. */
-  .dh-hero-inner { position:relative; max-width:1280px; margin:auto; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:auto 1fr; gap:72px clamp(14px,1.5vw,22px); }
+  .dh-hero-inner { position:relative; max-width:1280px; margin:auto; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:auto 1fr; gap:84px clamp(14px,1.5vw,22px); }
   .dh-next,.dh-action-grid { display:contents; }
   .dh-lead { grid-area:1 / 1 / 2 / 3; min-width:0; }
   .dh-trajectory { grid-area:2 / 1 / 3 / -1; width:100%; height:320px; margin:-230px 0 -90px; overflow:visible; pointer-events:none; fill:none; stroke:rgb(143,182,255); stroke-width:3; stroke-linecap:round; }
@@ -20,40 +20,46 @@
   .dh-action:nth-child(2) { grid-column:2; }
   .dh-action:nth-child(3) { grid-column:3; margin-top:-112px; }
   .dh-hero-inner > .dh-demo-note { grid-column:1 / -1; }
-  .desktop-home .dh-hero h1 { color:rgb(255,255,255); font-size:clamp(1.7rem,2.45vw,2.5rem); line-height:1.42; letter-spacing:-.03em; font-weight:760; margin:.3em 0 .2em; }
-  .desktop-home .dh-hero h1:lang(zh) { font-size:clamp(2.3rem,3.75vw,3.5rem); }
-  .desktop-home .dh-hero h1:lang(fr) { font-size:clamp(1.6rem,2.35vw,2.4rem); }
-  .dh-hero h1 > span { display:inline; }
+  .desktop-home .dh-hero h1 { color:rgb(255,255,255); font-size:clamp(1.9rem,2.7vw,2.75rem); line-height:1.36; letter-spacing:-.03em; font-weight:760; margin:.3em 0 .2em; }
+  .desktop-home .dh-hero h1:lang(zh) { font-size:clamp(2.6rem,4.35vw,4.2rem); }
+  .desktop-home .dh-hero h1:lang(fr) { font-size:clamp(1.7rem,2.6vw,2.6rem); }
+  .dh-hero h1 > span { display:inline-block; max-width:100%; }
   .dh-hero h1 > .dh-intent { display:block; }
   .desktop-home .dh-select-wrap { display:inline-flex; position:relative; align-items:center; vertical-align:baseline; max-width:100%; color:var(--dh-gold); }
   .desktop-home .dh-select-wrap select { appearance:none; field-sizing:content; border:0; border-bottom:3px solid currentColor; border-radius:4px 4px 0 0; margin:0; background:transparent; color:inherit; font:inherit; font-size:.94em; font-weight:760; line-height:1.2; cursor:pointer; min-height:1.3em; min-width:0; max-width:100%; padding:0 1.05em .02em .06em; }
   .desktop-home .dh-select-wrap select:hover { background:rgba(255,255,255,0.0667); }
   .desktop-home .dh-select-wrap select option { color:rgb(23,53,93); background:rgb(248,251,255); font-size:1rem; }
   .dh-chevron { position:absolute; right:.16em; width:.48em; height:.34em; pointer-events:none; }
-  .desktop-home .dh-intro { color:rgb(226,235,255); font-size:clamp(.88rem,1.15vw,1.05rem); margin-top:.6rem; max-width:62rem; }
-  .dh-action { display:flex; flex-direction:column; min-width:0; gap:.5rem; padding:20px clamp(16px,1.55vw,22px) 8px; background:var(--dh-panel); color:var(--dh-text); border-radius:18px; box-shadow:0 12px 25px rgba(8,26,74,0.1569); }
+  .desktop-home .dh-intro { color:rgb(226,235,255); font-size:clamp(1rem,1.3vw,1.2rem); margin-top:.5rem; max-width:62rem; }
+  .dh-action { display:flex; flex-direction:column; min-width:0; gap:.2rem; padding:14px clamp(14px,1.4vw,20px) 4px; background:var(--dh-panel); color:var(--dh-text); border-radius:18px; box-shadow:0 12px 25px rgba(8,26,74,0.1569); }
   .desktop-home .dh-action h2 { font-size:1.1rem; color:rgb(35,92,163); font-weight:720; }
   .desktop-home .dh-action:nth-child(2) h2 { color:rgb(22,102,89); }
   .desktop-home .dh-action:nth-child(3) h2 { color:rgb(105,79,171); }
   .desktop-home .dh-action :is(p,small) { color:var(--dh-muted); font-size:.82rem; line-height:1.52; }
   .desktop-home .dh-action h3 { color:var(--dh-text); font-size:1.04rem; margin:.2rem 0; }
   .dh-action > .dh-result { flex:1; min-width:0; display:flex; flex-direction:column; }
-  .desktop-home .dh-three-rows { padding:0; list-style:none; margin:0 0 .75rem; }
-  .desktop-home .dh-three-rows li { min-width:0; padding:.7rem 0; border-bottom:1px solid var(--dh-border); overflow-wrap:anywhere; line-height:1.4; }
+  .desktop-home .dh-three-rows { padding:0; list-style:none; margin:0 0 .4rem; }
+  .desktop-home .dh-three-rows li { min-width:0; padding:.45rem 0; border-bottom:1px solid var(--dh-border); overflow-wrap:anywhere; line-height:1.4; }
   .desktop-home .dh-three-rows li:last-child { border-bottom:0; }
   .desktop-home .dh-course-list a,.desktop-home .dh-event-list a { display:block; min-height:24px; color:var(--dh-text); font-size:.92rem; line-height:1.4; }
   .desktop-home .dh-course-list a strong,.desktop-home .dh-event-list a strong { display:block; color:var(--dh-blue); font-size:.82rem; font-weight:720; }
   .desktop-home .dh-event-list a strong { color:rgb(105,79,171); }
   .desktop-home .dh-course-list a span,.desktop-home .dh-event-list a span { display:block; font-weight:620; min-width:0; text-wrap:balance; }
-  .desktop-home .dh-event-list li { padding:.9rem 0; }
-  .desktop-home .dh-three-rows .dh-row-meta { display:block; margin-top:.15rem; color:var(--dh-muted); font-size:.82rem; line-height:1.45; }
-  .desktop-home .dh-skill-list li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:baseline; gap:0 12px; min-height:4.5rem; align-content:center; }
-  .desktop-home .dh-skill-list li > strong { font-size:.98rem; color:var(--dh-text); font-weight:700; }
-  .dh-skill-bar { grid-column:1 / -1; height:8px; margin-top:.5rem; border-radius:8px; background:var(--dh-skill-track,rgb(220,241,236)); overflow:hidden; }
+    .desktop-home .dh-event-list li { padding:.75rem 0; }
+  .desktop-home .dh-three-rows .dh-row-meta { display:block; color:var(--dh-muted); font-size:.82rem; line-height:1.4; }
+  .desktop-home .dh-skill-list li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:baseline; gap:0 12px; align-content:center; }
+  .desktop-home .dh-skill-list li > strong { font-size:1.06rem; color:var(--dh-text); font-weight:700; }
+  /* These cards start higher than the courses, so three rows share the extra height. */
+  .desktop-home :is(.dh-skill-list,.dh-event-list):has(> li:nth-child(3)) { flex:1; display:flex; flex-direction:column; }
+  .desktop-home :is(.dh-skill-list,.dh-event-list):has(> li:nth-child(3)) > li { flex:1 1 auto; }
+  .desktop-home .dh-event-list > li { display:flex; flex-direction:column; justify-content:center; }
+  .desktop-home .dh-event-list a { font-size:1rem; }
+  .desktop-home .dh-event-list a strong { font-size:.88rem; }
+  .dh-skill-bar { grid-column:1 / -1; height:7px; margin-top:.35rem; border-radius:8px; background:var(--dh-skill-track,rgb(220,241,236)); overflow:hidden; }
   .dh-skill-bar > span { display:block; height:100%; border-radius:8px; background:rgb(18,137,111); }
   .desktop-home .dh-action .dh-result > p { margin-top:auto; }
   .desktop-home .dh-action .dh-result > p:only-child { margin-top:0; }
-  .desktop-home .dh-action-link { display:flex; justify-content:space-between; align-items:center; gap:5px; min-height:44px; padding-block:3px 0; color:var(--dh-blue); font-size:.87rem; font-weight:700; border-top:1px solid var(--dh-border); }
+  .desktop-home .dh-action-link { display:flex; justify-content:space-between; align-items:center; gap:5px; min-height:40px; color:var(--dh-blue); font-size:.87rem; font-weight:700; border-top:1px solid var(--dh-border); }
   .dh-course-actions { display:flex; flex-wrap:wrap; gap:0 14px; }
   .desktop-home .dh-course-actions .dh-action-link { flex:1 1 112px; }
   .desktop-home .dh-demo-note { color:rgb(227,238,255); font-size:.78rem; margin-top:.8rem; }
