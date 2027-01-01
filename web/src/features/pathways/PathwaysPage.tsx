@@ -1,7 +1,7 @@
 import { useResultMotion } from '../../components/useResultMotion'
 import { displayDate } from '../../i18n/displayDate'
 import { Surface } from '../../components/Surface'
-import { marketDay, quarterEnding } from '../market/marketHistory'
+import { marketDay, recentMarketRange } from '../market/marketHistory'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FavoriteButton } from '../favorites/FavoritesContext'
@@ -108,17 +108,12 @@ export function PathwaysPage() {
   }, [personalData])
   
   const explorationFilter = useMemo(
-  () =>
-    bundle
-      ? quarterEnding(
-          marketDay(bundle, config.mode !== 'published'),
-        )
-      : undefined,
-  [bundle, config.mode],
-)
+    () => bundle ? recentMarketRange(marketDay(bundle, config.mode !== 'published')) : undefined,
+    [bundle, config.mode],
+  )
   const overview = useMemo(
-    () => (bundle && roleId ? roleSkillOverview(bundle, roleId, quarterEnding(marketDay(bundle, config.mode !== 'published'))) : null),
-    [bundle, roleId, config.mode],
+    () => (bundle && roleId ? roleSkillOverview(bundle, roleId, explorationFilter) : null),
+    [bundle, roleId, explorationFilter],
   )
 
   const recommendations = useMemo(

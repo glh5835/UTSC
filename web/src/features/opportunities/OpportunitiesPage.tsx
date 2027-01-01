@@ -9,6 +9,7 @@ import { useCatalogParams } from '../catalog/useCatalogParams'
 import { useFavorites } from '../favorites/FavoritesContext'
 import { DatasetStatePanels, useMarketBundle } from '../market/useMarketBundle'
 import { OpportunityCard } from './OpportunityCard'
+import { organizerSearchName } from './opportunityCopy'
 import { OpportunityFilters, opportunityCategoryOptions } from './OpportunityFilters'
 import {
   filterOpportunities,
@@ -40,7 +41,7 @@ export function OpportunitiesPage() {
   const bundle = catalog.phase.phase === 'ok' ? catalog.phase.bundle : null
   const skillNames = new Map(bundle?.skills.map(skill => [skill.skill_id, skill.label]))
   const organizers = new Map(bundle?.organizers?.map(organizer => [organizer.organizer_id, organizer]))
-  const organizerNames = new Map([...organizers].map(([id, organizer]) => [id, organizer.name]))
+  const organizerNames = new Map([...organizers].map(([id, organizer]) => [id, organizerSearchName(id, organizer.name)]))
   const isPackaged = config.mode === 'integration'
   const records = bundle?.opportunities ?? []
   const groups = groupSessions(filterOpportunities(records, filter, now, organizerNames))

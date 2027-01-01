@@ -78,9 +78,18 @@
 .weekly-actions .cf-trigger > button { width: auto; min-height: 44px; }
 .weekly-actions .cf-summary { display: none; }
 .weekly-actions .cf-trigger > button .cf-badge { margin: 0; }
-.weekly-selection { font-size: .9rem; color: var(--event-muted); padding-bottom: 5px; }
-.weekly-selection > span:first-child { flex: 1 1 9rem; }
-.weekly-selection > span[role=status] { color: var(--event-blue); font-weight: 600; }
+.weekly-selection { gap: 8px 14px; font-size: .9rem; color: var(--event-muted); padding-bottom: 8px; }
+.weekly-dates { display: flex; flex-wrap: wrap; gap: 2px 16px; padding-bottom: 8px; }
+.overview .weekly-edit {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 6px 14px;
+  color: var(--event-blue); background: var(--event-tint); font-weight: 650;
+  border: 1px solid color-mix(in srgb, currentColor 38%, transparent); border-radius: 12px;
+}
+.weekly-edit svg { width: 18px; height: 18px; flex: none; }
+.overview .weekly-edit:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+@media (hover: hover) {
+  .overview .weekly-edit:hover { border-color: currentColor; text-decoration: none; }
+}
 .weekly-rows { display: grid; grid-template-columns: minmax(0,1fr); column-gap: 36px; }
 .weekly-rows .event-row { border-top: 1px solid var(--event-border); padding: 16px 0; }
 .weekly-rows .event-body h3 { font-size: 1rem; letter-spacing: normal; }

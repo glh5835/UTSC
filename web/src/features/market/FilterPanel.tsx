@@ -85,15 +85,15 @@ export function FilterPanel({ filter, onChange, bundle, compareMode, timeline, i
             <label className="cf-select">
               <span>{t('market.dateFrom')}</span>
               <input type="date" value={draft.postedFrom ?? ''} aria-invalid={!!errorId} aria-describedby={errorId}
-                onChange={event => change({ postedFrom: event.target.value || null })} />
+                onChange={event => change({ postedFrom: event.target.value || null, useFirstSeenForUnknown: false })} />
             </label>
             <label className="cf-select">
               <span>{t('market.dateTo')}</span>
               <input type="date" value={draft.postedTo ?? ''} aria-invalid={!!errorId} aria-describedby={errorId}
-                onChange={event => change({ postedTo: event.target.value || null })} />
+                onChange={event => change({ postedTo: event.target.value || null, useFirstSeenForUnknown: false })} />
             </label>
           </div>
-          <p className="note" hidden>{t('market.dateNote')}</p>
+          <p className="note">{t(draft.useFirstSeenForUnknown ? 'market.defaultDateNote' : 'market.dateNote')}</p>
         </fieldset>
       </div>}
     </FilterSheet>
