@@ -16,8 +16,10 @@
     --ph-tile: rgb(239,234,252); --ph-tile-text: rgb(90,63,176); --ph-ring: rgb(17,68,153); --ph-tabs: rgb(13,47,110);
     padding: 16px 0 18px;
   }
-  .phone-home h1 { margin: 0; padding-inline: var(--ph-pad); color: rgb(255,255,255); font-size: clamp(20px, 5.65vw, 30px); line-height: 1.5; font-weight: 760; letter-spacing: -.03em; }
-  .phone-home h1:lang(zh) { font-size: clamp(25px, 7.95vw, 40px); }
+  .phone-home h1 { margin: 0; padding-inline: var(--ph-pad); color: rgb(255,255,255); font-size: clamp(22px, 6.6vw, 36px); line-height: 1.42; font-weight: 760; letter-spacing: -.03em; }
+  .phone-home h1:lang(zh) { font-size: clamp(28px, 9.1vw, 48px); }
+  /* Break the sentence between its phrases, not between a phrase and its choice. */
+  .phone-home h1 > span { display: inline-block; max-width: 100%; }
   .phone-home h1 .dh-intent { display: block; }
   .phone-home .dh-select-wrap { display: inline-flex; position: relative; align-items: center; vertical-align: baseline; max-width: 100%; color: var(--ph-gold); }
   .site .phone-home .dh-select-wrap select {
@@ -29,10 +31,10 @@
   .phone-home .dh-chevron { position: absolute; right: .16em; width: .48em; height: .34em; pointer-events: none; }
 
   .phone-home .ph-rail {
-    position: relative; display: flex; gap: 12px; list-style: none; margin: 0; padding: 50px var(--ph-pad) 16px;
+    position: relative; display: flex; gap: 12px; list-style: none; margin: 0; padding: 46px var(--ph-pad) 12px;
     overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none;
     scroll-snap-type: x mandatory; scroll-padding-inline: var(--ph-pad);
-    --ph-card-width: clamp(244px, 76vw, 360px);
+    --ph-card-width: clamp(232px, 69vw, 320px);
   }
   .phone-home .ph-rail::-webkit-scrollbar { display: none; }
   .phone-home .ph-line { position: absolute; left: 0; top: 0; pointer-events: none; }
@@ -41,12 +43,12 @@
   /* The tops climb with the line while every card ends on the same edge. */
   .phone-home .ph-card {
     position: relative; box-sizing: border-box; flex: 0 0 var(--ph-card-width); min-width: 0; margin-top: var(--ph-drop, 0px);
-    display: flex; flex-direction: column; padding: 16px 16px 4px; scroll-snap-align: start; scroll-snap-stop: always;
+    display: flex; flex-direction: column; padding: 12px 14px 2px; scroll-snap-align: start; scroll-snap-stop: always;
     border-radius: 20px; background: var(--ph-panel); color: var(--ph-text); box-shadow: 0 12px 25px rgba(8,26,74,.24);
   }
-  .phone-home .ph-card:nth-child(2) { --ph-drop: 90px; }
-  .phone-home .ph-card:nth-child(3) { --ph-drop: 62px; }
-  .phone-home .ph-card:nth-child(4) { --ph-drop: 32px; }
+  .phone-home .ph-card:nth-child(2) { --ph-drop: 48px; }
+  .phone-home .ph-card:nth-child(3) { --ph-drop: 32px; }
+  .phone-home .ph-card:nth-child(4) { --ph-drop: 16px; }
   .phone-home .ph-dot { position: absolute; left: 22px; top: -34px; box-sizing: border-box; width: 16px; height: 16px; border-radius: 50%; background: var(--ph-gold); border: 3px solid var(--ph-ring); }
   .phone-home .ph-star { position: absolute; left: 14px; top: -42px; width: 32px; height: 32px; fill: var(--ph-gold); }
   .phone-home .ph-body { flex: 1; display: flex; flex-direction: column; min-width: 0; }
@@ -62,28 +64,33 @@
   .phone-home li:nth-child(3) > h2 { color: rgb(22,102,89); }
   .phone-home li:nth-child(4) > h2 { color: rgb(105,79,171); }
   .phone-home .ph-card ul { list-style: none; margin: 2px 0 0; padding: 0; }
-  .phone-home .ph-card ul li { min-width: 0; padding: 10px 0; }
+  .phone-home .ph-card ul li { min-width: 0; padding: 7px 0; }
+  /* Every card is as tall as the market card, so three rows share the extra height. */
+  .phone-home .ph-card ul:has(> li:nth-child(3)) { flex: 1; display: flex; flex-direction: column; }
+  .phone-home .ph-card ul:has(> li:nth-child(3)) > li { flex: 1 1 auto; align-content: center; }
   .phone-home .ph-card ul li + li { border-top: 1px solid var(--ph-border); }
   .phone-home .ph-card ul a { display: block; color: var(--ph-text); font-size: 15px; line-height: 1.35; font-weight: 620; }
   .phone-home .ph-card ul a strong { display: block; color: var(--ph-link); font-size: 14px; }
   .phone-home .ph-card :is(p,small) { color: var(--ph-muted); font-size: 13px; line-height: 1.45; }
-  .phone-home .ph-card small { display: block; margin-top: 2px; }
-  .phone-home .ph-card p { margin: 4px 0 10px; }
+  .phone-home .ph-card small { display: block; margin-top: 1px; }
+  .phone-home .ph-card p { margin: 2px 0 7px; }
   .phone-home .ph-skill { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 10px; }
   .phone-home .ph-skill strong { font-size: 16px; }
   .phone-home .ph-skill .ph-bar { flex: 0 0 100%; }
   .phone-home .ph-bar { display: block; height: 9px; margin-top: 7px; border-radius: 9px; background: var(--ph-track); overflow: hidden; }
   .phone-home .ph-bar i { display: block; height: 100%; border-radius: 9px; background: var(--ph-bar); }
-  .phone-home .ph-event { display: grid; grid-template-columns: 58px minmax(0,1fr); gap: 14px; align-items: start; }
-  .phone-home .ph-day { display: grid; align-content: center; justify-items: center; min-height: 62px; padding: 4px; border-radius: 14px; background: var(--ph-tile); color: var(--ph-tile-text); text-align: center; }
-  .phone-home .ph-day strong { font-size: 25px; line-height: 1.1; }
+  .phone-home .ph-event { display: grid; grid-template-columns: 50px minmax(0,1fr); gap: 11px; align-items: start; }
+  .phone-home .ph-day { display: grid; align-content: center; justify-items: center; min-height: 52px; padding: 3px; border-radius: 14px; background: var(--ph-tile); color: var(--ph-tile-text); text-align: center; }
+  .phone-home .ph-day strong { font-size: 22px; line-height: 1.1; }
   .phone-home .ph-day small { margin: 0; color: inherit; font-size: 12px; line-height: 1.2; }
   .phone-home .ph-day--text { font-size: 12px; line-height: 1.3; font-weight: 650; }
-  .phone-home .ph-go { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; border-top: 1px solid var(--ph-border); color: var(--ph-link); font-size: 15px; font-weight: 700; }
+  .phone-home .ph-go { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; border-top: 1px solid var(--ph-border); color: var(--ph-link); font-size: 15px; font-weight: 700; }
+  .phone-home .ph-pair { margin-top: auto; display: flex; flex-wrap: wrap; gap: 0 12px; }
+  .phone-home .ph-pair .ph-go { flex: 1 1 auto; gap: 6px; font-size: 14px; }
 
   .phone-home .ph-card:last-child { --ph-text: rgb(20,46,85); --ph-muted: rgb(74,58,12); --ph-border: rgb(217,174,53); --ph-link: rgb(20,46,85); background: var(--ph-gold); }
   .phone-home li:last-child > h2 { color: rgb(91,67,0); }
-  .phone-home .ph-change { display: block; margin-top: 2px; font-size: 44px; line-height: 1.15; letter-spacing: -.045em; }
+  .phone-home .ph-change { display: block; margin-top: 2px; font-size: 36px; line-height: 1.15; letter-spacing: -.045em; }
   .phone-home .ph-change sup { font-size: .35em; }
   .phone-home .ph-card .ph-basis { font-size: 14px; }
   .phone-home .ph-basis b { display: block; color: var(--ph-text); }
@@ -96,9 +103,9 @@
   .phone-home .ph-card .ph-ends { display: flex; justify-content: space-between; }
   .phone-home .ph-ends span:last-child { text-align: right; }
   .phone-home .ph-ends b { display: block; color: var(--ph-text); font-size: 15px; }
-  .phone-home .ph-card dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 8px 0 12px; }
+  .phone-home .ph-card dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin: 4px 0 8px; }
   .phone-home .ph-card dt { color: var(--ph-muted); font-size: 13px; line-height: 1.35; }
-  .phone-home .ph-card dd { color: var(--ph-text); font-size: 20px; font-weight: 720; }
+  .phone-home .ph-card dd { color: var(--ph-text); font-size: 18px; font-weight: 720; }
   .phone-home .ph-card dd small { display: inline; font-weight: 500; }
   .phone-home li:last-child p a { color: var(--ph-text); text-decoration: underline; }
   .phone-home .ph-note { color: rgb(226,235,255); font-size: 13px; padding: 12px var(--ph-pad) 0; }
