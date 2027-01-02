@@ -87,7 +87,9 @@ export function SkillCombinationPanel({
   )
 
   const visibleSkills = availableSkills.filter((skill) =>
-    skill.label.toLowerCase().includes(search.toLowerCase()),
+    skill.label.toLowerCase().replace(/\s+/g, '').includes(
+      search.toLowerCase().replace(/\s+/g, '')
+    ),
   )
 
 

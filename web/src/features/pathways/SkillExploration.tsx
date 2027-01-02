@@ -61,6 +61,9 @@ export function SkillExploration({
   const [initialized, setInitialized] =
     useState(false)
 
+  const [search, setSearch] = useState('')
+  const [showAllSkills, setShowAllSkills] = useState(false)
+
 
   const text = (
     en: string,
@@ -168,7 +171,35 @@ export function SkillExploration({
     [bundle.skills, category],
   )
 
-  const visibleSkills = availableSkills
+  const normalizeSearch = (value: string) =>
+    value.toLowerCase().replace(/\s+/g, '')
+
+  const query = normalizeSearch(search)
+
+  const matchingSkills = availableSkills.filter((skill) =>
+    normalizeSearch(skill.label).includes(query),
+  )
+
+  const selectedOptions = availableSkills.filter((skill) =>
+    selectedSkills.includes(skill.skill_id),
+  )
+
+  const unselectedMatches = matchingSkills.filter((skill) =>
+    !selectedSkills.includes(skill.skill_id),
+  )
+
+  const visibleSkills = [
+    ...selectedOptions,
+    ...(query || showAllSkills
+      ? unselectedMatches
+      : unselectedMatches.slice(
+          0,
+          Math.max(0, 12 - selectedOptions.length),
+        )),
+  ]
+
+  const canExpand =
+    availableSkills.length > Math.max(12, selectedOptions.length)
 
   const confirmed = useMemo(
     () => new Set(confirmedSkillIds),
@@ -194,6 +225,8 @@ export function SkillExploration({
 
   function changeCategory(next: SkillCategory) {
     setCategory(next)
+    setSearch('')
+    setShowAllSkills(false)
   }
 
   function toggleSkill(id: string) {
@@ -637,7 +670,56 @@ export function SkillExploration({
               </button>
             </div>
 
-            <div className="sx-skill-options">
+            <div className="sx-skill-filter">
+              <div className="sx-filter-heading">
+                <strong>
+                  {text(
+                    'Select your skills',
+                    '选择你的技能',
+                    'Sélectionnez vos compétences',
+                  )}
+                </strong>
+
+                <button
+                  type="button"
+                  className="sx-text-button"
+                  onClick={() => {
+                    updateSelectedSkills([])
+                    setSearch('')
+                    setShowAllSkills(false)
+                  }}
+                >
+                  {text(
+                    'Clear selection',
+                    '清空选择',
+                    'Effacer la sélection',
+                  )}
+                </button>
+              </div>
+
+              <input
+                type="search"
+                className="sx-search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder={text(
+                  'Find a skill...',
+                  '搜索技能...',
+                  'Rechercher une compétence...',
+                )}
+                aria-label={text(
+                  'Find a skill',
+                  '搜索技能',
+                  'Rechercher une compétence',
+                )}
+              />
+            </div>
+
+            <div
+              id="sx-discovery-skill-list"
+              className="sx-chip-list"
+              style={{ maxHeight: 'none', overflow: 'visible' }}
+            >
               {visibleSkills.map((skill) => {
                 const active =
                   selectedSkills.includes(
@@ -649,15 +731,12 @@ export function SkillExploration({
                     key={skill.skill_id}
                     type="button"
                     aria-pressed={active}
-                    className={`sx-skill-chip ${
-                      active
-                        ? 'sx-skill-chip-active'
-                        : ''
-                    }`}
+                    className={`sx-chip ${active ? 'is-selected' : ''}`}
                     onClick={() =>
                       toggleSkill(skill.skill_id)
                     }
                   >
+                    {active ? '✓ ' : '+ '}
                     {skill.label}
 
                     {confirmed.has(skill.skill_id) && (
@@ -673,15 +752,35 @@ export function SkillExploration({
                       </span>
                     )}
 
-                    <span aria-hidden="true">
-                      {active ? ' −' : ' +'}
-                    </span>
+
                   </button>
                 )
               })}
             </div>
 
-            {visibleSkills.length === 0 && (
+            {!query && canExpand && (
+              <button
+                type="button"
+                className="sx-text-button"
+                aria-expanded={showAllSkills}
+                aria-controls="sx-discovery-skill-list"
+                onClick={() => setShowAllSkills((current) => !current)}
+              >
+                {showAllSkills
+                  ? text(
+                      'Show less',
+                      '收起',
+                      'Afficher moins',
+                    )
+                  : text(
+                      'Show all skills',
+                      '显示全部技能',
+                      'Afficher toutes les compétences',
+                    )}
+              </button>
+            )}
+
+            {matchingSkills.length === 0 && (
               <p className="sx-detail-note">
                 {text(
                   'No matching skills.',
@@ -700,21 +799,7 @@ export function SkillExploration({
                 )}
               </strong>
 
-              {selectedSkills.length > 0 && (
-                <button
-                  type="button"
-                  className="sx-detail-button"
-                  onClick={() =>
-                    updateSelectedSkills([])
-                  }
-                >
-                  {text(
-                    'Clear selection',
-                    '清空选择',
-                    'Effacer la sélection',
-                  )}
-                </button>
-              )}
+
             </div>
           </section>
 
