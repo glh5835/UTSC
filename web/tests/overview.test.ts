@@ -4,7 +4,7 @@ import type { UtscBundle } from '../src/data/types'
 import { overview, display, sourceLink } from '../src/features/overview/model'
 import { computeMarketOverview } from '../src/features/market/stats'
 import { skillPairs } from '../src/features/market/marketHistory'
-import { CANONICAL_ROLE_IDS, formalJobs } from '../src/features/market/criteria'
+import { CANONICAL_ROLE_IDS, formalJobs, matchesPostedDate } from '../src/features/market/criteria'
 
 function fixture(): UtscBundle {
   return JSON.parse(readFileSync(new URL('../public/demo/a2-market-demo.json',import.meta.url),'utf8'))
@@ -15,19 +15,24 @@ describe('Overview projection', () => {
     expect(data.stats).toEqual(computeMarketOverview(b,data.filter).stats)
     expect(data.pairs).toEqual(skillPairs(formalJobs(b,data.filter)))
     expect(data.roleDistribution.map(({ roleId }) => roleId)).toEqual([...CANONICAL_ROLE_IDS])
-    expect(data.stats.f).toBe(20)
-    expect(data.stats.d).toBe(16)
+    expect(data.stats.f).toBe(21)
+    expect(data.stats.d).toBe(17)
   })
-  it('does not count first discoveries as postings', () => {
+  it('uses collection day only when the publication date is unknown', () => {
     const b = fixture(), job = b.market_jobs[0]
-    b.market_jobs = [{ ...job, posted_date: '2026-06-01', first_seen_at: '2026-10-27T00:00:00Z' }]
-    expect(overview(b, true)!.stats.f).toBe(0)
+    const known = { ...job, posted_date: '2026-04-26', first_seen_at: '2026-10-27T00:00:00Z' }
+    const unknown = { ...known, job_key: 'unknown', posted_date: null, posted_at: null, posted_precision: 'unknown' } as const
+    b.market_jobs = [known, unknown]
+    const data = overview(b, true)!
+    expect(data.stats.f).toBe(1)
+    expect(data.listings).toEqual([unknown])
+    expect(data.months).toEqual([])
   })
   it('uses the market window even when the source does not cover the latest week', () => {
     const b = fixture()
     b.manifest.posting_to = '2026-10-19'
     const data = overview(b, true)!
-    expect(data.filter).toMatchObject({ postedFrom: '2026-07-27', postedTo: '2026-10-27' })
+    expect(data.filter).toMatchObject({ postedFrom: '2026-04-27', postedTo: '2026-10-27' })
     expect(data).not.toHaveProperty('week')
   })
   it('handles partial, failed and empty packages', () => {
@@ -46,7 +51,7 @@ describe('Overview projection', () => {
     b.market_jobs.push({...job,job_key:'duplicate'})
     const data = overview(b,true)!
     expect(data.listings.filter(j=>j.source_url===job.source_url)).toHaveLength(1)
-    expect(data.listings.every(j=>j.description_status!=='unavailable' && j.role_classification_status==='classified' && j.posted_date! <= data.filter.postedTo!)).toBe(true)
+    expect(data.listings.every(j=>j.description_status!=='unavailable' && j.role_classification_status==='classified' && matchesPostedDate(j,data.filter))).toBe(true)
     expect(data.featured.length).toBeGreaterThanOrEqual(3)
     expect(data.find('Analyst (auto-tag pending)')).toHaveLength(0)
   })

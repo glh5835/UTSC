@@ -1,6 +1,6 @@
 import { useResultMotion } from '../components/useResultMotion'
 import { displayDate } from '../i18n/displayDate'
-import { marketDay, quarterEnding } from '../features/market/marketHistory'
+import { marketDay, recentMarketRange } from '../features/market/marketHistory'
 import { FavoriteButton } from '../features/favorites/FavoritesContext'
 import { useMemo, useState } from 'react'
 import { useLanguage } from '../i18n/LanguageContext'
@@ -30,7 +30,7 @@ export function PublicResourcesPage() {
   const [targets, setTargets] = useState<string[]>([])
   const results = useResultMotion<HTMLOListElement>(targets)
   const bundle = catalog.phase.phase === 'ok' ? catalog.phase.bundle : null
-  const overview = useMemo(() => bundle && roleId ? roleSkillOverview(bundle, roleId, quarterEnding(marketDay(bundle, config.mode !== 'published'))) : null, [bundle, roleId, config.mode])
+  const overview = useMemo(() => bundle && roleId ? roleSkillOverview(bundle, roleId, recentMarketRange(marketDay(bundle, config.mode !== 'published'))) : null, [bundle, roleId, config.mode])
   const recommendations = useMemo(() => bundle ? recommendResources(bundle, targets) : null, [bundle, targets])
   const nameOf = (id: string) => bundle?.skills.find(skill => skill.skill_id === id)?.label ?? t('a3.profile.unknownSkill')
   function toggleTarget(id: string) {

@@ -8,6 +8,7 @@ import { displayDate } from '../../i18n/displayDate'
 import { useMarketBundle } from '../market/useMarketBundle'
 import { opportunitySeriesId } from '../weekly/eventUpdates'
 import { localDay } from '../opportunities/criteria'
+import { opportunityEligibilityNote } from '../opportunities/opportunityCopy'
 import { SMALL_SAMPLE_THRESHOLD } from '../market/stats'
 import { sourceLink } from './model'
 import { homeActions, homeCategories, homeMarket, homeRoles, type HomeMarket, type HomeRole } from './desktopHomeData'
@@ -338,8 +339,8 @@ function DesktopContent(props:HomeSourcesProps) {
               <h2>{copy.courses}</h2><div key={'courses'+actionKey} className="dh-result">
                 {actions.courses.length?<><ul className="dh-course-list dh-three-rows">{actions.courses.map(c=><li key={c.id}>
                   <a href={c.officialUrl} target="_blank" rel="noreferrer"><strong>{c.id}</strong><span>{c.title}</span></a>
-                  {c.careerMatch&&<small className="dh-row-meta">{copy.careerCourse}</small>}
-                  {c.alternatives.length>0&&<small className="dh-row-meta">{copy.either.replace('{course}',c.alternatives.join(' / '))}</small>}
+                  {(c.careerMatch||c.alternatives.length>0)&&<small className="dh-row-meta">{[c.careerMatch&&copy.careerCourse,
+                    c.alternatives.length>0&&copy.either.replace('{course}',c.alternatives.join(' / '))].filter(Boolean).join(' · ')}</small>}
                 </li>)}</ul><p>{actions.courses.some(c=>c.openElective)?copy.electiveNote:copy.courseNote}{actions.programUrl&&<> <a href={actions.programUrl} target="_blank" rel="noreferrer">{copy.calendar}</a></>}</p></>:<p>{copy.courseEmpty}</p>}
               </div><div className="dh-course-actions"><Link className="dh-action-link" to={courseLink}>{copy.openCourses}<span aria-hidden="true">→</span></Link>
                 <Link className="dh-action-link" to="/planner">{copy.openPlanner}<span aria-hidden="true">→</span></Link></div>
@@ -357,10 +358,11 @@ function DesktopContent(props:HomeSourcesProps) {
               <h2>{copy.opportunity}</h2><div key={'opportunity'+actionKey} className="dh-result">
                 {opportunitySource.phase==='loading'?<p role="status">{t('market.loading')}</p>:actions.opportunities.length?<><ul className="dh-event-list dh-three-rows">{actions.opportunities.map(event=>{
                   const href=sourceLink(event.registration_url)??sourceLink(event.source_url), deadline=eventDate(event,'deadline')
+                  const eligibility=opportunityEligibilityNote(event)
                   return <li key={event.opportunity_id}>
                     <a href={href!} target="_blank" rel="noreferrer" title={sourceLink(event.registration_url)?copy.register:copy.original}><strong>{event.kind==='event'?eventDate(event,'start')??copy.noDate:deadline?copy.until+deadline:copy.ongoing}</strong><span>{event.title}</span></a>
                     <small className="dh-row-meta">{reasonLabel(event, actions.opportunityReasons[event.opportunity_id])}{deadline&&event.kind==='event'?' · '+copy.deadline+': '+deadline:''}</small>
-                    {event.eligibility_note&&<small className="dh-row-meta dh-event-eligibility">{copy.eligibility}: {event.eligibility_note.replace(/^Eligibility:\s*/i,'')}</small>}
+                    {eligibility&&<small className="dh-row-meta dh-event-eligibility">{copy.eligibility}: {eligibility.replace(/^Eligibility:\s*/i,'')}</small>}
                   </li>
                 })}</ul><p>{copy.opportunityNote}</p></>:<p>{unavailable(opportunitySource)?copy.dataUnavailable:copy.opportunityEmpty}</p>}
               </div><Link className="dh-action-link" to="/opportunities">{copy.openOpportunity}<span aria-hidden="true">→</span></Link>

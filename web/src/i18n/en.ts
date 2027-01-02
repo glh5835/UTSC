@@ -352,6 +352,8 @@ const en = {
   'market.inclusiveBounds': 'bounds include the end dates',
   'market.dateFrom': 'Posted from',
   'market.dateTo': 'Posted to',
+  'market.defaultDateWindow': 'Default six-month window',
+  'market.defaultDateNote': 'The default six-month window uses the first collection date for postings with an unknown publication date.',
   'market.dateNote': "Both dates are included. Date filters exclude postings with no known publication date.",
   'market.dateDraftNote':
     'Date edits stay in the form until you apply a valid range; results do not change while a range is incomplete or reversed.',

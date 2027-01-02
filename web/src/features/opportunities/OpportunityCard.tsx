@@ -10,6 +10,7 @@ import { calendarIssue, downloadCalendar, safeExternalUrl } from '../../lib/cale
 import { FavoriteButton } from '../favorites/FavoritesContext'
 import { ReadMore } from '../../components/Surface'
 import { closestSession, opportunityState, type OpportunityState } from './criteria'
+import { opportunityEligibilityNote, organizerDisplayName } from './opportunityCopy'
 import { OpportunityDetails } from './OpportunityDetails'
 import './opportunityCard.css'
 
@@ -72,11 +73,11 @@ function LocationAndFormat({ item, organizer, lang }: { item: Opportunity; organ
   const format = item.format === 'unknown'
     ? text('Participation format not stated', '参与方式未说明', 'Mode de participation non précisé')
     : labelFor(FORMAT_LABELS, item.format, lang)
-  const organizerName = organizer?.name.trim()
+  const organizerName = organizerDisplayName(item.organizer_id, organizer?.name)
   const organizerUrl = safeExternalUrl(organizer?.profile_url ?? null)
   return <p className="opportunity-location">
     <span>{item.location?.trim() && <>{text('Location', '地点', 'Lieu')}{separators[lang]}{item.location} · </>}{format}</span>
-    {organizerName && organizerName !== organizer?.organizer_id && <span>
+    {organizerName && <span>
       {text('Organizer', '组织', 'Organisme')}{separators[lang]}
       {organizerUrl ? <a href={organizerUrl} target="_blank" rel="noreferrer">{organizerName}</a> : organizerName}
     </span>}
@@ -88,7 +89,7 @@ function Eligibility({ item, lang }: { item: Opportunity; lang: Lang }) {
   const level = item.beginner_level === 'unknown' ? null : labelFor(BEGINNER_LEVEL_LABELS, item.beginner_level, lang)
   return <p>
     {level && `${level} · `}
-    {item.eligibility_note ?? text('Eligibility not stated. Confirm with the organizer.', '资格未说明，请向主办方确认。', 'Vérifiez les conditions de participation auprès de l’organisme.')}
+    {opportunityEligibilityNote(item) ?? text('Eligibility not stated. Confirm with the organizer.', '资格未说明，请向主办方确认。', 'Vérifiez les conditions de participation auprès de l’organisme.')}
   </p>
 }
 

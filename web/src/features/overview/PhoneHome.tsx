@@ -6,6 +6,7 @@ import { displayDate } from '../../i18n/displayDate'
 import type { Lang } from '../../i18n/lang'
 import { sourceLink } from '../../lib/sourceLink'
 import { localDay } from '../opportunities/criteria'
+import { opportunityEligibilityNote } from '../opportunities/opportunityCopy'
 import { homeMarket } from './desktopHomeData'
 import {
   formatChange, formatWage, homeWeeklySlot, HomeSources, TrendChart, useHome, type HomeLayoutProps, type HomeSourcesProps,
@@ -83,8 +84,10 @@ function PhoneContent(props: HomeSourcesProps) {
         </li>)}</ul>
         <p>{actions.courses.some(course => course.openElective) ? copy.electiveNote : copy.courseNote}</p>
       </> : <p>{copy.courseEmpty}</p>}
-      <Go to={home.courseLink}>{copy.openCourses}</Go>
-      <Go to="/planner">{copy.openPlanner}</Go>
+      <div className="ph-pair">
+        <Go to={home.courseLink}>{copy.openCourses}</Go>
+        <Go to="/planner">{copy.openPlanner}</Go>
+      </div>
     </> },
     { title: copy.skills, body: <>
       {home.loadingSkills ? <p role="status">{t('market.loading')}</p> : actions.skills.length ? <>
@@ -101,12 +104,13 @@ function PhoneContent(props: HomeSourcesProps) {
       {opportunitySource.phase === 'loading' ? <p role="status">{t('market.loading')}</p> : actions.opportunities.length ? <>
         <ul>{actions.opportunities.map(item => {
           const deadline = item.kind === 'event' ? home.eventDate(item, 'deadline') : null
+          const eligibility = opportunityEligibilityNote(item)
           return <li key={item.opportunity_id} className="ph-event">
             <DayTile item={item} lang={lang} empty={item.kind === 'event' ? copy.noDate : copy.ongoing} />
             <div>
               <a href={(sourceLink(item.registration_url) ?? sourceLink(item.source_url))!} target="_blank" rel="noreferrer">{item.title}</a>
               <small>{home.reasonLabel(item, actions.opportunityReasons[item.opportunity_id])}{deadline ? ' · ' + copy.deadline + ': ' + deadline : ''}</small>
-              {item.eligibility_note && <small>{copy.eligibility}: {item.eligibility_note.replace(/^Eligibility:\s*/i, '')}</small>}
+              {eligibility && <small>{copy.eligibility}: {eligibility.replace(/^Eligibility:\s*/i, '')}</small>}
             </div>
           </li>
         })}</ul>
@@ -138,7 +142,7 @@ function PhoneContent(props: HomeSourcesProps) {
     <ul className="ph-rail" ref={rail} tabIndex={0} aria-label={phoneWords[lang].steps} onScroll={follow}
       onPointerDown={release} onWheel={release} onKeyDown={release}>
       <li className="ph-line" aria-hidden="true"><svg viewBox="0 0 1246 180" preserveAspectRatio="none">
-        <path d="M0 118L44 114C147 106 249 96 352 86C455 76 557 66 660 56C763 45 865 36 968 24C1060 14 1150 7 1246 3" vectorEffect="non-scaling-stroke" />
+        <path d="M0 70L44 68C147 63 249 57 352 52C455 47 557 41 660 36C763 31 865 25 968 20C1060 15 1150 10 1246 6" vectorEffect="non-scaling-stroke" />
       </svg></li>
       {cards.map((card, index) => <li key={index} className="ph-card" ref={node => { cardsAt.current[index] = node }}>
         {index < 3 ? <span className="ph-dot" aria-hidden="true" />

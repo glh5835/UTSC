@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { nightColor } from '../scripts/nightPalette'
 import { Surface } from '../src/components/Surface'
 import { Market } from '../src/features/overview/Market'
+import { Jobs } from '../src/features/overview/Jobs'
 import { overview } from '../src/features/overview/model'
 import { DemoStars, FavoriteButton } from '../src/features/favorites/FavoritesContext'
 import { ImportPlanOptions } from '../src/features/planner/ImportPlanOptions'
@@ -19,12 +20,24 @@ vi.mock('../src/data/DataVersionContext', () => ({
 }))
 
 describe('shared panels and navigation', () => {
+  it('keeps an undated job visible without showing its collection date as the posting date', () => {
+    const bundle = JSON.parse(readFileSync(new URL('../public/demo/a2-market-demo.json', import.meta.url), 'utf8'))
+    const data = overview(bundle, true)!
+    const job = data.listings.find(item => item.posted_precision === 'unknown')!
+    const saves = { ids: [], toggle: vi.fn(), failure: false }
+    const html = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: ['/?job=' + encodeURIComponent(job.job_key)] },
+      createElement(Jobs, { data, demo: true, saves })))
+    expect(html).toContain('overview.posted · 日期未知')
+    expect(html).not.toContain('<time')
+  })
+
   it('keeps role counts on the student home page without the five reporting notes', () => {
     const bundle = JSON.parse(readFileSync(new URL('../public/demo/a2-market-demo.json', import.meta.url), 'utf8'))
     const data = overview(bundle, true)!
     const html = renderToStaticMarkup(createElement(MemoryRouter, {}, createElement(Market, { data })))
     expect(html).not.toMatch(/overview\.(period|updated|coverage|scope|ratio)/)
-    expect(html).toContain('overview.roles · 20')
+    // The demo includes one undated posting first observed within the default window.
+    expect(html).toContain('overview.roles · 21')
     expect(html).toContain('5/6')
     expect(html).toContain('href="/market"')
   })

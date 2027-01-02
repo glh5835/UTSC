@@ -1,6 +1,6 @@
 import type { MarketJob, UtscBundle } from '../../data/types'
 import { ROLE_LABELS, CAREER_LEVEL_LABELS, MARKET_AREA_LABELS, type BilingualLabel } from '../../data/labels'
-import { CANONICAL_ROLE_IDS, formalJobs } from '../market/criteria'
+import { CANONICAL_ROLE_IDS, formalJobs, knownPostedDate, matchesPostedDate } from '../market/criteria'
 import { marketDay, viewFilter } from '../market/marketHistory'
 import { display, sourceLink, skillsOf } from '../overview/model'
 
@@ -28,7 +28,7 @@ export function filterCount(f:Filters){return dimensions.reduce((n,d)=>n+f[d].le
 export function createJobsIndex(bundle:UtscBundle,demo:boolean,now=new Date()){
  const day=marketDay(bundle,demo,now)
  const window=viewFilter(new URLSearchParams(),day)
- // Formal publication scope and three-month window come from the existing market interface.
+ // Use the same default job sample as the market pages.
  // Do not treat a shared application URL as a duplicate.
  const seen=new Set<string>()
  const rows=formalJobs(bundle,window).filter(j=>j.description_status!=='unavailable' &&
@@ -55,6 +55,7 @@ export function createJobsIndex(bundle:UtscBundle,demo:boolean,now=new Date()){
  for(const d of ['area','level','tech','soft'] as const) options[d]=[...sets[d]].sort((a,b)=> (d==='tech'||d==='soft'?skillName(a).localeCompare(skillName(b)):a.localeCompare(b)))
  function find(q:string,f:Filters,sort:Sort, saved?:ReadonlySet<string>){
   const term=normal(q), words=term.split(' ').filter(Boolean)
+  const dates = { postedFrom: f.from || null, postedTo: f.to || null }
   // Preserve meaningful punctuation. Atomic skill searches cannot accidentally match a different language.
   const skillAliases=[...skillMap.values()].flatMap(s=>[normal(s.skill_id),normal(s.label),...s.aliases.map(normal)])
   const exactSkill=!!term && skillAliases.includes(term)
@@ -63,7 +64,7 @@ export function createJobsIndex(bundle:UtscBundle,demo:boolean,now=new Date()){
   const matched=entries.filter(({job:j,text,tokens,title,company})=>
    (!saved||saved.has(j.job_key)) && selected('role',j.role_id??'')&&selected('area',j.market_area)&&selected('level',j.career_level)&&
    matchSkills(j.description_analyzable?j.technical_skill_ids:[],f.tech)&&matchSkills(j.description_analyzable?j.soft_skill_ids:[],f.soft)&&
-   (!f.from||!!j.posted_date&&j.posted_date>=f.from)&&(!f.to||!!j.posted_date&&j.posted_date<=f.to)&&
+   matchesPostedDate(j, dates)&&
    (!term||(exactSkill?tokens.includes(term)||title===term||company===term:words.every(w=>text.includes(w)))))
   const score=(r:typeof entries[number])=>Number(r.title===term)*20+Number(r.title.includes(term))*8+Number(r.company.includes(term))*4+Number(r.tokens.includes(term))*5
   if(sort==='relevance' && term) matched.sort((a,b)=>score(b)-score(a)||latest(a.job,b.job))
@@ -71,6 +72,6 @@ export function createJobsIndex(bundle:UtscBundle,demo:boolean,now=new Date()){
  }
  return {rows, options, skillName, find, window, demo, sourceLink}
 }
-function latest(a:MarketJob,b:MarketJob){return (b.posted_date??'').localeCompare(a.posted_date??'')||a.job_key.localeCompare(b.job_key)}
+function latest(a:MarketJob,b:MarketJob){return (knownPostedDate(b)??'').localeCompare(knownPostedDate(a)??'')||a.job_key.localeCompare(b.job_key)}
 export type JobsIndex=ReturnType<typeof createJobsIndex>
 export const jobDetailPath=(id:string)=>'/jobs?'+new URLSearchParams({job:id})

@@ -4,10 +4,11 @@ import {Icon} from '../../components/Pocket'
 import {useLanguage} from '../../i18n/LanguageContext'
 import {useDataVersion} from '../../data/DataVersionContext'
 import {usePageTitle} from '../../usePageTitle'
-import {labelFor,ROLE_LABELS,CAREER_LEVEL_LABELS,MARKET_AREA_LABELS} from '../../data/labels'
+import {labelFor,ROLE_LABELS,CAREER_LEVEL_LABELS,MARKET_AREA_LABELS,DATE_PRECISION_LABELS} from '../../data/labels'
 import type {MarketJob,UtscBundle} from '../../data/types'
 import type {TxKey} from '../../i18n/en'
 import {DatasetStatePanels,useMarketBundle} from '../market/useMarketBundle'
+import {knownPostedDate} from '../market/criteria'
 import {useFavorites} from '../favorites/FavoritesContext'
 import {useTabSaves} from '../overview/Jobs'
 import {skillsOf,sourceLink} from '../overview/model'
@@ -39,7 +40,8 @@ function Search({q,submit}:{q:string;submit:(s:string)=>void}){
 function Mark({company}:{company:string}){return <span className="job-mark" aria-hidden="true">{company.trim().split(/\s+/).slice(0,2).map(w=>Array.from(w)[0]).join('').toUpperCase()||'·'}</span>}
 function Meta({job}:{job:MarketJob}){
  const {lang}=useLanguage()
- return <div className="job-meta">{job.market_area!=='unknown'&&<span>{labelFor(MARKET_AREA_LABELS,job.market_area,lang)}</span>}<span>{labelFor(CAREER_LEVEL_LABELS,job.career_level,lang)}</span>{job.posted_date&&<time dateTime={job.posted_date}>{job.posted_date}</time>}</div>
+ const postedDate=knownPostedDate(job)
+ return <div className="job-meta">{job.market_area!=='unknown'&&<span>{labelFor(MARKET_AREA_LABELS,job.market_area,lang)}</span>}<span>{labelFor(CAREER_LEVEL_LABELS,job.career_level,lang)}</span>{postedDate?<time dateTime={postedDate}>{postedDate}</time>:<span>{labelFor(DATE_PRECISION_LABELS,'unknown',lang)}</span>}</div>
 }
 function Card({job,index,saves,href,onOpen}:{job:MarketJob;index:JobsIndex;saves:Saves;href:string;onOpen:()=>void}){
  const skills=skillsOf(job)
@@ -50,6 +52,7 @@ function Card({job,index,saves,href,onOpen}:{job:MarketJob;index:JobsIndex;saves
 }
 function FilterSheet({draft,setDraft,index,count,close,apply}:{draft:Filters;setDraft:(f:Filters)=>void;index:JobsIndex;count:number;close:()=>void;apply:()=>void}){
  const {t}=useLanguage(), label=useLabels(index),ref=useRef<HTMLDialogElement>(null)
+ const manualDates=!!(draft.from||draft.to)
  useEffect(()=>{const dialog=ref.current;dialog?.showModal();const old=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{dialog?.close();document.body.style.overflow=old}},[])
  function toggle(d:Dimension,v:string){setDraft({...draft,[d]:draft[d].includes(v)?draft[d].filter(x=>x!==v):[...draft[d],v]})}
  return <dialog className="jobs-dialog jobs-filter" ref={ref} aria-label={t('jobs.filters')} onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===e.currentTarget)close()}}>
@@ -57,7 +60,8 @@ function FilterSheet({draft,setDraft,index,count,close,apply}:{draft:Filters;set
  <div className="jobs-filter-scroll"><p className="jobs-note">{t('jobs.filterLogic')}</p>
  {dimensions.map(d=><fieldset key={d}><legend>{t(groupKeys[d])}</legend><div className="jobs-options">{index.options[d].map(v=><label key={v}><input type="checkbox" checked={draft[d].includes(v)} onChange={()=>toggle(d,v)}/>{label(d,v)}</label>)}</div></fieldset>)}
  <label className="jobs-all-skills"><input type="checkbox" checked={draft.allSkills} onChange={e=>setDraft({...draft,allSkills:e.target.checked})}/>{t('jobs.matchAll')}</label>
- <fieldset><legend>{t('jobs.date')}</legend><div className="jobs-dates"><label>{t('jobs.from')}<input type="date" value={draft.from} max={draft.to||index.window.postedTo||undefined} onChange={e=>setDraft({...draft,from:e.target.value})}/></label><label>{t('jobs.to')}<input type="date" value={draft.to} min={draft.from||index.window.postedFrom||undefined} onChange={e=>setDraft({...draft,to:e.target.value})}/></label></div></fieldset>
+ <fieldset><legend>{t('jobs.date')}</legend><div className="jobs-dates"><label>{t('jobs.from')}<input type="date" value={draft.from} max={draft.to||index.window.postedTo||undefined} onChange={e=>setDraft({...draft,from:e.target.value})}/></label><label>{t('jobs.to')}<input type="date" value={draft.to} min={draft.from||index.window.postedFrom||undefined} onChange={e=>setDraft({...draft,to:e.target.value})}/></label></div>
+ <p className="jobs-note">{t(manualDates?'market.dateNote':'market.defaultDateNote')}</p></fieldset>
  <p className="jobs-note">{t('jobs.unsupported')}</p></div><footer><button className="jobs-primary" onClick={apply} disabled={!!draft.from&&!!draft.to&&draft.from>draft.to}>{t('jobs.show',{count})}</button></footer>
  </dialog>
 }
@@ -115,7 +119,7 @@ function Content({bundle,demo}:{bundle:UtscBundle;demo:boolean}){
  {savedOnly&&<p className="jobs-note">{t('jobs.savedLocal')}</p>}{savedOnly&&saves.ids.some(id=>!bundle.market_jobs.some(j=>j.job_key===id))&&<p className="jobs-note">{t('overview.noJob')}</p>}{saves.failure&&<p role="alert">{t('overview.noSave')}</p>}
  {rows.length?<div className="job-list-rows">{rows.slice(0,limit).map(j=><Card key={j.job_key} job={j} index={index} saves={saves} href={detailHref(j)} onOpen={()=>remember(loc.key)}/>)}</div>:<section className="jobs-empty"><Icon name="search"/><h2>{t('jobs.empty')}</h2><p>{t('jobs.emptyHelp')}</p><button onClick={()=>{const next=new URLSearchParams();if(savedOnly)next.set('saved','1');apply(next)}}>{t('jobs.reset')}</button></section>}
  {limit<rows.length&&<button className="jobs-more" onClick={()=>{const next=new URLSearchParams(p);next.set('n',String(limit+20));update(next,{replace:true,keep:true})}}>{t('overview.more')} · {Math.min(limit,rows.length)}/{rows.length}</button>}
- <p className="jobs-note jobs-foot">{t('jobs.sourceWindow')} {index.window.postedFrom} – {index.window.postedTo} · {bundle.manifest.dataset_version}</p>
+ <p className="jobs-note jobs-foot">{t('market.defaultDateWindow')} · {index.window.postedFrom} – {index.window.postedTo} · {bundle.manifest.dataset_version}</p>
  {panel==='filters'&&<FilterSheet draft={draft} setDraft={setDraft} index={index} count={draftCount} close={close} apply={()=>change(draft)}/>}
  {panel==='sort'&&<SortSheet sort={sort} close={close} apply={v=>{const next=new URLSearchParams(p);next.set('sort',v);apply(next)}}/>}
  </div>

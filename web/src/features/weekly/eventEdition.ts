@@ -86,7 +86,15 @@ export function eventEditions(groups: readonly (readonly EventUpdate[])[], now: 
   remaining.sort((a,b) => Number(isNew(b)) - Number(isNew(a)) ||
     hash(edition.id + ':' + groupKey(a)) - hash(edition.id + ':' + groupKey(b)) ||
     groupKey(a).localeCompare(groupKey(b)))
-  const visible = remaining.slice(0,10)
+  // Sample once per edition, then order the cards by their displayed dates.
+  // A series card shows its first remaining eligible session.
+  const visible = remaining.slice(0, 10).map(group => {
+    const { start, timezone } = group[0]
+    const time = Date.parse(start)
+    const day = start.includes('T') ? localDay(new Date(time), timezone) : start
+    return { group, day, time, isNew: isNew(group) }
+  }).sort((a, b) => Number(b.isNew) - Number(a.isNew) || a.day.localeCompare(b.day) || a.time - b.time)
+    .map(({ group }) => group)
   return { edition, excludedCount, groups: visible, newGroups: visible.filter(isNew) }
 }
 /** Notify only at the applicable approval-time edition; no timestamp means no notification. */
